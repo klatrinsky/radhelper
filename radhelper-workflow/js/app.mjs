@@ -43,7 +43,15 @@ function hashTarget() {
 }
 
 function setupNavigation() {
-  const links = $("navigation").querySelectorAll("a");
+  const navigation = $("navigation").closest("nav");
+  const links = navigation.querySelectorAll("a");
+  function updateNavigationHeight() {
+    const height = navigation.getBoundingClientRect().height;
+    document.documentElement.style.setProperty("--navigation-height", height + "px");
+  }
+  updateNavigationHeight();
+  new ResizeObserver(updateNavigationHeight).observe(navigation, { box: "border-box" });
+
   function markPhase() {
     const phase = hashTarget()?.closest(".phase");
     const id = phase?.id === "sequence" ? "during" : phase?.id;

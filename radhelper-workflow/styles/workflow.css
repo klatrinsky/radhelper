@@ -16,7 +16,7 @@
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { scroll-padding-top: 84px; }
+html { scroll-padding-top: max(var(--anchor-offset-min, 84px), calc(var(--navigation-height, 0px) + 8px)); }
 body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.55 system-ui, sans-serif; }
 a { color: var(--accent); text-underline-offset: .2em; }
 p, dl, dd, figure { margin: 0; }
@@ -200,7 +200,7 @@ html:has(#figure-viewer[open]) { overflow: hidden; }
   .access-data > div { display: block; }
 }
 @media (max-width: 410px) {
-  html { scroll-padding-top: 105px; }
+  html { --anchor-offset-min: 105px; }
   .injector th, .injector td { padding-inline: 2px; }
   .injector tbody th, .injector thead { font-size: .77rem; }
   .injector td { font-size: 1rem; white-space: nowrap; }

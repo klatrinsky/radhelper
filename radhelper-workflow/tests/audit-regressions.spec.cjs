@@ -90,7 +90,7 @@ test('при ширине 320 px навигация помещается с ув
   await page.goto('./?study=ct-brain');
   const navigation = page.getByRole('navigation', { name: 'Этапы исследования' });
   await expect(navigation).toBeVisible();
-  await page.addStyleTag({ content: '.navigation a { font-size: 14px; }' });
+  await page.addStyleTag({ content: '.navigation a { font-size: 1.125rem; min-height: 64px; }' });
   await navigation.getByRole('link', { name: 'После исследования' }).click();
 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
