@@ -81,6 +81,20 @@ test('на особо узком экране навигация помещае�
   }
 });
 
+test('при ширине 320 px навигация помещается с увеличенным текстом', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto('./?study=ct-brain');
+  const navigation = page.getByRole('navigation', { name: 'Этапы исследования' });
+  await expect(navigation).toBeVisible();
+  await page.addStyleTag({ content: '.navigation a { font-size: 14px; }' });
+  await navigation.getByRole('link', { name: 'После исследования' }).click();
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const nav = await navigation.boundingBox();
+  const target = await page.locator('#after').boundingBox();
+  expect(target.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
+});
+
 test('тема сохраняется между страницами, в хранилище попадает только тема', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('./?study=cta-legs');

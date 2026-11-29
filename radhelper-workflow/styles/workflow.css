@@ -191,19 +191,19 @@ html:has(#figure-viewer[open]) { overflow: hidden; }
   .access-data > div { display: block; }
 }
 @media (max-width: 410px) {
+  html { scroll-padding-top: 105px; }
   .injector th, .injector td { padding-inline: 2px; }
   .injector tbody th, .injector thead { font-size: .77rem; }
   .injector td { font-size: 1rem; white-space: nowrap; }
   .injector tfoot th { font-size: .87rem; }
   #figure-viewer { width: calc(100% - 8px); padding-inline: 5px; }
   .brand small { display: none; }
+  .navigation ul { flex-wrap: wrap; gap: 0 10px; }
   .navigation a { font-size: .75rem; }
 }
 
 @media (max-width: 319px) {
-  html { scroll-padding-top: 105px; }
   .top .wrap { flex-wrap: wrap; }
-  .navigation ul { flex-wrap: wrap; gap: 0 10px; }
 }
 
 @media (max-width: 275px) {

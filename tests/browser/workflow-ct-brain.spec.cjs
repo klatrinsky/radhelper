@@ -69,6 +69,19 @@ test('карта открывается автономно, схемы увел�
   expect(errors).toEqual([]);
 });
 
+test('узкая навигация помещается при увеличенном тексте и не перекрывает раздел', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  await page.goto(workflow);
+  await page.addStyleTag({ content: '.navigation a { font-size: 14px; }' });
+  const navigation = page.getByRole('navigation', { name: 'Этапы исследования' });
+  await navigation.getByRole('link', { name: 'После исследования' }).click();
+
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  const nav = await navigation.boundingBox();
+  const target = await page.locator('#after').boundingBox();
+  expect(target.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
+});
+
 test('DLP суммируется только при подтверждённом фантоме и заполненных строках', async ({ page, context }) => {
   await context.setOffline(true);
   await page.goto(workflow + '#dose-title');
