@@ -388,7 +388,6 @@
   /* Главная лаборанта: кнопки разделов под строкой поиска (на главной врача их нет) */
   body.lab #q { display:none; }
   body.lab .bar { justify-content:center; }
-  body.lab.home .cat { max-height:180px; object-fit:contain; }
   body.lab.home .lablinks::before { content:"Оглавление"; display:block; flex-basis:100%; text-align:center; font-weight:700; font-size:1.1rem; margin-bottom:5px; }
   .lablinks { display: none; }
   body.home .lablinks:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
@@ -479,9 +478,6 @@
   .home-btn img { display: block; width: 100%; height: 100%; object-fit: cover; }
   body.home .home-btn { display: none; }
 
-  /* Кот — только на пустой главной, после ввода запроса прячется */
-  .cat { display: none; }
-  body.home.lab .cat { display: block; width: min(240px, 60vw); margin: 0 auto 12px; border-radius: 12px; }
   /* подвал главной: внизу экрана, а если текста много — просто ниже, без наложения */
   body.home { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
   body.home footer { margin-top: auto; width: 100%; text-align: center; font-size: 0.72rem; }

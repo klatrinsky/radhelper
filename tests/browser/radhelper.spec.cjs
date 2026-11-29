@@ -31,6 +31,28 @@ test('страницы загружаются и работают без зап�
   expect(externalRequests).toEqual([]);
 });
 
+test('LabHelper отображается на главной лаборанта', async ({ page }) => {
+  const labLogo = page.getByRole('link', { name: 'LabHelper — на главную' });
+  const radLogo = page.getByRole('link', { name: 'RadHelper — на главную' });
+
+  await page.goto('/');
+  await expect(radLogo).toBeVisible();
+  await expect(labLogo).toBeHidden();
+  await page.getByRole('link', { name: 'Помощник лаборанта →' }).click();
+  await expect(labLogo).toBeVisible();
+  await expect(radLogo).toBeHidden();
+  await expect(labLogo).toHaveAttribute('href', './?lab');
+  const { x, width } = await labLogo.boundingBox();
+  expect(x).toBeGreaterThanOrEqual(0);
+  expect(x + width).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await page.getByRole('button', { name: 'Как подтянуть старое исследование' }).click();
+  await expect(labLogo).toBeHidden();
+  await page.getByRole('button', { name: 'На главную', exact: true }).click();
+  await expect(page).toHaveURL('/?lab');
+  await expect(labLogo).toBeVisible();
+});
+
 test('подвал показывает условия и четыре подписанные иконки в одном ряду', async ({ page }) => {
   const destinations = [
     ['Telegram автора проекта', 'https://t.me/klatrinsky'],

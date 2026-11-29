@@ -10,9 +10,11 @@
 .rh-logo img { width: 1.25em; height: auto; margin-right: .24em; }
 .rh-logo span { display: block; height: 1em; mask-size: 100% 100%; mask-repeat: no-repeat; }
 .rh-rad { width: 1.68em; background: var(--letter); mask-image: url("../img/brand-rad.png"); }
+.rh-lab { width: 1.61em; background: var(--letter); mask-image: url("../img/brand-lab.png"); }
 .rh-helper { width: 2.54em; background: var(--teal); mask-image: url("../img/brand-helper.png"); }
 .rh-home { display: none; }
-body.home:not(.lab) .rh-home { display: flex; font-size: clamp(40px, 14vw, 72px); margin: 0 auto 18px; }
+body.home:not(.lab) .rh-home:not(.lab-home),
+body.home.lab .lab-home { display: flex; font-size: clamp(40px, 14vw, 72px); margin: 0 auto 18px; }
 .home-btn.rh-logo { align-items: center; }
 body:not(.lab) .home-btn { width: max-content; border: 0; background: transparent; font-size: clamp(16px, 4vw, 23px); }
 body:not(.lab) .home-btn img { width: 1.25em; height: auto; object-fit: contain; }
@@ -24,7 +26,7 @@ body.lab .home-btn span { display: none; }
 }
 :root[data-theme="dark"] .rh-logo { --letter: #f4f6f7; --teal: #4dd5ce; }
 @media (hover: hover) {
-  :where(body:not(.lab)) .rh-logo img { filter: grayscale(1); }
+  .lab-home img, :where(body:not(.lab)) .rh-logo img { filter: grayscale(1); }
   .rh-logo .rh-helper { background: var(--letter); }
   .rh-logo:is(:hover, :focus-visible) img { filter: grayscale(0); }
   .rh-logo:is(:hover, :focus-visible) .rh-helper { background: var(--teal); }
