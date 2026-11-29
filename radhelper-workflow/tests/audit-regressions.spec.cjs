@@ -164,7 +164,6 @@ test('виджеты дозы различают неполную сумму, т
   }
 
   await page.goto('./?study=ct-brain');
-  await page.locator('#dose-phantom').check();
   await page.locator('#dose-rows input').fill('750');
   await page.locator('#dose-add').click();
   await expect(page.locator('#dose-result')).toHaveText('Заполните или уберите пустые строки.');
@@ -179,6 +178,5 @@ test('подпись ограничения DLP соответствует ко�
   await page.locator('#dose-rows input').fill('751');
   await expect(page.locator('#dose-result')).toContainText('не больше 750 мГр·см');
   await page.locator('#dose-rows input').fill('750');
-  await page.locator('#dose-phantom').check();
   await expect(page.locator('#dose-result')).toContainText('1,05 мЗв');
 });

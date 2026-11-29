@@ -4,6 +4,7 @@
   --accent: #00665f;
   --phase-line: #a8bfbd; --phase-head: #eff6f5;
   --warn: #724b00; --warn-bg: #fff6e3; --err: #9a251d; --err-bg: #fff2ef;
+  --good: #14532d; --good-bg: #d8f1df;
 }
 :root[data-theme="dark"] {
   color-scheme: dark;
@@ -11,6 +12,7 @@
   --accent: #83d9cb;
   --phase-line: #4c6b68; --phase-head: #21302f;
   --warn: #ffda8c; --warn-bg: #30281b; --err: #ffb6ac; --err-bg: #382523;
+  --good: #b9f3cb; --good-bg: #243f2f;
 }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -160,7 +162,9 @@ html:has(#figure-viewer[open]) { overflow: hidden; }
 .quality-options input { min-height: 0; margin: 0 6px 0 0; padding: 0; accent-color: var(--accent); }
 #quality-verdict { padding: 8px 0; font-size: .89rem; }
 #quality-verdict[data-tone="idle"] { color: var(--muted); }
-#quality-verdict.warn-tone, #quality-verdict.bad-tone { padding-inline: 10px; }
+#quality-verdict:is(.ok-tone, .warn-tone, .bad-tone) { padding-inline: 10px; }
+#quality-verdict.ok-tone, #quality-verdict .ok-tone { color: var(--good); background: var(--good-bg); }
+#quality-verdict strong.ok-tone { padding-inline: .3em; }
 .warn-tone { color: var(--warn); background: var(--warn-bg); }
 .bad-tone { color: var(--err); background: var(--err-bg); }
 #quality-verdict ol { padding-inline-start: 20px; margin-bottom: 0; }
@@ -212,8 +216,7 @@ html:has(#figure-viewer[open]) { overflow: hidden; }
 }
 
 .checklist label { display: flex; align-items: center; min-height: 44px; gap: 9px; margin: 0; font-weight: 500; cursor: pointer; }
-.checklist input, .phantom-check input { margin: 0; padding: 0; min-height: 0; width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
-.phantom-check { display: flex; align-items: center; min-height: 44px; gap: 9px; cursor: pointer; }
+.checklist input { margin: 0; padding: 0; min-height: 0; width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
 .checks-status { margin-top: 6px; }
 .recon-list { margin-top: 8px; }
 .diagram text { fill: #dce7eb; font: 17px system-ui, sans-serif; }

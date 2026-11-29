@@ -35,6 +35,6 @@ export function scanCoverage({ image, alt, fallback, start, end, startLabel, end
       <p class="end"><small>${endLabel}</small><span>${end}</span></p>
     </figcaption>
   </figure>
-  <ul class="scan-modes">${modes.map(mode => `<li>${mode}</li>`).join("")}</ul>
-  <p class="mini-note inline-warning">${note}</p>`;
+  ${modes?.length ? `<ul class="scan-modes">${modes.map(mode => `<li>${mode}</li>`).join("")}</ul>` : ""}
+  ${note ? `<p class="mini-note inline-warning">${note}</p>` : ""}`;
 }

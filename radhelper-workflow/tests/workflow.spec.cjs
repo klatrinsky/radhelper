@@ -59,6 +59,10 @@ for (const [id, title, figureCount] of studies) {
       expect(bounds).toEqual([[55, 55], [310, 310]]);
     } else {
       await expect(page.locator('#access, #tracking, #contrast, #egfr')).toHaveCount(4);
+      await expect(page.getByRole('link', { name: 'Рассчитать СКФ' })).toHaveCount(0);
+      await expect(page.locator('#egfr-widget [data-creatinine]')).toBeVisible();
+      await expect(page.locator('#scan .scan-modes, #scan .inline-warning'))
+        .toHaveCount(id === 'cta-pulmonary' ? 2 : 0);
       await expect(page.getByRole('heading', { name: 'Реконструкции' })).toHaveCount(0);
     }
 
@@ -95,6 +99,40 @@ for (const [id, title, figureCount] of studies) {
   });
 }
 
+for (const id of ['cta-legs', 'cta-pulmonary']) {
+  test(id + ' выделяет хорошее усиление зелёным, а слабое красным', async ({ page }) => {
+    const isLegs = id === 'cta-legs';
+    await page.goto('./?study=' + id + '#quality');
+    const verdict = page.locator('#quality-verdict');
+    const title = verdict.locator('strong');
+    const hu = page.locator('#quality-hu');
+    await expect(verdict).toHaveAttribute('data-tone', 'idle');
+    if (isLegs) await page.getByRole('radio', { name: 'Да' }).check();
+
+    for (const [theme, green, red] of [
+      ['light', 'rgb(216, 241, 223)', 'rgb(255, 242, 239)'],
+      ['dark', 'rgb(36, 63, 47)', 'rgb(56, 37, 35)'],
+    ]) {
+      await page.getByLabel('Тема').selectOption(theme);
+      await hu.fill('199');
+      await expect(title).toHaveText(isLegs ? 'Слабо' : 'Слабое усиление');
+      await expect(verdict).toHaveCSS('background-color', red);
+      await hu.fill('250');
+      await expect(title).toHaveText(isLegs ? 'Хорошее усиление' : 'Хорошее усиление ствола');
+      await expect(verdict).toHaveCSS('background-color', green);
+      if (!isLegs) {
+        await page.locator('#quality-aorta').fill('260');
+        await expect(verdict).toHaveClass('warn-tone');
+        await expect(verdict).toContainText('Аорта ярче ствола');
+        await expect(title).toHaveCSS('background-color', green);
+        await page.locator('#quality-aorta').clear();
+      }
+    }
+    await hu.clear();
+    await expect(verdict).toHaveAttribute('data-tone', 'idle');
+  });
+}
+
 test('ввод на одной карте не заполняет калькуляторы и чек-лист другой', async ({ page }) => {
   const errors = recordErrors(page);
   await page.goto('./?study=cta-legs');
@@ -115,10 +153,9 @@ test('ввод на одной карте не заполняет калькул
   await page.getByRole('link', { name: 'К каталогу исследований' }).click();
   await page.getByRole('link', { name: studies[2][1] }).click();
   await expect(page.locator('#dose-rows input')).toHaveValue('');
-  await expect(page.locator('#dose-phantom')).not.toBeChecked();
+  await expect(page.locator('#dose-phantom')).toHaveCount(0);
   await expect(page.locator('#quality-status')).toHaveText('Отмечено 0 из 4');
   await page.locator('#dose-rows input').fill('750');
-  await page.locator('#dose-phantom').check();
   await expect(page.locator('#dose-result')).toContainText('1,05 мЗв');
   await page.locator('#quality-checks input').first().check();
   await expect(page.locator('#quality-status')).toHaveText('Отмечено 1 из 4');

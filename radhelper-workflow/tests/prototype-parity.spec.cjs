@@ -81,14 +81,13 @@ async function checkCta(pages, isLegs) {
 }
 
 async function checkBrain(pages) {
+  const originalConfirmation = pages[1].locator('#dose-phantom');
+  if (await originalConfirmation.count()) await originalConfirmation.check();
+  await assertText(pages, '#dose-result');
   for (const dlp of ['750', '249,5', '20001', '0,01']) {
     await fillBoth(pages, '#dose-rows input', dlp);
     await assertText(pages, '#dose-result');
-    await Promise.all(pages.map(p => p.locator('#dose-phantom').check()));
-    await assertText(pages, '#dose-result');
-    await Promise.all(pages.map(p => p.locator('#dose-phantom').uncheck()));
   }
-  await Promise.all(pages.map(p => p.locator('#dose-phantom').check()));
   await Promise.all(pages.map(p => p.locator('#dose-add').click()));
   await assertText(pages, '#dose-result');
   await Promise.all(pages.map(p => p.locator('#dose-rows input').last().fill('750')));
@@ -98,6 +97,8 @@ async function checkBrain(pages) {
 }
 
 const normalize = text => text.replace(/\s+/g, ' ').trim();
+
+const removedWorkflowText = /Рассчитать СКФ|Спираль Артериальная фаза Другие фазы · по решению врача Верхнюю границу сверить с клинической задачей\.|В отчёте указан фантом 16 см/g;
 
 async function compareIllustrations(page, original) {
   const imagePaths = p => p.locator('main .phase figure :is(img, canvas, svg image)').evaluateAll(images =>
@@ -136,7 +137,8 @@ for (const [id, file] of prototypes) {
     await Promise.all([page.goto('./?study=' + id), original.goto(pathToFileURL(file).href)]);
     await expect(page.locator('#steps .phase')).toHaveCount(4);
     const [portedText, originalText] = await Promise.all(pages.map(p => p.locator('main .phase').allInnerTexts()));
-    expect(portedText.map(normalize)).toEqual(originalText.map(normalize));
+    expect(portedText.map(normalize)).toEqual(originalText.map(text =>
+      normalize(normalize(text).replace(removedWorkflowText, ''))));
     for (const section of ['#sources', '#protocol-review']) {
       const snapshot = p => p.locator(section).evaluateAll(items => items.map(item => ({
         paragraphs: [...item.querySelectorAll('summary, li')].map(node => node.textContent.replace(/\s+/g, ' ').trim()),

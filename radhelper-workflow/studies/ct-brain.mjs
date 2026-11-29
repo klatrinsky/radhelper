@@ -125,7 +125,6 @@ export default {
     dose: `
       <p>Оценка эффективной дозы · голова взрослого · фантом ${phantom}</p>
       <p class="mini-note" id="dose-help">Введите суммарный DLP исследования или значения отдельных сканирований. Используйте один способ, чтобы избежать двойного учёта.</p>
-      <label class="phantom-check"><input id="dose-phantom" type="checkbox">В отчёте указан фантом ${phantom}</label>
       <div class="w-rows" id="dose-rows"></div>
       <button type="button" id="dose-add">+ Ещё сканирование</button>
       <div class="w-out" id="dose-result" role="status"></div>

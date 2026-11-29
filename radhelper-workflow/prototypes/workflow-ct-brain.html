@@ -95,8 +95,7 @@
     .figure-zoom:hover { outline: 1px solid var(--accent); outline-offset: 2px; }
     .diagram { display: block; width: 100%; height: auto; }
     .checklist label { display: flex; align-items: center; min-height: 44px; gap: 9px; margin: 0; font-weight: 500; cursor: pointer; }
-    .checklist input, .phantom-check input { margin: 0; padding: 0; min-height: 0; width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
-    .phantom-check { display: flex; align-items: center; min-height: 44px; gap: 9px; cursor: pointer; }
+    .checklist input { margin: 0; padding: 0; min-height: 0; width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
     .checks-status { margin-top: 6px; }
     .recon-list { margin-top: 8px; }
     html:has(#figure-viewer[open]) { overflow: hidden; }
@@ -299,7 +298,6 @@
           <h3 class="step-title" id="dose-title">Лучевая нагрузка</h3>
           <p>Оценка эффективной дозы · голова взрослого · фантом 16 см</p>
           <p class="mini-note" id="dose-help">Введите суммарный DLP исследования или значения отдельных сканирований. Используйте один способ, чтобы избежать двойного учёта.</p>
-          <label class="phantom-check"><input id="dose-phantom" type="checkbox">В отчёте указан фантом 16 см</label>
           <div class="w-rows" id="dose-rows"></div>
           <button type="button" id="dose-add">+ Ещё сканирование</button>
           <div class="w-out" id="dose-result" role="status"></div>
@@ -442,7 +440,6 @@
       const coefficient = 0.0014;
       const maxDlp = 20000;
       const rows = $("dose-rows");
-      const phantom = $("dose-phantom");
       const out = $("dose-result");
       const add = $("dose-add");
       let sequence = 0;
@@ -479,11 +476,10 @@
           if (!bad && raw) totalDlp += value;
         }
         out.classList.toggle("bad", invalid);
-        if (invalid || !totalDlp || incomplete || !phantom.checked) {
+        if (invalid || !totalDlp || incomplete) {
           out.textContent = invalid ? "Введите число больше 0 и не больше 20 000 мГр·см."
             : !totalDlp ? "Введите DLP из отчёта."
-            : incomplete ? "Заполните или уберите пустые строки."
-            : "Подтвердите фантом 16 см по дозовому отчёту.";
+            : "Заполните или уберите пустые строки.";
           return;
         }
 
@@ -500,7 +496,6 @@
       }
 
       rows.addEventListener("input", show);
-      phantom.addEventListener("change", show);
       add.addEventListener("click", () => addRow(true));
       window.addEventListener("pageshow", show);
       addRow();

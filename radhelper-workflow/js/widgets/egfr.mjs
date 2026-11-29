@@ -2,7 +2,6 @@ import { calculateEgfr, validEgfrAge } from "../calculators/egfr.mjs";
 
 export function setupEgfr(section, { notifyAt, goodAbove, mediumAt }) {
   section.insertAdjacentHTML("beforeend", `
-    <p><a href="#egfr">Рассчитать СКФ</a></p>
     <section class="egfr-panel" id="egfr" aria-labelledby="egfr-title">
       <h4 id="egfr-title">Расчётная СКФ</h4>
       <div id="egfr-widget"></div>

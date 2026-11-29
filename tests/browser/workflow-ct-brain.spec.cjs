@@ -82,18 +82,17 @@ test('узкая навигация помещается при увеличен
   expect(target.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
 });
 
-test('DLP суммируется только при подтверждённом фантоме и заполненных строках', async ({ page, context }) => {
+test('DLP суммируется по заполненным строкам без подтверждения фантома', async ({ page, context }) => {
   await context.setOffline(true);
   await page.goto(workflow + '#dose-title');
   const dose = page.getByRole('region', { name: 'Лучевая нагрузка' });
-  const phantom = dose.getByRole('checkbox');
   const fields = dose.getByRole('textbox');
   const result = dose.getByRole('status');
 
   await expect(result).toHaveText('Введите DLP из отчёта.');
+  await expect(dose.getByRole('checkbox')).toHaveCount(0);
+  await expect(dose).toContainText('фантом 16 см');
   await fields.first().fill('750');
-  await expect(result).toHaveText('Подтвердите фантом 16 см по дозовому отчёту.');
-  await phantom.check();
   await expect(result).toContainText('1,05 мЗв');
   await dose.getByRole('button', { name: '+ Ещё сканирование' }).click();
   await expect(result).toHaveText('Заполните или уберите пустые строки.');
@@ -110,6 +109,6 @@ test('DLP суммируется только при подтверждённо�
   await dose.getByRole('button', { name: 'Убрать строку' }).last().click();
   await expect(result).toContainText('1,05 мЗв');
   await expect(fields).toHaveCount(1);
-  await phantom.uncheck();
-  await expect(result).toHaveText('Подтвердите фантом 16 см по дозовому отчёту.');
+  await fields.first().clear();
+  await expect(result).toHaveText('Введите DLP из отчёта.');
 });

@@ -76,7 +76,9 @@ export function setupPulmonaryQuality(settings) {
 
     output.dataset.tone = "result";
     output.className = weak ? "bad-tone" : !strong || aortaBrighter ? "warn-tone" : "ok-tone";
-    output.append(node("strong", weak ? messages.weak : strong ? messages.strong : messages.borderline));
+    const title = node("strong", weak ? messages.weak : strong ? messages.strong : messages.borderline);
+    if (strong && aortaBrighter) title.className = "ok-tone";
+    output.append(title);
     if (aortaBrighter) output.append(node("p", messages.aortaBrighter));
     if (weak) output.append(node("p", messages.weakHint));
     output.append(node("p", messages.review));

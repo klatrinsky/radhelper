@@ -1,9 +1,8 @@
 import { validDlp, effectiveDose, decDose, totalDlpLabel } from "../calculators/dose.mjs";
 import { $ } from "../dom.mjs";
 
-export function setupConfirmedDose({ coefficient, maxDLP, phantom: expectedPhantom }) {
+export function setupConfirmedDose({ coefficient, maxDLP }) {
   const rows = $("dose-rows");
-  const phantom = $("dose-phantom");
   const out = $("dose-result");
   const add = $("dose-add");
   const limitLabel = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 20 }).format(maxDLP).replace(/\s/g, " ");
@@ -41,11 +40,10 @@ export function setupConfirmedDose({ coefficient, maxDLP, phantom: expectedPhant
       if (!bad && raw) totalDlp += value;
     }
     out.classList.toggle("bad", invalid);
-    if (invalid || !totalDlp || incomplete || !phantom.checked) {
+    if (invalid || !totalDlp || incomplete) {
       out.textContent = invalid ? `Введите число больше 0 и не больше ${limitLabel} мГр·см.`
         : !totalDlp ? "Введите DLP из отчёта."
-        : incomplete ? "Заполните или уберите пустые строки."
-        : `Подтвердите фантом ${expectedPhantom} по дозовому отчёту.`;
+        : "Заполните или уберите пустые строки.";
       return;
     }
 
@@ -60,7 +58,6 @@ export function setupConfirmedDose({ coefficient, maxDLP, phantom: expectedPhant
   }
 
   rows.addEventListener("input", show);
-  phantom.addEventListener("change", show);
   add.addEventListener("click", () => addRow(true));
   window.addEventListener("pageshow", show);
   addRow();

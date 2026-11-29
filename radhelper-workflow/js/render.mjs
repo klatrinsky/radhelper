@@ -8,7 +8,7 @@ const requiredFields = {
     'input[name="quality-shins"][value="no"]', "#quality-verdict"],
   "quality-pulmonary": ["#quality-fields #quality-hu", "#quality-fields #quality-aorta", "#quality-verdict"],
   "quality-checklist": ['#quality-checks input[type="checkbox"]', "#quality-status"],
-  "dose-confirmed": ["#dose-rows", 'input[type="checkbox"]#dose-phantom', "button#dose-add", "#dose-result"]
+  "dose-confirmed": ["#dose-rows", "button#dose-add", "#dose-result"]
 };
 
 function sectionWithHeading(id, classes, level, title) {
