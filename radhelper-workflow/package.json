@@ -1,0 +1,8 @@
+{
+  "name": "radhelper-workflow",
+  "private": true,
+  "scripts": {
+    "test": "node --test tests/*.test.mjs",
+    "test:browser": "playwright test"
+  }
+}

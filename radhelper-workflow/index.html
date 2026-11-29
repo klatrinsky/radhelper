@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>RadHelper Workflow</title>
+  <link rel="stylesheet" href="./styles/workflow.css">
+  <script type="module" src="./js/app.mjs"></script>
+</head>
+<body>
+  <a class="skip" href="#workflow">Перейти к содержанию</a>
+  <header class="top">
+    <div class="wrap">
+      <div class="brand"><strong>Rad<span>Helper</span></strong><small>Workflow</small></div>
+      <div class="theme">
+        <label for="theme">Тема</label>
+        <select id="theme">
+          <option value="system">Системная</option>
+          <option value="light">Светлая</option>
+          <option value="dark">Тёмная</option>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap" id="workflow">
+    <noscript><p class="aside">Для отображения технологических карт и работы калькуляторов включите JavaScript в браузере.</p></noscript>
+    <div id="catalog-page" hidden>
+      <div class="study-heading">
+        <h1>Технологические карты</h1>
+        <p class="prototype-label">Экспериментальная версия. Не для клинического применения</p>
+      </div>
+      <p class="inline-warning" id="catalog-status" role="status" hidden></p>
+      <ul class="catalog" id="catalog"></ul>
+    </div>
+    <div id="study" hidden>
+      <nav class="catalog-nav" aria-label="Каталог"><a href="./">К каталогу исследований</a></nav>
+      <div class="study-heading">
+        <h1 id="study-title"></h1>
+        <p class="prototype-label" id="prototype-label">Экспериментальная версия. Не для клинического применения</p>
+      </div>
+      <nav class="navigation" aria-label="Этапы исследования"><ul id="navigation"></ul></nav>
+      <div id="steps"></div>
+    </div>
+  </main>
+
+  <dialog id="figure-viewer" aria-labelledby="viewer-title">
+    <div class="viewer-bar">
+      <h2 id="viewer-title"></h2>
+      <button id="viewer-close" type="button" autofocus>Закрыть</button>
+    </div>
+    <div id="viewer-picture"></div>
+  </dialog>
+
+  <template id="dose-row">
+    <div class="w-row">
+      <label>DLP, мГр·см</label>
+      <input class="w-input" type="text" inputmode="decimal" autocomplete="off" aria-describedby="dose-help dose-result">
+      <button type="button" class="w-del" aria-label="Убрать строку">−</button>
+    </div>
+  </template>
+</body>
+</html>

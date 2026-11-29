@@ -1,0 +1,94 @@
+import { $, node } from "./dom.mjs";
+import { catalog } from "./catalog.mjs";
+import { setupFigureViewer } from "./figures.mjs";
+
+function setupTheme() {
+  const theme = $("theme");
+  const system = matchMedia("(prefers-color-scheme: dark)");
+  const key = "radhelper-workflow-theme";
+  function restore() {
+    try {
+      const saved = localStorage.getItem(key);
+      if (["system", "light", "dark"].includes(saved)) theme.value = saved;
+    } catch {
+      // Тема работает в текущем документе при недоступном хранилище.
+    }
+    apply();
+  }
+  function apply() {
+    document.documentElement.dataset.theme = theme.value === "system"
+      ? (system.matches ? "dark" : "light")
+      : theme.value;
+  }
+  theme.addEventListener("change", () => {
+    try {
+      localStorage.setItem(key, theme.value);
+    } catch {
+      // Выбор действует в текущем документе.
+    }
+    apply();
+  });
+  system.addEventListener("change", apply);
+  window.addEventListener("pageshow", restore);
+  restore();
+}
+
+function hashTarget() {
+  try {
+    return $(decodeURIComponent(location.hash.slice(1)));
+  } catch {
+    return null;
+  }
+}
+
+function setupNavigation() {
+  const links = $("navigation").querySelectorAll("a");
+  function markPhase() {
+    const phase = hashTarget()?.closest(".phase");
+    const id = phase?.id === "sequence" ? "during" : phase?.id;
+    for (const link of links) {
+      if (link.hash === "#" + id) link.setAttribute("aria-current", "location");
+      else link.removeAttribute("aria-current");
+    }
+  }
+  window.addEventListener("hashchange", markPhase);
+  markPhase();
+  requestAnimationFrame(() => hashTarget()?.scrollIntoView());
+}
+
+function showCatalog(message) {
+  $("study").hidden = true;
+  $("catalog-page").hidden = false;
+  const status = $("catalog-status");
+  status.hidden = !message;
+  status.textContent = message || "";
+  const list = $("catalog");
+  for (const { id, title } of catalog) {
+    const item = node("li");
+    const link = node("a", title);
+    link.href = "?study=" + encodeURIComponent(id);
+    item.append(link);
+    list.append(item);
+  }
+}
+
+setupTheme();
+const studyId = new URLSearchParams(location.search).get("study");
+const record = catalog.find(study => study.id === studyId);
+if (record) {
+  try {
+    const [{ default: study }, { renderStudy }] = await Promise.all([record.load(), import("./render.mjs")]);
+    renderStudy(study, record.id);
+    setupFigureViewer($("steps"), study.scanMarkers);
+    $("study").hidden = false;
+    setupNavigation();
+  } catch (error) {
+    console.error(error);
+    document.title = "RadHelper Workflow";
+    showCatalog(error.name === "StudyConfigurationError"
+      ? "Ошибка конфигурации карты. " + error.message
+      : "Не удалось открыть технологическую карту «" + record.title + "».");
+  }
+} else {
+  showCatalog(studyId ? "Технологическая карта не найдена." : "");
+}

@@ -1,0 +1,126 @@
+const { expect, test } = require('@playwright/test');
+
+const studies = [
+  ['cta-legs', 'КТ-ангиография артерий нижних конечностей', 5],
+  ['cta-pulmonary', 'КТ-ангиография лёгочных артерий при подозрении на ТЭЛА', 5],
+  ['ct-brain', 'КТ головного мозга без контрастирования', 4],
+];
+
+function recordErrors(page) {
+  const errors = [];
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', message => {
+    if (message.type() === 'error') errors.push(message.text());
+  });
+  return errors;
+}
+
+test('каталог ведёт к зарегистрированным картам, доступен возврат и обрабатывается неизвестный адрес', async ({ page }) => {
+  const { catalog } = await import('../js/catalog.mjs');
+  const errors = recordErrors(page);
+  await page.goto('./');
+  await expect(page.locator('#catalog a')).toHaveCount(catalog.length);
+  for (const { id, title } of catalog) {
+    await page.getByRole('link', { name: title }).click();
+    await expect(page).toHaveURL(new RegExp('study=' + id + '$'));
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await page.getByRole('link', { name: 'К каталогу исследований' }).click();
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Технологические карты');
+  }
+  await page.goto('./?study=unknown');
+  await expect(page.getByRole('status')).toHaveText('Технологическая карта не найдена.');
+  expect(errors).toEqual([]);
+});
+
+for (const [id, title, figureCount] of studies) {
+  test(id + ' открывается по прямой ссылке, меняет темы и увеличивает каждую схему', async ({ page, baseURL }) => {
+    const errors = recordErrors(page);
+    const origin = new URL(baseURL).origin;
+    const failures = [];
+    page.on('requestfailed', request => failures.push(request.url()));
+    page.on('response', response => {
+      if (response.status() >= 400 || new URL(response.url()).origin !== origin) failures.push(response.url());
+    });
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await page.goto('./?study=' + id + '#sequence');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await expect(page.locator('.phase > h2')).toHaveText([
+      'До исследования', 'Исследование', 'Последовательность сканирования', 'После исследования'
+    ]);
+    await expect(page.locator('#sequence')).toHaveText('Последовательность сканирования');
+    await expect(page.locator('#prototype-label')).toContainText('Экспериментальная версия');
+    await expect(page.getByRole('navigation', { name: 'Этапы исследования' })
+      .getByRole('link', { name: 'Исследование', exact: true })).toHaveAttribute('aria-current', 'location');
+    if (id === 'ct-brain') {
+      await expect(page.getByRole('heading', { name: 'Реконструкции' })).toHaveCount(1);
+      await expect(page.locator('#access, #tracking, #contrast, #egfr')).toHaveCount(0);
+      const bounds = await page.locator('#steps .scan-boundary').evaluateAll(lines =>
+        lines.map(line => [line.y1.baseVal.value, line.y2.baseVal.value]));
+      expect(bounds).toEqual([[55, 55], [310, 310]]);
+    } else {
+      await expect(page.locator('#access, #tracking, #contrast, #egfr')).toHaveCount(4);
+      await expect(page.getByRole('heading', { name: 'Реконструкции' })).toHaveCount(0);
+    }
+
+    const theme = page.getByLabel('Тема');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    await theme.selectOption('light');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
+    await theme.selectOption('dark');
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+
+    const buttons = page.getByRole('button', { name: /^Увеличить/ });
+    const viewer = page.getByRole('dialog');
+    await expect(buttons).toHaveCount(figureCount);
+    for (const button of await buttons.all()) {
+      await button.click();
+      await expect(viewer).toBeVisible();
+      const asset = viewer.getByRole('img');
+      if (id === 'ct-brain') {
+        await expect(asset.locator('image')).toHaveAttribute('href', /^\.\/illustrations\/ct-brain\//);
+      } else {
+        await expect.poll(() => asset.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
+      }
+      await viewer.getByRole('button', { name: 'Закрыть' }).click();
+      await expect(viewer).toBeHidden();
+      await expect(button).toBeFocused();
+    }
+    await buttons.first().press('Enter');
+    await expect(viewer).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(viewer).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    expect(failures).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+}
+
+test('ввод на одной карте не заполняет калькуляторы и чек-лист другой', async ({ page }) => {
+  const errors = recordErrors(page);
+  await page.goto('./?study=cta-legs');
+  await page.locator('#weight').fill('70');
+  await page.locator('#concentration').selectOption('350');
+  await expect(page.locator('#contrast-volume')).toHaveText('92 мл');
+  await page.locator('[data-age]').fill('60');
+  await page.locator('.w-dlp').fill('1000');
+  await expect(page.locator('.w-out').last()).toContainText('6,20 мЗв');
+  await page.getByRole('link', { name: 'К каталогу исследований' }).click();
+  await page.getByRole('link', { name: studies[1][1] }).click();
+  await expect(page.locator('#concentration')).toHaveValue('');
+  await expect(page.locator('[data-age]')).toHaveValue('');
+  await expect(page.locator('.w-dlp')).toHaveValue('');
+  await page.locator('.w-dlp').fill('500');
+  await expect(page.locator('.w-out').last()).toContainText('6,00 мЗв');
+
+  await page.getByRole('link', { name: 'К каталогу исследований' }).click();
+  await page.getByRole('link', { name: studies[2][1] }).click();
+  await expect(page.locator('#dose-rows input')).toHaveValue('');
+  await expect(page.locator('#dose-phantom')).not.toBeChecked();
+  await expect(page.locator('#quality-status')).toHaveText('Отмечено 0 из 4');
+  await page.locator('#dose-rows input').fill('750');
+  await page.locator('#dose-phantom').check();
+  await expect(page.locator('#dose-result')).toContainText('1,05 мЗв');
+  await page.locator('#quality-checks input').first().check();
+  await expect(page.locator('#quality-status')).toHaveText('Отмечено 1 из 4');
+  expect(errors).toEqual([]);
+});
