@@ -45,9 +45,16 @@ function hashTarget() {
 function setupNavigation() {
   const navigation = $("navigation").closest("nav");
   const links = navigation.querySelectorAll("a");
+  let previousHeight = 0;
   function updateNavigationHeight() {
-    const height = navigation.getBoundingClientRect().height;
+    const { height, top, bottom } = navigation.getBoundingClientRect();
     document.documentElement.style.setProperty("--navigation-height", height + "px");
+    if (previousHeight && height > previousHeight && top <= 0) {
+      const target = hashTarget();
+      const targetTop = target?.getBoundingClientRect().top;
+      if (targetTop >= top + previousHeight - 1 && targetTop < bottom) target.scrollIntoView();
+    }
+    previousHeight = height;
   }
   updateNavigationHeight();
   new ResizeObserver(updateNavigationHeight).observe(navigation, { box: "border-box" });
@@ -61,8 +68,8 @@ function setupNavigation() {
     }
   }
   window.addEventListener("hashchange", markPhase);
+  hashTarget()?.scrollIntoView();
   markPhase();
-  requestAnimationFrame(() => hashTarget()?.scrollIntoView());
 }
 
 function showCatalog(message) {

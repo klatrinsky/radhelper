@@ -71,10 +71,31 @@ test('отказ img, canvas и растрового слоя SVG оставля
 });
 
 test('на особо узком экране навигация помещается и якорь остаётся видимым', async ({ page }) => {
+  await page.addInitScript(() => {
+    const observer = new MutationObserver(() => {
+      if (!document.querySelector('.navigation a[href="#after"][aria-current="location"]')) return;
+      observer.disconnect();
+      window.anchorClearance = document.querySelector('#after').getBoundingClientRect().top
+        - document.querySelector('.navigation').getBoundingClientRect().bottom;
+    });
+    observer.observe(document, { attributes: true, attributeFilter: ['aria-current'], subtree: true });
+  });
+  await page.route('**/styles/workflow.css', async route => {
+    const response = await route.fetch();
+    const css = await response.text();
+    await route.fulfill({ response, body: css + `
+      .navigation ul { display: grid; }
+      @media (min-width: 271px) { .navigation ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    ` });
+  });
   for (const width of [280, 256]) {
+    await page.goto('about:blank');
     await page.setViewportSize({ width, height: 700 });
     await page.goto('./?study=cta-legs#after');
     await expect(page.getByRole('link', { name: 'После исследования' })).toHaveAttribute('aria-current', 'location');
+    const clearance = await page.evaluate(() => window.anchorClearance);
+    expect(clearance).toBeGreaterThanOrEqual(-1);
+    expect(clearance).toBeLessThanOrEqual(105);
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     const nav = await page.locator('.navigation').boundingBox();
     const target = await page.locator('#after').boundingBox();
@@ -82,6 +103,12 @@ test('на особо узком экране навигация помещае�
 
     await page.addStyleTag({ content: '.injector th, .injector td { font-size: 1.1rem; } .phase-title { font-size: 1.4rem; }' });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+
+    if (width === 280) {
+      await page.setViewportSize({ width: 256, height: 700 });
+      await expect.poll(() => page.evaluate(() => document.querySelector('#after').getBoundingClientRect().top
+        - document.querySelector('.navigation').getBoundingClientRect().bottom)).toBeGreaterThanOrEqual(-1);
+    }
   }
 });
 
