@@ -11,7 +11,6 @@
     if (window.RH_LAB) {
       document.title = "Помощник лаборанта";
       document.getElementById("q").removeAttribute("autofocus");
-      document.querySelector("#homeBtn img").src = "assets/img/doctor-cat.jpg";
       document.querySelector("footer p").textContent = "Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.";
       const side = document.getElementById("sideLink");
       side.href = "./"; side.textContent = "Помощник рентгенолога →";
@@ -88,7 +87,7 @@
     }
   }
 
-  /* Кот слева от поиска или Esc в строке поиска очищает запрос и возвращает на пустую главную.
+  /* Логотип или Esc в строке поиска очищает запрос и возвращает на главную.
      Esc работает только в строке поиска: в полях шаблона он стёр бы всё, что врач уже набрал. */
   function bindHome() {
     const q = document.getElementById("q");
@@ -103,6 +102,11 @@
       if (fine && !window.RH_LAB) q.focus();
     }
     document.getElementById("homeBtn").addEventListener("click", home);
+    document.getElementById("labHomeLink").addEventListener("click", e => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      home();
+    });
     q.addEventListener("keydown", e => { if (e.key === "Escape" && (q.value || document.body.classList.contains("protocol-view"))) { e.preventDefault(); home(); } });
   }
 

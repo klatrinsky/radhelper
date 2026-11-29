@@ -31,7 +31,7 @@ test('страницы загружаются и работают без зап�
   expect(externalRequests).toEqual([]);
 });
 
-test('LabHelper отображается на главной лаборанта', async ({ page }) => {
+test('Логотип LabHelper ведёт на главную из справочных и экстренных разделов', async ({ page }) => {
   const labLogo = page.getByRole('link', { name: 'LabHelper — на главную' });
   const radLogo = page.getByRole('link', { name: 'RadHelper — на главную' });
 
@@ -47,10 +47,20 @@ test('LabHelper отображается на главной лаборанта'
   expect(x + width).toBeLessThanOrEqual(page.viewportSize().width);
 
   await page.getByRole('button', { name: 'Как подтянуть старое исследование' }).click();
-  await expect(labLogo).toBeHidden();
-  await page.getByRole('button', { name: 'На главную', exact: true }).click();
-  await expect(page).toHaveURL('/?lab');
+  await expect(page).toHaveURL('/?lab#retrieve');
   await expect(labLogo).toBeVisible();
+  await expect(labLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-slice.png');
+  await expect(labLogo.locator('.rh-lab')).toBeVisible();
+  await expect(labLogo).toHaveAttribute('href', './?lab');
+  await labLogo.click();
+  await expect(page).toHaveURL('/?lab');
+
+  await page.goto('/?lab#sos-anaphylaxis');
+  await expect(page.locator('#sos-anaphylaxis')).toHaveJSProperty('open', true);
+  await expect(labLogo).toBeVisible();
+  await labLogo.click();
+  await expect(page).toHaveURL('/?lab');
+  await expect(page.locator('#labLinks')).toBeVisible();
 });
 
 test('подвал показывает условия и четыре подписанные иконки в одном ряду', async ({ page }) => {
