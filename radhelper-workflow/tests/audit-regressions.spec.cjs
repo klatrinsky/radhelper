@@ -45,6 +45,7 @@ test('отказ медицинского модуля не мешает отк�
   await page.goto('./');
   await expect(page.getByRole('heading', { name: 'Технологические карты' })).toBeVisible();
   expect(requested.some(url => url.includes('/js/widgets/'))).toBe(false);
+  await page.getByText('Все исследования', { exact: true }).click();
   await page.locator('#catalog a[href="?study=cta-legs"]').click();
   await expect(page.locator('#catalog-status')).toHaveText(/Не удалось открыть технологическую карту/);
   await expect(page.getByRole('heading', { name: 'Технологические карты' })).toBeVisible();
@@ -104,6 +105,7 @@ test('тема сохраняется между страницами, в хра
   await page.locator('.w-dlp').fill('600');
   await page.getByRole('link', { name: 'К каталогу исследований' }).click();
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await page.getByText('Все исследования', { exact: true }).click();
   await page.locator('#catalog a[href="?study=cta-pulmonary"]').click();
   await expect(page.getByLabel('Тема')).toHaveValue('dark');
   await expect(page.locator('[data-age]')).toHaveValue('');

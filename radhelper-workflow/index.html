@@ -32,7 +32,71 @@
         <p class="prototype-label">Экспериментальная версия. Не для клинического применения</p>
       </div>
       <p class="inline-warning" id="catalog-status" role="status" hidden></p>
-      <ul class="catalog" id="catalog"></ul>
+      <div class="anatomy">
+        <p class="anatomy-instruction">Выберите область на схеме</p>
+        <svg class="anatomy-map" viewBox="0 0 360 464" role="group" aria-label="Анатомические области">
+          <path class="anatomy-outline" aria-hidden="true"
+            d="M138 114 Q114 114 103 137 L87 209 L78 258 Q77 270 86 271 Q94 272 99 259 L114 216 L130 166 Z
+               M222 114 Q246 114 257 137 L273 209 L282 258 Q283 270 274 271 Q266 272 261 259 L246 216 L230 166 Z"/>
+          <g class="anatomy-zone" data-anatomy-zone="head" role="button" tabindex="0"
+            aria-label="Голова" aria-controls="anatomy-panel" aria-expanded="false">
+            <path class="anatomy-region"
+              d="M180 15 C158 15 146 31 147 52 C148 75 162 91 180 91 C198 91 212 75 213 52 C214 31 202 15 180 15 Z"/>
+            <path class="anatomy-guide" d="M119 52 H147"/>
+            <rect class="anatomy-label" x="21" y="24" width="98" height="56" rx="7"/>
+            <text x="70" y="52">Голова</text>
+          </g>
+          <g class="anatomy-zone" data-anatomy-zone="neck" role="button" tabindex="0"
+            aria-label="Шея" aria-controls="anatomy-panel" aria-expanded="false">
+            <path class="anatomy-region" d="M163 92 Q180 100 197 92 L199 105 Q204 111 212 113 Q180 124 148 113 Q156 111 161 105 Z"/>
+            <path class="anatomy-guide" d="M201 107 H224 L239 92 H260"/>
+            <rect class="anatomy-label" x="260" y="64" width="87" height="56" rx="7"/>
+            <text x="303.5" y="92">Шея</text>
+          </g>
+          <g class="anatomy-zone" data-anatomy-zone="chest" role="button" tabindex="0"
+            aria-label="Грудная клетка" aria-controls="anatomy-panel" aria-expanded="false">
+            <path class="anatomy-region"
+              d="M147 118 Q180 129 213 118 Q228 117 237 129 Q239 146 228 168 L218 188 H142 L132 168 Q121 146 123 129 Q132 117 147 118 Z"/>
+            <path class="anatomy-guide" d="M106 152 H126"/>
+            <rect class="anatomy-label" x="10" y="124" width="96" height="56" rx="7"/>
+            <text x="58" y="143">Грудная<tspan x="58" dy="18">клетка</tspan></text>
+          </g>
+          <g class="anatomy-zone" data-anatomy-zone="abdomen" role="button" tabindex="0"
+            aria-label="Живот" aria-controls="anatomy-panel" aria-expanded="false">
+            <path class="anatomy-region" d="M142 194 H218 Q216 214 223 241 Q180 255 137 241 Q144 214 142 194 Z"/>
+            <path class="anatomy-guide" d="M103 219 H141"/>
+            <rect class="anatomy-label" x="15" y="191" width="88" height="56" rx="7"/>
+            <text x="59" y="219">Живот</text>
+          </g>
+          <g class="anatomy-zone" data-anatomy-zone="torso" role="button" tabindex="0"
+            aria-label="Грудь + живот" aria-controls="anatomy-panel" aria-expanded="false">
+            <path class="anatomy-guide anatomy-bracket" d="M243 129 H254 V239 H243 M254 184 H267"/>
+            <rect class="anatomy-label" x="267" y="156" width="83" height="56" rx="7"/>
+            <text x="308.5" y="175">Грудь +<tspan x="308.5" dy="18">живот</tspan></text>
+          </g>
+          <g class="anatomy-zone" data-anatomy-zone="legs" role="button" tabindex="0"
+            aria-label="Нижние конечности" aria-controls="anatomy-panel" aria-expanded="false">
+            <path class="anatomy-region"
+              d="M136 247 Q180 261 224 247 C233 273 227 310 220 338 L215 431 L225 439 Q229 446 220 448
+                 H193 Q188 448 188 441 L190 346 L180 291 L170 346 L172 441 Q172 448 167 448 H140
+                 Q131 446 135 439 L145 431 L140 338 C133 310 127 273 136 247 Z"/>
+            <path class="anatomy-guide" d="M218 337 H253"/>
+            <rect class="anatomy-label" x="253" y="309" width="101" height="56" rx="7"/>
+            <text x="303.5" y="328">Нижние<tspan x="303.5" dy="18">конечности</tspan></text>
+          </g>
+        </svg>
+        <section class="anatomy-panel" id="anatomy-panel" aria-labelledby="anatomy-title" hidden>
+          <div class="anatomy-panel-heading">
+            <h2 id="anatomy-title" tabindex="-1"></h2>
+            <button id="anatomy-close" type="button">Закрыть</button>
+          </div>
+          <ul class="catalog" id="anatomy-studies"></ul>
+        </section>
+      </div>
+      <details class="catalog-fallback">
+        <summary>Все исследования</summary>
+        <ul class="catalog" id="catalog"></ul>
+      </details>
     </div>
     <div id="study" hidden>
       <nav class="catalog-nav" aria-label="Каталог"><a href="./">К каталогу исследований</a></nav>

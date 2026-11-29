@@ -21,6 +21,8 @@ test('каталог ведёт к зарегистрированным карт
   await page.goto('./');
   await expect(page.locator('#catalog a')).toHaveCount(catalog.length);
   for (const { id, title } of catalog) {
+    await expect(page.locator('#catalog a').first()).toBeHidden();
+    await page.getByText('Все исследования', { exact: true }).click();
     await page.getByRole('link', { name: title }).click();
     await expect(page).toHaveURL(new RegExp('study=' + id + '$'));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
@@ -146,6 +148,7 @@ test('ввод на одной карте не заполняет калькул
   await page.locator('.w-dlp').fill('1000');
   await expect(page.locator('.w-out').last()).toContainText('6,20 мЗв');
   await page.getByRole('link', { name: 'К каталогу исследований' }).click();
+  await page.getByText('Все исследования', { exact: true }).click();
   await page.getByRole('link', { name: studies[1][1] }).click();
   await expect(page.locator('#concentration')).toHaveValue('');
   await expect(page.locator('[data-age]')).toHaveValue('');
@@ -154,6 +157,7 @@ test('ввод на одной карте не заполняет калькул
   await expect(page.locator('.w-out').last()).toContainText('6,00 мЗв');
 
   await page.getByRole('link', { name: 'К каталогу исследований' }).click();
+  await page.getByText('Все исследования', { exact: true }).click();
   await page.getByRole('link', { name: studies[2][1] }).click();
   await expect(page.locator('#dose-rows input')).toHaveValue('');
   await expect(page.locator('#dose-phantom')).toHaveCount(0);

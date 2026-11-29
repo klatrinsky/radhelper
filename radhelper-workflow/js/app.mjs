@@ -1,4 +1,5 @@
-import { $, node } from "./dom.mjs";
+import { $ } from "./dom.mjs";
+import { renderCatalog } from "./anatomy.mjs";
 import { catalog } from "./catalog.mjs";
 import { setupFigureViewer } from "./figures.mjs";
 
@@ -62,14 +63,7 @@ function showCatalog(message) {
   const status = $("catalog-status");
   status.hidden = !message;
   status.textContent = message || "";
-  const list = $("catalog");
-  for (const { id, title } of catalog) {
-    const item = node("li");
-    const link = node("a", title);
-    link.href = "?study=" + encodeURIComponent(id);
-    item.append(link);
-    list.append(item);
-  }
+  renderCatalog();
 }
 
 setupTheme();
