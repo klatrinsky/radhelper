@@ -36,6 +36,9 @@ jobs:
       - name: Browser tests
         run: npm run test:browser
 
+      - name: Workflow browser tests
+        run: npm --prefix radhelper-workflow run test:browser
+
       - name: Build site files
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
@@ -43,6 +46,7 @@ jobs:
           mkdir _site
           git archive HEAD | tar -x -C _site
           test -f _site/index.html
+          test -f _site/radhelper-workflow/index.html
 
       - name: Upload pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'

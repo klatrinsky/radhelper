@@ -388,6 +388,9 @@
   /* Главная лаборанта: кнопки разделов под строкой поиска (на главной врача их нет) */
   body.lab #q { display:none; }
   body.lab .bar { justify-content:center; }
+  .lab-workflow-entry { display: none; }
+  body.lab.home .lab-workflow-entry { display: grid; max-width: 620px; margin: 0 auto; padding: 4px 16px; }
+  .lab-workflow-entry a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   body.lab.home .lablinks::before { content:"Оглавление"; display:block; flex-basis:100%; text-align:center; font-weight:700; font-size:1.1rem; margin-bottom:5px; }
   .lablinks { display: none; }
   body.home .lablinks:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;

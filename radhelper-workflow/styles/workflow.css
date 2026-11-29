@@ -235,7 +235,7 @@ svg.diagram { display: block; width: 100%; height: auto; }
 @media (max-width: 740px) {
   [data-layout="brain"] .phase-deck { gap: 26px; }
 }
-.catalog-nav { margin-top: 15px; }
+.catalog-nav { display: flex; flex-wrap: wrap; gap: 0 16px; margin-top: 15px; }
 .catalog-nav a { display: inline-flex; align-items: center; min-height: 44px; }
 .catalog { list-style: none; margin: 0; padding: 0; }
 .catalog li + li { border-top: 1px solid var(--line); }

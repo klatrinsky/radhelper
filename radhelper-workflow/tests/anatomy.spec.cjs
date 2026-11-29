@@ -108,6 +108,8 @@ test('Tab, Enter, пробел и Escape управляют схемой и сс
   const panel = page.locator('#anatomy-panel');
   await page.getByLabel('Тема').focus();
   await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: 'На главную LabHelper' })).toBeFocused();
+  await page.keyboard.press('Tab');
   await expect(head).toBeFocused();
   await expect(head.locator('.anatomy-label')).toHaveCSS('stroke-dasharray', '4px, 2px');
   await expect(panel).toBeHidden();

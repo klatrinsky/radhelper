@@ -27,6 +27,7 @@
   <main class="wrap" id="workflow">
     <noscript><p class="aside">Для отображения технологических карт и работы калькуляторов включите JavaScript в браузере.</p></noscript>
     <div id="catalog-page" hidden>
+      <nav class="catalog-nav" aria-label="Навигация Workflow"><a href="../?lab">На главную LabHelper</a></nav>
       <div class="study-heading">
         <h1>Технологические карты</h1>
         <p class="prototype-label">Экспериментальная версия. Не для клинического применения</p>
@@ -99,7 +100,10 @@
       </details>
     </div>
     <div id="study" hidden>
-      <nav class="catalog-nav" aria-label="Каталог"><a href="./">К каталогу исследований</a></nav>
+      <nav class="catalog-nav" aria-label="Навигация Workflow">
+        <a href="../?lab">На главную LabHelper</a>
+        <a href="./">К каталогу исследований</a>
+      </nav>
       <div class="study-heading">
         <h1 id="study-title"></h1>
         <p class="prototype-label" id="prototype-label">Экспериментальная версия. Не для клинического применения</p>

@@ -1,6 +1,13 @@
 # не публиковать на сайте (git archive в pages.yml их пропускает)
 tests/ export-ignore
-radhelper-workflow export-ignore
+radhelper-workflow/* export-ignore
+radhelper-workflow/index.html -export-ignore
+radhelper-workflow/illustrations -export-ignore
+radhelper-workflow/js -export-ignore
+radhelper-workflow/studies -export-ignore
+radhelper-workflow/styles -export-ignore
+radhelper-workflow/illustrations/ct-brain/quality.webp export-ignore
+radhelper-workflow/illustrations/ct-brain/reconstruction.webp export-ignore
 playwright.config.cjs export-ignore
 .github/ export-ignore
 package.json export-ignore

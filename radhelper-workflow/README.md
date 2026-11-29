@@ -4,7 +4,9 @@
 
 ## Локальный запуск
 
-В терминале из папки `radhelper-workflow` выполните:
+Для проверки переходов между приложениями запустите `python3 -m http.server 8087 --bind 127.0.0.1` из корня репозитория и откройте [главную LabHelper](http://127.0.0.1:8087/?lab) или [каталог Workflow](http://127.0.0.1:8087/radhelper-workflow/).
+
+Для отдельного запуска Workflow выполните в терминале из папки `radhelper-workflow`:
 
 ```sh
 python3 -m http.server 8086 --bind 127.0.0.1
