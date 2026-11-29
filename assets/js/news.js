@@ -1,4 +1,5 @@
 /* «Что нового»: content/news.md у врача, content/news_lab.md у лаборанта. «# …» — дата, «- …» — новость.
+   У врача «  > **Заголовок** Описание [ссылка](?protocol=…)» — анонс под полной записью; описание до 160 знаков.
    [[слово]] подставляет запрос в поиск врача; [текст](?lab#раздел) открывает раздел у лаборанта.
    Записи идут от новых к старым. В новых датах указываем год; для старых он выводится из предыдущей даты. */
 (function () {
@@ -7,13 +8,14 @@
   const dlg = document.getElementById("newsArchive");
   const all = document.getElementById("newsArchiveBody");
   if (!box || location.protocol === "file:") return;
+  const lab = window.RH_LAB;
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const line = s => esc(s)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\[\[([^\]]+)\]\]/g, '<span class="try" role="button" tabindex="0" data-q="$1">«$1»</span>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/\[([^\]]+)\]\(((?:\?|\/)[^)\s]*)\)/g, '<a href="$2">$1</a>');   // ссылка внутри сайта, например ?lab
-  const list = items => "<ul>" + items.map(i => "<li>" + line(i) + "</li>").join("") + "</ul>";
+  const list = (items, render = line) => "<ul>" + items.map(i => "<li>" + render(i) + "</li>").join("") + "</ul>";
   const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
 
   function parseDate(heading, previous) {
@@ -28,18 +30,22 @@
     return date.getMonth() === month && date.getDate() === day ? date : null;
   }
 
-  function markNew(item, date) {
+  function markRecent(item, date) {
     if (!date) return;
     const expires = new Date(date);
     expires.setDate(expires.getDate() + 7);
     const now = Date.now();
     if (now < date || now >= expires) return;
+    markNew(item, expires - now);
+  }
+
+  function markNew(item, duration) {
     const badge = document.createElement("span");
     badge.className = "news-badge";
     badge.textContent = "Новое";
     const space = document.createTextNode(" ");
     item.prepend(badge, space);
-    setTimeout(() => { badge.remove(); space.remove(); }, expires - now);
+    if (duration) setTimeout(() => { badge.remove(); space.remove(); }, duration);
   }
 
   // [[слово]] — подставить в поиск (из архива — сначала закрыть окно)
@@ -54,8 +60,9 @@
     else dlg.removeAttribute("open");
   };
 
-  fetch(window.RH_LAB ? "content/news_lab.md" : "content/news.md", { cache: "no-cache" }).then(r => r.ok ? r.text() : "").then(t => {
+  fetch(lab ? "content/news_lab.md" : "content/news.md", { cache: "no-cache" }).then(r => r.ok ? r.text() : "").then(t => {
     let blocks = [], previousDate = new Date();
+    const previews = [];
     t.replace(/\r/g, "").split("\n").forEach(l => {
       l = l.trim();
       if (/^# /.test(l)) {
@@ -66,14 +73,24 @@
       } else if (/^[-*] /.test(l)) {
         if (!blocks.length) blocks.push({ h: "", date: null, items: [] });
         blocks[blocks.length - 1].items.push(l.slice(2));
+      } else if (!lab) {
+        const preview = l.match(/^> \*\*([^*]+)\*\* (.+)$/);
+        if (preview) previews.push({ title: preview[1], text: preview[2] });
       }
     });
     blocks = blocks.filter(b => b.items.length);
     if (!blocks.length) return;
 
-    const recent = blocks.flatMap(b => b.items.map(text => ({ text, date: b.date }))).slice(0, 7);
-    box.innerHTML = "<h2>Что нового</h2>" + list(recent.map(item => item.text));
-    box.querySelectorAll("li").forEach((item, index) => markNew(item, recent[index].date));
+    const headingHtml = "<h2>Что нового</h2>";
+    if (lab) {
+      const recent = blocks.flatMap(b => b.items.map(text => ({ text, date: b.date }))).slice(0, 7);
+      box.innerHTML = headingHtml + list(recent.map(item => item.text));
+      box.querySelectorAll("li").forEach((item, index) => markRecent(item, recent[index].date));
+    } else {
+      box.innerHTML = headingHtml + list(previews.slice(0, 5), ({ title, text }) =>
+        `<strong class="news-title">${esc(title)}</strong><div class="news-summary">${line(text)}</div>`);
+      box.querySelectorAll("li").forEach(item => markNew(item));
+    }
     box.hidden = false;
     tryHandlers(box);
 

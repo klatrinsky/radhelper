@@ -79,6 +79,9 @@ test('на особо узком экране навигация помещае�
     const nav = await page.locator('.navigation').boundingBox();
     const target = await page.locator('#after').boundingBox();
     expect(target.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
+
+    await page.addStyleTag({ content: '.injector th, .injector td { font-size: 1.1rem; } .phase-title { font-size: 1.4rem; }' });
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
   }
 });
 

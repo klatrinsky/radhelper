@@ -294,7 +294,19 @@ test("заголовок новостей открывает архив, усл�
   assert.equal(link.textContent, "Что нового");
   assert.equal(link.hash, "#newsArchive");
   assert.equal(w.document.querySelectorAll("#news ul").length, 1);
-  assert.equal(w.document.querySelectorAll("#news li").length, 7);
+  const source = read("content/news.md");
+  const previews = [...w.document.querySelectorAll("#news li")];
+  const titles = [...source.matchAll(/^  > \*\*([^*]+)\*\*/gm)].slice(0, 5).map(match => match[1]);
+  assert.equal(previews.length, 5);
+  assert.deepEqual(previews.map(item => item.querySelector(".news-title").textContent), titles);
+  for (const item of previews) {
+    assert.equal(item.querySelector(".news-badge").textContent, "Новое");
+    const summary = item.querySelector(".news-summary").cloneNode(true);
+    summary.querySelectorAll("a").forEach(a => a.remove());
+    const description = summary.textContent.trim();
+    assert.ok(description.length > 0 && description.length <= 160, description);
+  }
+  assert.ok(w.document.querySelectorAll("#news img").length <= 1);
   assert.equal($("footer #newsArchiveBtn"), null);
   assert.equal($("footer p:nth-child(2) a").getAttribute("href"), "pages/terms.html");
   assert.equal($("footer #lastUpdate"), null);
@@ -302,7 +314,11 @@ test("заголовок новостей открывает архив, усл�
 
   link.click();
   assert.ok($("#newsArchive").open);
-  assert.ok(w.document.querySelectorAll("#newsArchiveBody h2").length > 3);
+  const archive = $("#newsArchiveBody");
+  const entries = source.split("\n").filter(line => /^[-*] /.test(line));
+  assert.equal(archive.querySelectorAll("li").length, entries.length);
+  assert.match(archive.textContent, /Вычитание из десяти мы доверили сайту/);
+  assert.match(archive.textContent, /Внесены правки в 70 шаблонов/);
   $(".news-arch-x").click();
   assert.equal($("#newsArchive").open, false);
 });
