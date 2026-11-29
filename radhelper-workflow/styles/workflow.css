@@ -63,10 +63,9 @@ h1 { font-size: clamp(1.38rem, 3.3vw, 2rem); font-weight: 680; letter-spacing: -
 .step { min-width: 0; }
 .step.wide { grid-column: 1 / -1; }
 .step-title { margin-bottom: 12px; font-size: 1.13rem; }
-.action-list, .quality-states { display: grid; gap: 10px; }
-.action-list strong, .quality-states strong { font-size: .94rem; }
-.action-list p, .quality-states span { color: var(--muted); font-size: .9rem; }
-.quality-states > div { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 .5em; }
+.action-list { display: grid; gap: 10px; }
+.action-list strong { font-size: .94rem; }
+.action-list p { color: var(--muted); font-size: .9rem; }
 .aside, .warnings, .inline-warning { font-size: .89rem; color: var(--warn); }
 .warnings { margin: 10px 0 0; padding-inline-start: 20px; }
 .inline-warning { margin-top: 10px; }
@@ -146,6 +145,7 @@ label { display: block; margin-bottom: 3px; font-size: .88rem; font-weight: 620;
 .roi-grid .figure-zoom img { max-width: none; }
 .roi-grid figcaption { line-height: 1.35; }
 .scan-visual .figure-zoom { align-self: stretch; background: #141c2a; }
+#sequence .figure-zoom img { display: block; max-width: 100%; height: auto; margin-inline: auto; }
 html:has(#figure-viewer[open]) { overflow: hidden; }
 #figure-viewer {
   color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
@@ -165,6 +165,10 @@ html:has(#figure-viewer[open]) { overflow: hidden; }
 #quality-verdict:is(.ok-tone, .warn-tone, .bad-tone) { padding-inline: 10px; }
 #quality-verdict.ok-tone, #quality-verdict .ok-tone { color: var(--good); background: var(--good-bg); }
 #quality-verdict strong.ok-tone { padding-inline: .3em; }
+.quality-arterial #quality-fields .ok-tone { color: var(--good); background: var(--good-bg); }
+.quality-arterial #quality-fields :is(.ok-tone, .warn-tone, .bad-tone) { padding-inline: .3em; }
+.coverage-block .scan-labels { justify-content: center; gap: 16px; }
+.coverage-block .scan-labels .start { margin-top: 0; }
 .warn-tone { color: var(--warn); background: var(--warn-bg); }
 .bad-tone { color: var(--err); background: var(--err-bg); }
 #quality-verdict ol { padding-inline-start: 20px; margin-bottom: 0; }
@@ -218,7 +222,6 @@ html:has(#figure-viewer[open]) { overflow: hidden; }
 .checklist label { display: flex; align-items: center; min-height: 44px; gap: 9px; margin: 0; font-weight: 500; cursor: pointer; }
 .checklist input { margin: 0; padding: 0; min-height: 0; width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
 .checks-status { margin-top: 6px; }
-.recon-list { margin-top: 8px; }
 .diagram text { fill: #dce7eb; font: 17px system-ui, sans-serif; }
 .diagram .marker { fill: #62eee2; font-weight: 650; paint-order: stroke; stroke: #141c2a; stroke-width: 3px; }
 .diagram .guide { stroke: #62eee2; fill: none; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }

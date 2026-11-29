@@ -1,4 +1,4 @@
-export function venousAccess() {
+export function venousAccess({ angiography = true } = {}) {
   return `
     <div class="access-layout">
       <figure class="figure-frame">
@@ -9,7 +9,7 @@ export function venousAccess() {
       </figure>
       <div>
         <dl class="access-data">
-        <div><dt>Катетер</dt><dd class="catheter-gauges"><b class="catheter-green">18 G · зелёный</b><b class="catheter-pink">20 G · розовый</b></dd></div>
+        ${angiography ? '<div><dt>Катетер</dt><dd class="catheter-gauges"><b class="catheter-green">18 G · зелёный</b><b class="catheter-pink">20 G · розовый</b></dd></div>' : '<div><dt>Катетер</dt><dd>Подберите по назначенной скорости и доступу.</dd></div>'}
         <div><dt>Предпочтительно</dt><dd>Локтевая вена</dd></div>
         <div><dt>Допустимо</dt><dd>Крупная вена предплечья</dd></div>
       </dl>

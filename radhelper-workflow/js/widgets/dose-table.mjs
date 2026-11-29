@@ -6,6 +6,7 @@ export function setupTableDose(el, settings) {
   const esc = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
   const phantoms = [...new Set(Object.values(REGIONS).map(region => region.ph))].join(" / ");
+  const localReferences = SRC_CTA && SRC_HAND;
 
   el.innerHTML =
     '<div class="w-label">По строке на каждое сканирование. Сверьте фантом с отчётом.</div>' +
@@ -15,12 +16,13 @@ export function setupTableDose(el, settings) {
     '<div class="w-sum"></div>' +
     '<details><summary>Подсказки</summary><div class="w-rule">Фантом в скобках должен совпадать с протоколом дозы на аппарате (' + esc(phantoms) + '). ' +
       'Не совпадает — эта таблица не подходит, сообщите врачу. ' +
-      'Позвоночника в таблице МУ нет — отдел считается по области, которую захватывает скан.<br>' +
+      (localReferences ? 'Позвоночника в таблице МУ нет — отдел считается по области, которую захватывает скан.<br>' : '') +
       'Основной источник: <a href="' + SRC + '" target="_blank" rel="noopener">МУ 2.6.1.2944-11 (ред. 2019), таблица 6.1, взрослые</a>. ' +
-      'Для КТА ног с захватом аорты и таза и для кисти в МУ нет отдельного коэффициента: ' +
+      (localReferences ? 'Для КТА ног с захватом аорты и таза и для кисти в МУ нет отдельного коэффициента: ' +
       '<a href="' + SRC_CTA + '" target="_blank" rel="noopener">КТА ног (Radiology, 2014)</a>, ' +
       '<a href="' + SRC_HAND + '" target="_blank" rel="noopener">КТ кисти (J. Clin. Med., 2020)</a>. ' +
-      'Эти значения — ориентировочная оценка эффективной дозы, а не нормативный коэффициент МУ.</div></details>';
+      'Эти значения — ориентировочная оценка эффективной дозы, а не нормативный коэффициент МУ.' :
+      'Для серий с разным охватом выбирайте область по каждой серии. При другом охвате согласуйте расчёт.') + '</div></details>';
 
   const rows = el.querySelector(".w-rows"), out = el.querySelector(".w-out"), sum = el.querySelector(".w-sum");
   let n = 0;

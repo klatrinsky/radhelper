@@ -73,7 +73,8 @@ function showCatalog(message) {
 }
 
 setupTheme();
-const studyId = new URLSearchParams(location.search).get("study");
+const params = new URLSearchParams(location.search);
+const studyId = params.get("study") ?? params.get("protocol");
 const record = catalog.find(study => study.id === studyId);
 if (record) {
   try {

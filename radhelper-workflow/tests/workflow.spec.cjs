@@ -3,7 +3,7 @@ const { expect, test } = require('@playwright/test');
 const studies = [
   ['cta-legs', 'КТ-ангиография артерий нижних конечностей', 5],
   ['cta-pulmonary', 'КТ-ангиография лёгочных артерий при подозрении на ТЭЛА', 5],
-  ['ct-brain', 'КТ головного мозга без контрастирования', 4],
+  ['ct-brain', 'КТ головного мозга без контрастирования', 2],
 ];
 
 function recordErrors(page) {
@@ -24,6 +24,11 @@ test('каталог ведёт к зарегистрированным карт
     await page.getByRole('link', { name: title }).click();
     await expect(page).toHaveURL(new RegExp('study=' + id + '$'));
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    await page.goto('./?protocol=' + id + '#after');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
+    const after = page.locator('#after');
+    await expect(after.getByRole('heading', { level: 3 })).toHaveText(['Контроль качества', 'Лучевая нагрузка']);
+    await expect(after).not.toContainText(/реконструкц/i);
     await page.getByRole('link', { name: 'К каталогу исследований' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Технологические карты');
   }
@@ -52,7 +57,6 @@ for (const [id, title, figureCount] of studies) {
     await expect(page.getByRole('navigation', { name: 'Этапы исследования' })
       .getByRole('link', { name: 'Исследование', exact: true })).toHaveAttribute('aria-current', 'location');
     if (id === 'ct-brain') {
-      await expect(page.getByRole('heading', { name: 'Реконструкции' })).toHaveCount(1);
       await expect(page.locator('#access, #tracking, #contrast, #egfr')).toHaveCount(0);
       const bounds = await page.locator('#steps .scan-boundary').evaluateAll(lines =>
         lines.map(line => [line.y1.baseVal.value, line.y2.baseVal.value]));
@@ -63,7 +67,6 @@ for (const [id, title, figureCount] of studies) {
       await expect(page.locator('#egfr-widget [data-creatinine]')).toBeVisible();
       await expect(page.locator('#scan .scan-modes, #scan .inline-warning'))
         .toHaveCount(id === 'cta-pulmonary' ? 2 : 0);
-      await expect(page.getByRole('heading', { name: 'Реконструкции' })).toHaveCount(0);
     }
 
     const theme = page.getByLabel('Тема');
@@ -154,10 +157,10 @@ test('ввод на одной карте не заполняет калькул
   await page.getByRole('link', { name: studies[2][1] }).click();
   await expect(page.locator('#dose-rows input')).toHaveValue('');
   await expect(page.locator('#dose-phantom')).toHaveCount(0);
-  await expect(page.locator('#quality-status')).toHaveText('Отмечено 0 из 4');
+  await expect(page.locator('#quality-status')).toHaveText('Отмечено 0 из 3');
   await page.locator('#dose-rows input').fill('750');
   await expect(page.locator('#dose-result')).toContainText('1,05 мЗв');
   await page.locator('#quality-checks input').first().check();
-  await expect(page.locator('#quality-status')).toHaveText('Отмечено 1 из 4');
+  await expect(page.locator('#quality-status')).toHaveText('Отмечено 1 из 3');
   expect(errors).toEqual([]);
 });

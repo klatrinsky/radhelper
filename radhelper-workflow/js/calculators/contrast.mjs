@@ -13,6 +13,58 @@ function injectorProgram(volume, flow, saline) {
   return { volume, flow, saline, contrastTime, salineTime, totalTime };
 }
 
+function inputNumber(raw, [min, max]) {
+  if (!raw.trim()) return null;
+  const value = Number(raw.trim().replace(",", "."));
+  return /^\d+(?:[.,]\d+)?$/.test(raw.trim()) && value >= min && value <= max ? value : NaN;
+}
+
+function interpolate(value, [from, to], [low, high]) {
+  const fraction = Math.min(1, Math.max(0, (value - from) / (to - from)));
+  return low + fraction * (high - low);
+}
+
+// Локальные правила RadHelper: contrast-volume / plain, bca, aorta-part, aorta-full.
+export function calculateLocalContrast(rawWeight, rawHeight, concentration, settings) {
+  const { validWeight, validHeight, maxVolume, coefficients } = settings;
+  const kg = inputNumber(rawWeight, validWeight);
+  const cm = validHeight ? inputNumber(rawHeight, validHeight) : null;
+  const invalidWeight = Number.isNaN(kg), invalidHeight = Number.isNaN(cm);
+  if (invalidWeight || invalidHeight) {
+    return {
+      invalidWeight, invalidHeight,
+      error: invalidWeight ? "Введите массу от " + range(validWeight) + " кг." : "Введите рост от " + range(validHeight) + " см."
+    };
+  }
+  if ((kg === null && cm === null) || !availableConcentration(concentration, settings)) return {};
+
+  const estimates = [];
+  const warnings = [];
+  let rawVolume;
+  if (coefficients) {
+    rawVolume = kg * coefficients[concentration];
+  } else {
+    if (kg !== null) estimates.push(interpolate(kg, settings.interpolationWeight, settings.baseVolume));
+    if (cm !== null) estimates.push(interpolate(cm, settings.interpolationHeight, settings.baseVolume));
+    rawVolume = estimates.reduce((sum, value) => sum + value, 0) / estimates.length *
+      settings.referenceConcentration / concentration;
+    if (concentration < settings.minConcentration) {
+      warnings.push("Концентрация ниже локального ориентира " + settings.minConcentration +
+        " мг йода/мл. При том же потоке поступает меньше йода в секунду.");
+    }
+    const outside = (value, [min, max]) => value !== null && (value < min || value > max);
+    if (outside(kg, settings.interpolationWeight) || (validHeight && outside(cm, settings.interpolationHeight))) {
+      warnings.push("За пределами интерполяции использовано ближайшее крайнее значение.");
+    }
+  }
+
+  const roundedVolume = Math.round(rawVolume);
+  const volume = Math.min(maxVolume, roundedVolume);
+  if (roundedVolume > maxVolume) warnings.push("Сработал предел объёма RadHelper " + maxVolume + " мл.");
+  const result = coefficients ? { volume } : injectorProgram(volume, settings.flow, settings.saline);
+  return result ? { result, warnings } : { error: invalidProgram };
+}
+
 export function calculateLegContrast(rawWeight, concentration, settings) {
   const input = rawWeight.trim();
   const kg = input === "" ? null : Number(input.replace(",", "."));
@@ -23,11 +75,10 @@ export function calculateLegContrast(rawWeight, concentration, settings) {
   if (kg === null || !availableConcentration(concentration, settings)) return {};
 
   const [minKg, maxKg] = settings.interpolationWeight;
-  const fraction = Math.min(1, Math.max(0, (kg - minKg) / (maxKg - minKg)));
-  const interpolate = ([min, max]) => min + fraction * (max - min);
-  const roundedVolume = Math.round(interpolate(settings.baseVolume) * settings.referenceConcentration / concentration);
+  const estimate = values => interpolate(kg, settings.interpolationWeight, values);
+  const roundedVolume = Math.round(estimate(settings.baseVolume) * settings.referenceConcentration / concentration);
   const volume = Math.min(settings.maxVolume, roundedVolume);
-  const flow = Math.round(Math.min(settings.maxFlow, interpolate(settings.flow)) * 10) / 10;
+  const flow = Math.round(Math.min(settings.maxFlow, estimate(settings.flow)) * 10) / 10;
   const saline = settings.saline;
   const result = injectorProgram(volume, flow, saline);
   if (!result) return { error: invalidProgram };

@@ -19,8 +19,7 @@ export default {
       { id: "planning", title: "Проверка перед запуском", content: "planning" }
     ] },
     { id: "after", steps: [
-      { id: "recon", title: "Реконструкции", content: "recon" },
-      { id: "quality", title: "Контроль качества", content: "quality", widget: "quality-checklist" },
+      { id: "quality", title: "Контроль качества", content: "quality", size: "wide", widget: "quality-checklist" },
       { id: "dose", title: "Лучевая нагрузка", content: "dose", size: "wide", className: "dose", widget: "dose-confirmed" }
     ] }
   ],
@@ -76,50 +75,16 @@ export default {
         <p>AAPM указывает верхний край дуги C1 как нижний ориентир. Его применимость к локальной укладке и протоколу нужно согласовать.</p>
       </details>
     `,
-    recon: `
-      <figure>
-        <button class="figure-zoom" type="button" aria-haspopup="dialog" aria-label="Увеличить схему реконструкций">
-          <svg class="diagram" viewBox="0 0 520 350" role="img" aria-label="Две учебные аксиальные иллюстрации. Слева мозговая реконструкция, справа костная.">
-            <rect width="520" height="350" fill="#141c2a"/>
-            <image width="520" height="323" href="./illustrations/ct-brain/reconstruction.webp"/>
-            <path d="M260 14v295" stroke="#394854"/>
-            <text class="marker" x="130" y="338" text-anchor="middle">Мозговая</text>
-            <text class="marker" x="390" y="338" text-anchor="middle">Костная</text>
-          </svg>
-        </button>
-        <figcaption class="diagram-caption">Учебная иллюстрация двух алгоритмов реконструкции из одного набора данных.</figcaption>
-      </figure>
-      <div class="quality-states recon-list">
-        <div><strong>Мозг</strong><span>Аксиальные срезы ≤ 5 мм, без промежутков.</span></div>
-        <div><strong>Кости</strong><span>Аксиальная серия с костным алгоритмом.</span></div>
-        <div><strong>MPR</strong><span>Корональные и сагиттальные из тонких данных по локальному протоколу.</span></div>
-      </div>
-      <details><summary>Подсказки</summary>
-        <p>Проверьте, что поле отображения охватывает мозг и весь костный череп. Отдельно уточните толщину срезов задней черепной ямки, костной серии и MPR.</p>
-      </details>
-    `,
     quality: `
-      <figure>
-        <button class="figure-zoom" type="button" aria-haspopup="dialog" aria-label="Увеличить схему артефактов">
-          <svg class="diagram" viewBox="0 0 520 350" role="img" aria-label="Учебные изображения артефактов. Слева движение двоит контуры черепа, справа полосы между пирамидами височных костей.">
-            <rect width="520" height="350" fill="#141c2a"/>
-            <image width="520" height="323" href="./illustrations/ct-brain/quality.webp"/>
-            <path d="M260 14v295" stroke="#394854"/>
-            <text class="marker" x="130" y="338" text-anchor="middle">Двоение при движении</text>
-            <text class="marker" x="390" y="338" text-anchor="middle">Полосы у основания</text>
-          </svg>
-        </button>
-      </figure>
       <div class="checklist" id="quality-checks" role="group" aria-labelledby="quality-title">
         <label><input type="checkbox">Основание и макушка в кадре, свод без обрезки</label>
-        <label><input type="checkbox">Серое и белое вещество различимы</label>
-        <label><input type="checkbox">Движение и полосы не мешают оценке, включая заднюю черепную ямку</label>
+        <label><input type="checkbox">Серое и белое вещество различимы, артефакты не мешают оценке, включая заднюю черепную ямку</label>
         <label><input type="checkbox">Серии и отчёт о дозе переданы в архив</label>
       </div>
       <p class="mini-note checks-status" id="quality-status" role="status"></p>
       <p class="inline-warning">Если оценка ограничена, покажите изображения врачу до решения о повторе.</p>
       <details><summary>Подсказки</summary>
-        <p>Прокрутите обе аксиальные серии. Проверьте нижние и верхние кадры, контуры черепа и полосы у основания. Перед завершением убедитесь, что серии и дозовый отчёт доступны в архиве.</p>
+        <p>Проверьте нижние и верхние кадры, контуры черепа и полосы у основания.</p>
       </details>
     `,
     dose: `

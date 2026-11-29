@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateLegContrast, calculatePulmonaryContrast } from "../js/calculators/contrast.mjs";
+import { calculateLegContrast, calculateLocalContrast, calculatePulmonaryContrast } from "../js/calculators/contrast.mjs";
 import { calculateEgfr } from "../js/calculators/egfr.mjs";
 import { decDose, effectiveDose, validDlp, enteredDlpLabel, totalDlpLabel } from "../js/calculators/dose.mjs";
 import { legQuality, pulmonaryQuality } from "../js/calculators/quality.mjs";
@@ -114,4 +114,31 @@ test("таблица и карты используют одинаковые к�
   assert.equal(decDose(effectiveDose(0.000001, chestDose.coefficient)), "< 0,0001");
   assert.equal(totalDlpLabel(0.00000001), "< 0,000001");
   assert.equal(enteredDlpLabel("0.040"), "0,040");
+});
+
+test("локальный расчёт контраста воспроизводит параметры основного RadHelper", async () => {
+  const load = async id => (await catalog.find(study => study.id === id).load()).default.contrast;
+  for (const [id, weight, height, concentration, volume, flow, saline] of [
+    ["ct-neck", "70", "", 350, 98],
+    ["ct-neck", "120", "", 300, 150],
+    ["cta-bca", "70,5", "", 300, 64, 4.5, 50],
+    ["cta-aorta-thoracic", "20", "", 350, 80, 4.5, 50],
+    ["cta-aorta-abdominal", "300", "", 400, 88, 4.5, 50],
+    ["cta-aorta-full", "70", "190", 350, 131, 4.5, 50],
+    ["cta-aorta-full", "", "175", 350, 125, 4.5, 50],
+    ["cta-aorta-full", "100", "190", 300, 150, 4.5, 50],
+  ]) {
+    const { result } = calculateLocalContrast(weight, height, concentration, await load(id));
+    assert.equal(result.volume, volume, id);
+    assert.equal(result.flow, flow, id);
+    assert.equal(result.saline, saline, id);
+    if (flow) assert.equal(result.totalTime, (volume + saline) / flow);
+  }
+  const settings = await load("cta-aorta-full");
+  assert.deepEqual(calculateLocalContrast("", "", 350, settings), {});
+  assert.deepEqual(calculateLocalContrast("70", "", 0, settings), {});
+  assert.equal(calculateLocalContrast("7e1", "", 350, settings).invalidWeight, true);
+  assert.equal(calculateLocalContrast("70", "221", 350, settings).invalidHeight, true);
+  const capped = calculateLocalContrast("101", "190", 300, settings);
+  assert.equal(capped.warnings.length, 3);
 });

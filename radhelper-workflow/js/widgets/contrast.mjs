@@ -1,5 +1,5 @@
 import { node } from "../dom.mjs";
-import { calculateLegContrast, calculatePulmonaryContrast } from "../calculators/contrast.mjs";
+import { calculateLegContrast, calculateLocalContrast, calculatePulmonaryContrast } from "../calculators/contrast.mjs";
 
 const formatter = new Intl.NumberFormat("ru-RU", {
   minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false
@@ -14,7 +14,7 @@ const metrics = [
   ["total-time", "totalTime", " с", format]
 ];
 
-export function setupContrast(section, settings, withWeight) {
+export function setupContrast(section, settings, withWeight, local = false) {
   const weightField = withWeight ? `
     <div>
       <label for="weight">Масса пациента, кг</label>
@@ -26,6 +26,10 @@ export function setupContrast(section, settings, withWeight) {
       <p class="aside"></p>
       <div class="fields${withWeight ? "" : " pulmonary-contrast-fields"}">
         ${weightField}
+        ${local && settings.validHeight ? `<div>
+          <label for="height">Рост пациента, см</label>
+          <input id="height" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 170" aria-describedby="contrast-feedback">
+        </div>` : ""}
         <div>
           <label for="concentration">Концентрация, мг йода/мл</label>
           <select id="concentration" aria-describedby="contrast-feedback">
@@ -34,6 +38,7 @@ export function setupContrast(section, settings, withWeight) {
         </div>
       </div>
       <p class="feedback muted" id="contrast-feedback" role="status"></p>
+      ${settings.coefficients ? '<div class="w-out" role="status"><span class="w-hint">Объём контраста</span><span id="contrast-volume" class="w-num">—</span></div>' : `
       <table class="injector">
         <caption>Программа инжектора</caption>
         <thead>
@@ -55,16 +60,19 @@ export function setupContrast(section, settings, withWeight) {
         <tfoot>
           <tr><th scope="row" colspan="3">Общее время введения</th><td id="total-time">—</td></tr>
         </tfoot>
-      </table>
+      </table>`}
       <ul class="warnings" id="contrast-warnings" aria-live="polite" hidden></ul>
     </form>
   `);
   const form = section.querySelector("form");
   form.querySelector(".aside").textContent = settings.intro;
   const weight = form.querySelector("#weight");
+  const height = form.querySelector("#height");
   const concentration = form.querySelector("#concentration");
   const feedback = form.querySelector("#contrast-feedback");
   const warnings = form.querySelector("#contrast-warnings");
+  const fields = metrics.map(([id, ...metric]) => [form.querySelector("#" + id), ...metric])
+    .filter(([field]) => field);
   for (const value of settings.concentrations) {
     const option = node("option", String(value));
     option.value = String(value);
@@ -73,14 +81,17 @@ export function setupContrast(section, settings, withWeight) {
 
   function update() {
     const value = Number(concentration.value);
-    const { result, error, warnings: items = [] } = withWeight
-      ? calculateLegContrast(weight.value, value, settings)
-      : calculatePulmonaryContrast(value, settings);
-    weight?.setAttribute("aria-invalid", String(Boolean(error)));
+    const { result, error, warnings: items = [], invalidWeight, invalidHeight } = local
+      ? calculateLocalContrast(weight.value, height?.value ?? "", value, settings)
+      : withWeight ? calculateLegContrast(weight.value, value, settings) : calculatePulmonaryContrast(value, settings);
+    weight?.setAttribute("aria-invalid", String(local ? Boolean(invalidWeight) : Boolean(error)));
+    height?.setAttribute("aria-invalid", String(Boolean(invalidHeight)));
     feedback.classList.toggle("error", Boolean(error));
-    feedback.textContent = error || (result ? "" : withWeight ? "Укажите массу и концентрацию." : "Укажите концентрацию.");
-    for (const [id, key, unit, format] of metrics) {
-      form.querySelector("#" + id).textContent = result ? format(result[key]) + unit : "—";
+    const prompt = height ? "Укажите массу или рост и выберите концентрацию."
+      : withWeight ? "Укажите массу и концентрацию." : "Укажите концентрацию.";
+    feedback.textContent = error || (result ? "" : prompt);
+    for (const [field, key, unit, format] of fields) {
+      field.textContent = result ? format(result[key]) + unit : "—";
     }
     warnings.replaceChildren(...items.map(item => node("li", item)));
     warnings.hidden = items.length === 0;

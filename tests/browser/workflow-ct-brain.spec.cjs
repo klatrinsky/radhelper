@@ -33,7 +33,7 @@ test('карта открывается автономно, схемы увел�
 
   const figures = page.getByRole('button', { name: /^Увеличить/ });
   const viewer = page.getByRole('dialog');
-  await expect(figures).toHaveCount(4);
+  await expect(figures).toHaveCount(2);
   const scanBoundaries = page.locator('.scan-boundary');
   await expect(scanBoundaries).toHaveCount(2);
   const boundaries = await scanBoundaries.evaluateAll(lines => lines.map(line => [line.y1.baseVal.value, line.y2.baseVal.value]));
@@ -53,13 +53,14 @@ test('карта открывается автономно, схемы увел�
   await page.keyboard.press('Escape');
   await expect(viewer).toBeHidden();
 
+  await expect(page.locator('#after').getByRole('heading', { level: 3 })).toHaveText(['Контроль качества', 'Лучевая нагрузка']);
   const quality = page.getByRole('region', { name: 'Контроль качества' });
-  await expect(quality.getByRole('status')).toHaveText('Отмечено 0 из 4');
+  await expect(quality.getByRole('status')).toHaveText('Отмечено 0 из 3');
   const check = quality.getByRole('checkbox').first();
   await check.check();
-  await expect(quality.getByRole('status')).toHaveText('Отмечено 1 из 4');
+  await expect(quality.getByRole('status')).toHaveText('Отмечено 1 из 3');
   await check.uncheck();
-  await expect(quality.getByRole('status')).toHaveText('Отмечено 0 из 4');
+  await expect(quality.getByRole('status')).toHaveText('Отмечено 0 из 3');
   await expect(quality.locator('details')).not.toHaveAttribute('open', '');
   await quality.getByText('Подсказки', { exact: true }).click();
   await expect(quality.locator('details')).toHaveAttribute('open', '');

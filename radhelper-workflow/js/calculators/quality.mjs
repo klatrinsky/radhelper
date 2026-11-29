@@ -11,7 +11,7 @@ export function legQuality(input, visible, settings) {
   };
 }
 
-function readHu(input, max) {
+export function readHu(input, max) {
   const raw = input.trim().replace(",", ".").replace(/[−–]/g, "-");
   const value = Number(raw);
   const invalid = raw !== "" && (!/^-?\d+(\.\d+)?$/.test(raw) || !Number.isFinite(value) || value > max);

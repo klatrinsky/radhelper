@@ -155,11 +155,7 @@ runoff.content = {
   }),
   preparation_content: preparationActions([["Спросить", "Реакции на контраст, почки, метформин, беременность."]]),
   quality_content: `
-    <div class="quality-states">
-      <div><strong>Удачно</strong><span>Охват полный, просветы видны.</span></div>
-      <div><strong>Проверить</strong><span>Артерии голеней слабо видны.</span></div>
-      <div><strong>Типичная ошибка</strong><span>Обрезаны стопы или смаз.</span></div>
-    </div>
+    <p>Проверьте полный охват до стоп и различимость просвета артерий без смаза.</p>
     <div class="fields" id="quality-fields">
       <div>
         <label for="quality-hu">Брюшная аорта, HU</label>

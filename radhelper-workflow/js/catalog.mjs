@@ -14,5 +14,35 @@ export const catalog = [
     id: "ct-brain",
     title: "КТ головного мозга без контрастирования",
     load: () => import("../studies/ct-brain.mjs")
+  },
+  {
+    id: "ct-sinus",
+    title: "КТ придаточных пазух носа",
+    load: () => import("../studies/ct-sinus.mjs")
+  },
+  {
+    id: "ct-neck",
+    title: "КТ органов шеи",
+    load: () => import("../studies/ct-neck.mjs")
+  },
+  {
+    id: "cta-bca",
+    title: "МСКТ-ангиография брахиоцефальных артерий",
+    load: () => import("../studies/cta-bca.mjs")
+  },
+  {
+    id: "cta-aorta-thoracic",
+    title: "КТ-ангиография грудной аорты",
+    load: () => import("../studies/cta-aorta-thoracic.mjs")
+  },
+  {
+    id: "cta-aorta-abdominal",
+    title: "КТ-ангиография брюшной аорты",
+    load: () => import("../studies/cta-aorta-abdominal.mjs")
+  },
+  {
+    id: "cta-aorta-full",
+    title: "КТ-ангиография грудной и брюшной аорты",
+    load: () => import("../studies/cta-aorta-full.mjs")
   }
 ];

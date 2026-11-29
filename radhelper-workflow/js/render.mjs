@@ -8,6 +8,7 @@ const requiredFields = {
     'input[name="quality-shins"][value="no"]', "#quality-verdict"],
   "quality-pulmonary": ["#quality-fields #quality-hu", "#quality-fields #quality-aorta", "#quality-verdict"],
   "quality-checklist": ['#quality-checks input[type="checkbox"]', "#quality-status"],
+  "quality-arterial": ['#quality-checks input[type="checkbox"]', "#quality-status"],
   "dose-confirmed": ["#dose-rows", "button#dose-add", "#dose-result"]
 };
 
@@ -74,6 +75,28 @@ function renderReferences(references) {
   details.append(list);
 }
 
+function setupContrastMode() {
+  const mode = $("contrast-mode");
+  if (!mode) return;
+  const contrast = $("study").querySelectorAll(".contrast-only, #egfr");
+  const plain = $("study").querySelectorAll(".native-only");
+  const checklist = $("quality-checks");
+  function update() {
+    const enhanced = mode.value === "enhanced";
+    contrast.forEach(element => { element.hidden = !enhanced; });
+    plain.forEach(element => { element.hidden = enhanced; });
+  }
+  mode.addEventListener("change", () => {
+    update();
+    if (checklist) {
+      checklist.querySelectorAll("input[type=checkbox]").forEach(check => { check.checked = false; });
+      checklist.dispatchEvent(new Event("change"));
+    }
+  });
+  window.addEventListener("pageshow", update);
+  update();
+}
+
 export function renderStudy(study, studyId) {
   validateStudy(study, studyId, widgets);
   $("study-title").textContent = study.title;
@@ -124,6 +147,7 @@ export function renderStudy(study, studyId) {
   if (study.review) appendDisclosure("protocol-review", study.review);
   if (study.sources) appendDisclosure("sources", study.sources);
   if (study.references?.length) renderReferences(study.references);
+  setupContrastMode();
 
   const ids = new Set();
   for (const element of document.querySelectorAll("[id]")) {

@@ -19,10 +19,13 @@ export const widgets = new Map([
   ["egfr", (section, study) => setupEgfr(section, study.egfr)],
   ["contrast-legs", (section, study) => setupContrast(section, study.contrast, true)],
   ["contrast-pulmonary", (section, study) => setupContrast(section, study.contrast, false)],
+  ["contrast-local", (section, study) => setupContrast(section, study.contrast, true, true)],
   ["quality-legs", (section, study) => setupLegQuality(study.quality)],
   ["quality-pulmonary", (section, study) => setupPulmonaryQuality(study.quality)],
-  ["quality-checklist", setupChecklist],
+  ["quality-checklist", section => setupChecklist(section)],
+  ["quality-arterial", (section, study) => setupChecklist(section, study.quality)],
   ["dose-legs", (section, study) => mountDose(section, study.dose, setupTableDose)],
+  ["dose-regional", (section, study) => mountDose(section, study.dose, setupTableDose)],
   ["dose-pulmonary", (section, study) => mountDose(section, study.dose, setupFixedDose)],
   ["dose-confirmed", (section, study) => setupConfirmedDose(study.dose)]
 ]);

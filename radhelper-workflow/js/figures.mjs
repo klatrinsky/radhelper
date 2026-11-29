@@ -46,6 +46,7 @@ function drawScanMarkers(g, width, height, markers) {
   g.lineTo(right, end);
   g.stroke();
   g.setLineDash([]);
+  if (markers.showArrow === false) return;
   g.beginPath();
   g.moveTo(right, start);
   g.lineTo(right, end);

@@ -1,6 +1,6 @@
 import { calculateEgfr, validEgfrAge } from "../calculators/egfr.mjs";
 
-export function setupEgfr(section, { notifyAt, goodAbove, mediumAt }) {
+export function setupEgfr(section, { notifyAt, goodAbove, mediumAt, includeNotifyAt = true, includeGoodAt = false }) {
   section.insertAdjacentHTML("beforeend", `
     <section class="egfr-panel" id="egfr" aria-labelledby="egfr-title">
       <h4 id="egfr-title">Расчётная СКФ</h4>
@@ -65,10 +65,11 @@ export function setupEgfr(section, { notifyAt, goodAbove, mediumAt }) {
     }
     // Цвет и предупреждение соответствуют отображаемой цифре.
     const value = Math.floor(egfr * 10) / 10;
-    out.classList.add(value > goodAbove ? "q-good" : value >= mediumAt ? "q-ok" : "q-bad");
+    const good = value > goodAbove || (includeGoodAt && value === goodAbove);
+    out.classList.add(good ? "q-good" : value >= mediumAt ? "q-ok" : "q-bad");
     number.textContent = format.format(value);
     hint.textContent = "мл/мин/1,73 м²";
-    const shouldNotifyDoctor = value >= 0 && value <= notifyAt;
+    const shouldNotifyDoctor = value >= 0 && (value < notifyAt || (includeNotifyAt && value === notifyAt));
     notice.hidden = !shouldNotifyDoctor;
   }
 

@@ -43,6 +43,7 @@ const widgetSettings = {
     intro: text, concentrations,
     baseVolume: positive, flow: positive, referenceConcentration: positive, maxVolume: positive, saline: nonNegative
   }],
+  "contrast-local": ["contrast", { intro: text, concentrations, validWeight: pair, maxVolume: positive }],
   "quality-legs": ["quality", {
     acceptableHU: Number.isFinite, goodHU: Number.isFinite, maxInputHU: Number.isFinite,
     messages: object, weakChecks: values => Array.isArray(values) && values.every(item =>
@@ -51,9 +52,17 @@ const widgetSettings = {
   "quality-pulmonary": ["quality", {
     acceptableHU: Number.isFinite, goodHU: Number.isFinite, maxInputHU: Number.isFinite, messages: object
   }],
+  "quality-arterial": ["quality", {
+    labels: values => Array.isArray(values) && values.length > 0 && values.every(text),
+    acceptableHU: Number.isFinite, goodHU: Number.isFinite, maxInputHU: Number.isFinite
+  }],
   "dose-legs": ["dose", {
     regions: object, studies: values => Array.isArray(values) && values.length > 0,
     defaultRegion: text, maxDLP: positive, guideline: httpUrl, ctaLegsSource: httpUrl, handSource: httpUrl
+  }],
+  "dose-regional": ["dose", {
+    regions: object, studies: values => Array.isArray(values) && values.length > 0,
+    defaultRegion: text, maxDLP: positive, guideline: httpUrl
   }],
   "dose-pulmonary": ["dose", { coefficient: positive, digits, maxDLP: positive, phantom: text, label: text, region: text }],
   "dose-confirmed": ["dose", { coefficient: positive, maxDLP: positive, phantom: text }]
@@ -72,15 +81,37 @@ function validateWidget(widget, study, fail) {
   if (name === "egfr" && settings.mediumAt > settings.goodAbove) {
     fail(name, "mediumAt должно быть не больше goodAbove");
   }
+  if (name === "egfr" && [settings.includeNotifyAt, settings.includeGoodAt]
+      .some(value => value !== undefined && typeof value !== "boolean")) {
+    fail("egfr", "настройки включения границ должны быть логическими значениями");
+  }
   if (widget === "contrast-legs" &&
       (settings.interpolationWeight[0] < settings.validWeight[0] || settings.interpolationWeight[1] > settings.validWeight[1])) {
     fail(name + ".interpolationWeight", "интервал должен входить в validWeight");
+  }
+
+  if (widget === "contrast-local") {
+    const within = (range, bounds) => pair(range) && range[0] < range[1] &&
+      range[0] >= bounds[0] && range[1] <= bounds[1];
+    if (settings.validWeight[0] >= settings.validWeight[1]) fail("contrast.validWeight", "границы массы должны возрастать");
+    if (settings.coefficients !== undefined) {
+      if (!object(settings.coefficients) || !settings.concentrations.every(c => positive(settings.coefficients[c]))) {
+        fail("contrast.coefficients", "нужен положительный коэффициент для каждой концентрации");
+      }
+    } else {
+      if (!within(settings.interpolationWeight, settings.validWeight) || !pair(settings.baseVolume) ||
+          ![settings.referenceConcentration, settings.minConcentration, settings.flow].every(positive) ||
+          !nonNegative(settings.saline)) fail("contrast", "проверьте параметры артериальной программы");
+      if (settings.validHeight !== undefined && (!pair(settings.validHeight) ||
+          !within(settings.interpolationHeight, settings.validHeight))) fail("contrast.validHeight", "проверьте границы роста");
+    }
   }
 
   if (name === "quality") {
     if (!(settings.acceptableHU <= settings.goodHU && settings.goodHU <= settings.maxInputHU)) {
       fail(name, "пороги должны идти в порядке acceptableHU ≤ goodHU ≤ maxInputHU");
     }
+    if (widget === "quality-arterial") return;
     const messages = widget === "quality-legs"
       ? { high: "function", invalid: "string", incomplete: "string", aorta: "function", weak: "string",
           distal: "string", strong: "string", borderline: "string", distalHint: "string" }
@@ -92,7 +123,7 @@ function validateWidget(widget, study, fail) {
     }
   }
 
-  if (widget === "dose-legs") {
+  if (widget === "dose-legs" || widget === "dose-regional") {
     for (const [key, region] of Object.entries(settings.regions)) {
       if (!object(region) || !text(region.name) || !text(region.ph) || !positive(region.k) ||
           !digits(region.digits)) {
@@ -188,7 +219,7 @@ export function validateStudy(study, studyId, widgets) {
     const keys = ["top", "bottom", "left", "right"];
     if (!object(markers) || !keys.every(key => nonNegative(markers[key]) && markers[key] <= 1) ||
         markers.top >= markers.bottom || markers.left >= markers.right ||
-        (markers.arrowAtTop !== undefined && typeof markers.arrowAtTop !== "boolean")) {
+        [markers.arrowAtTop, markers.showArrow].some(value => value !== undefined && typeof value !== "boolean")) {
       fail("scanMarkers", "координаты должны идти по возрастанию и лежать от 0 до 1");
     }
   }
