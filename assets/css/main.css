@@ -338,9 +338,31 @@
   .toast[hidden] { display: none; }
 
   .empty { text-align: center; color: var(--muted); padding: 24px 0; }
-  footer { color: var(--muted); font-size: 0.8rem; padding: 16px 0 max(32px, env(safe-area-inset-bottom)); }
+  footer.wrap { color: var(--muted); font-size: 0.8rem; padding: 16px 12px max(32px, env(safe-area-inset-bottom)); }
   footer p { margin: 0 0 4px; }
   footer a { color: inherit; }
+  .footer-links { display: inline-flex; gap: 8px; margin-top: 8px; vertical-align: top; }
+  .footer-links a {
+    position: relative; display: grid; place-items: center; width: 44px; height: 44px;
+    border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--accent);
+    text-decoration: none;
+  }
+  .footer-links svg { display: block; width: 22px; height: 22px; }
+  .footer-links img { display: block; border-radius: 50%; }
+  .footer-links a::after {
+    content: attr(aria-label); position: absolute; top: calc(100% + 6px); left: 50%;
+    transform: translateX(-50%); padding: 4px 8px; border-radius: 6px;
+    background: var(--ink); color: var(--bg); font-size: 0.75rem; white-space: nowrap;
+    visibility: hidden; pointer-events: none;
+  }
+  .footer-links a:first-child::after { left: 0; transform: none; }
+  .footer-links a:last-child::after { left: auto; right: 0; transform: none; }
+  .footer-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .footer-links a:focus-visible::after { visibility: visible; }
+  @media (hover: hover) {
+    .footer-links a:hover { border-color: var(--accent); background: var(--head); }
+    .footer-links a:hover::after { visibility: visible; }
+  }
 
   /* Стартовая страница: только строка поиска */
   body.home header.top { position: static; border-bottom: 0; padding-top: clamp(46px, 6vh, 72px); }

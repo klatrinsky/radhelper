@@ -77,15 +77,6 @@
     box.hidden = false;
     tryHandlers(box);
 
-    const latestDate = blocks.find(b => b.date)?.date;
-    if (latestDate) {
-      const footer = document.getElementById("lastUpdate");
-      footer.textContent = "Последнее обновление: " + latestDate.toLocaleDateString("ru-RU", {
-        day: "2-digit", month: "2-digit", year: "numeric"
-      });
-      footer.hidden = false;
-    }
-
     const heading = box.querySelector("h2");
     if (!dlg) return;
     all.innerHTML = blocks.map(b => (b.h ? "<h2>" + line(b.h) + "</h2>" : "") + list(b.items)).join("");

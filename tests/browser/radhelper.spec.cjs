@@ -31,6 +31,72 @@ test('страницы загружаются и работают без зап�
   expect(externalRequests).toEqual([]);
 });
 
+test('подвал показывает условия и четыре подписанные иконки в одном ряду', async ({ page }) => {
+  const destinations = [
+    ['Telegram автора проекта', 'https://t.me/klatrinsky'],
+    ['Канал "Ретро-радиология"', 'https://t.me/retro_radiology'],
+    ['Письмо автору', 'mailto:klatrinsky@gmail.com'],
+    ['Угостить автора кофе', 'https://pay.cloudtips.ru/p/3ed27ea0'],
+  ];
+  const footer = page.getByRole('contentinfo');
+  const contacts = footer.getByRole('navigation', { name: 'Контакты и поддержка проекта' });
+  const terms = footer.getByRole('link', { name: 'Условия использования RadHelper' });
+  const homePages = [
+    ['/', 'Справочный материал для врачей и ординаторов, не клиническая рекомендация.'],
+    ['/?lab', 'Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.'],
+  ];
+  const supportsHover = await page.evaluate(() => matchMedia('(hover: hover)').matches);
+  for (const [url, notice] of homePages) {
+    await page.goto(url);
+    await expect(page.locator('#news h2 a')).toHaveText('Что нового');
+    await expect(footer.locator('p')).toHaveText([
+      notice,
+      '© 2026 Е. А. Круглов · Условия использования RadHelper',
+    ]);
+    await expect(footer.getByRole('link')).toHaveCount(5);
+    await expect(contacts.locator('img')).toHaveJSProperty('naturalWidth', 108);
+
+    const bounds = await contacts.getByRole('link').evaluateAll(links =>
+      links.map(link => {
+        const { left, right, top, width, height } = link.getBoundingClientRect();
+        return { left, right, top, width, height };
+      })
+    );
+    for (const box of bounds) {
+      expect(box.top).toBe(bounds[0].top);
+      expect(box.left).toBeGreaterThanOrEqual(0);
+      expect(box.right).toBeLessThanOrEqual(page.viewportSize().width);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+      expect(box.height).toBeGreaterThanOrEqual(44);
+    }
+
+    await terms.focus();
+    for (const [name, href] of destinations) {
+      const icon = contacts.getByRole('link', { name, exact: true });
+      const tooltipStyle = () => icon.evaluate(link => {
+        const { content, visibility } = getComputedStyle(link, '::after');
+        return { content, visibility };
+      });
+      await expect(icon).toHaveAttribute('href', href);
+      expect((await tooltipStyle()).visibility).toBe('hidden');
+      await page.keyboard.press('Tab');
+      await expect(icon).toBeFocused();
+      const tooltip = await tooltipStyle();
+      expect(tooltip.visibility).toBe('visible');
+      expect(JSON.parse(tooltip.content)).toBe(name);
+      if (supportsHover) {
+        await icon.blur();
+        await icon.hover();
+        expect((await tooltipStyle()).visibility).toBe('visible');
+        await page.mouse.move(0, 0);
+        await icon.focus();
+      }
+    }
+  }
+  await terms.click();
+  await expect(page).toHaveURL('/pages/terms.html');
+});
+
 test('каталог свёрнут, группы открываются независимо, а поиск скрывает каталог', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
