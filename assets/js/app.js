@@ -84,7 +84,7 @@
 
     /* ---------- Поиск, «раскрыть всё», ссылки на раздел ---------- */
     function setup() {
-      const secs = Array.from(document.querySelectorAll("details.sec"));
+      const secs = Array.from(listEl.querySelectorAll(":scope > details.sec"));
       // Применяем текущий запрос к загруженным справочникам, не перестраивая открытую форму.
       if (searchTemplates) q.removeEventListener("input", searchTemplates);
       bindGuideSearch(secs, q, none);

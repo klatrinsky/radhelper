@@ -445,7 +445,29 @@ test('протокол и заключение копируются отдель
 });
 
 test('сброс очищает текущую вкладку и сохраняет ввод в соседней', async ({ page }) => {
+  const guidesReady = Promise.withResolvers();
+  await page.route('**/content/guides/order.txt', async route => {
+    await guidesReady.promise;
+    await route.continue();
+  });
+
   await page.goto(brainProtocol);
+  const hint = page.locator('#study .hints details').first();
+  await expect(hint).toHaveAttribute('open', '');
+  guidesReady.resolve();
+  await expect(page.locator('#list > details.sec').first()).toBeAttached();
+
+  // Открытие подсказки после загрузки справочников не меняет адрес шаблона.
+  await hint.evaluate(async details => {
+    for (const open of [false, true]) {
+      await new Promise(resolve => {
+        details.addEventListener('toggle', resolve, { once: true });
+        details.open = open;
+      });
+    }
+  });
+  await expect(page).toHaveURL(brainProtocol);
+
   const horns = page.getByRole('textbox', { name: 'Рога', exact: true });
   const findings = page.getByLabel(findingsLabel);
   const short = page.getByRole('tab', { name: 'Кратко' });
