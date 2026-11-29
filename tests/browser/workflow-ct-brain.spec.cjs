@@ -2,7 +2,7 @@ const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { test, expect } = require('@playwright/test');
 
-const workflow = pathToFileURL(path.join(__dirname, '../../workflow-ct-brain.html')).href;
+const workflow = pathToFileURL(path.join(__dirname, '../../radhelper-workflow/prototypes/workflow-ct-brain.html')).href;
 
 test('карта открывается автономно, схемы увеличиваются на обеих ширинах', async ({ page, context }) => {
   const externalRequests = [];

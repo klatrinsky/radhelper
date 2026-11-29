@@ -4,8 +4,11 @@ const { pathToFileURL } = require('node:url');
 const { expect, test } = require('@playwright/test');
 
 const originals = process.env.WORKFLOW_PROTOTYPES;
+const brainInOriginals = originals && path.join(originals, 'workflow-ct-brain.html');
 const brainOriginal = process.env.WORKFLOW_BRAIN_PROTOTYPE ||
-  (originals && path.join(originals, 'workflow-ct-brain.html'));
+  (brainInOriginals && fs.existsSync(brainInOriginals)
+    ? brainInOriginals
+    : path.join(__dirname, '../prototypes/workflow-ct-brain.html'));
 const prototypes = [
   ['cta-legs', originals && path.join(originals, 'workflow-v4.html')],
   ['cta-pulmonary', originals && path.join(originals, 'workflow-cta-pulmonary.html')],

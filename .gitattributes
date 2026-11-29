@@ -1,7 +1,6 @@
 # не публиковать на сайте (git archive в pages.yml их пропускает)
 tests/ export-ignore
 radhelper-workflow export-ignore
-workflow-ct-brain.html export-ignore
 playwright.config.cjs export-ignore
 .github/ export-ignore
 package.json export-ignore
