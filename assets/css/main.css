@@ -377,18 +377,27 @@
   body.home .news:not([hidden]) { display: block; max-width: 620px; margin: 18px auto 0; padding: 0 16px;
     color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
   .news h2 { margin: 0 0 6px; font-size: 0.85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-  .news ul { margin: 0; padding-left: 1.1em; }
-  .news li { margin: 3px 0; }
   .news-badge { display: inline-block; padding: 0 6px; border-radius: 8px;
     background: var(--head); color: var(--accent); font-size: 0.72rem; font-weight: 600; }
   .news a { color: var(--accent); }
   .news h2 a { text-decoration: none; }
   .news .try { color: var(--accent); cursor: pointer; border-bottom: 1px dashed var(--accent); }
-  body:not(.lab) .news ul { list-style: none; padding: 0; }
-  body:not(.lab) .news li { margin: 0; padding: 8px 0; }
-  body:not(.lab) .news li + li { border-top: 1px solid var(--line); }
+  .news ul { margin: 0; padding: 0; list-style: none; }
+  .news li { display: flex; align-items: flex-start; gap: clamp(8px, 2vw, 14px); margin: 0; padding: 8px 0; }
+  .news li + li { border-top: 1px solid var(--line); }
+  .news-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
   .news-title { color: var(--ink); }
   .news-summary { margin-top: 3px; }
+  .news-thumbnail-link { display: block; flex: 0 0 min(30%, 164px); min-width: 0; cursor: zoom-in; }
+  .news-thumbnail-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .news-thumbnail { display: block; width: 100%; height: auto; max-height: 140px;
+    object-fit: contain; border: 1px solid var(--line); border-radius: 6px; }
+  .news-image { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); padding: 10px;
+    color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
+  .news-image::backdrop { background: rgba(0, 0, 0, .66); }
+  .news-image-heading { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 8px; }
+  .news-image img { display: block; width: auto; height: auto; max-width: min(960px, 100vw - 46px);
+    max-height: calc(100dvh - 96px); object-fit: contain; }
 
   /* Главная лаборанта: кнопки разделов под строкой поиска (на главной врача их нет) */
   body.lab #q { display:none; }

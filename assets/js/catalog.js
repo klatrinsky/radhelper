@@ -1,4 +1,4 @@
-window.RH_RENDER_CATALOG = function renderCatalog(studies, references, protocolUrl) {
+window.RH_RENDER_CATALOG = function renderCatalog(studies, references, protocolUrl, studyUpdateKeys) {
   const categories = new Map([
     ["ct", "Компьютерная томография и ангиография"],
     ["xr", "Рентгенография"],
@@ -17,9 +17,13 @@ window.RH_RENDER_CATALOG = function renderCatalog(studies, references, protocolU
     if (modality.includes("денсит")) return "dxa";
     return "constructors";
   };
-  const items = studies.map(({ title, variants: [v] }) => ({
-    title, href: protocolUrl(v).href, category: groupFor(v)
-  })).concat(references);
+  const items = studies.map(study => {
+    const [variant] = study.variants;
+    return {
+      title: study.title, href: protocolUrl(variant).href, category: groupFor(variant),
+      updateKeys: studyUpdateKeys(study)
+    };
+  }).concat(references);
   if (!items.length) return;
 
   const catalog = document.getElementById("catalog");
@@ -32,11 +36,12 @@ window.RH_RENDER_CATALOG = function renderCatalog(studies, references, protocolU
     const summary = document.createElement("summary");
     summary.textContent = label;
     const list = document.createElement("ul");
-    for (const { title, href } of entries) {
+    for (const { title, href, updateKeys } of entries) {
       const li = document.createElement("li");
       const link = document.createElement("a");
       link.textContent = title;
       link.href = href;
+      link.dataset.updateItem = updateKeys;
       li.append(link);
       list.append(li);
     }

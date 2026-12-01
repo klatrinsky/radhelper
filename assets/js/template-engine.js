@@ -41,6 +41,9 @@
     const strokeFields = [];
     let strokeReport;
     let strokeMissing;
+    const shoulderFields = [];
+    let shoulderReport;
+    let shoulderMissing;
     let refreshArteries;
     const visibleWhen = new Map();
     const PH_OF = new Map();                    // «+ имя» пустого варианта → { group, inst }
@@ -208,6 +211,7 @@
 
       const wrap = document.createElement("span");
       wrap.className = "tg"; wrap.tabIndex = 0; wrap.setAttribute("role", "button");
+      if (name && !conclusionSection) wrap.dataset.updateTarget = "toggle:" + name;
       const replacedByDisc = () => discScheme?.replaces(name);
       const updateVisibility = () => {
         wrap.hidden = replacedByDisc() || Boolean(wrap.dataset.autoHideEmpty && group.i % views.length === 0);
@@ -263,7 +267,7 @@
     function hasContent(node) {
       for (const c of node.childNodes) {
         if (c.nodeType === 3) { if (c.textContent.trim()) return true; continue; }
-        if (c.nodeType !== 1 || c.hidden || PH_OF.has(c)) continue;
+        if (c.nodeType !== 1 || c.hidden || PH_OF.has(c) || c.classList.contains("update-badge")) continue;
         if (c.tagName === "INPUT" || c.tagName === "SELECT" || hasContent(c)) return true;
       }
       return false;
@@ -411,6 +415,15 @@
           update();
           target.append(span);
           out.push(() => read() || EMPTY);
+        } else if (calc === "ПЛЕЧО ОПИСАНИЕ" || calc === "ПЛЕЧО ЗАКЛЮЧЕНИЕ") {
+          const span = document.createElement("span");
+          const key = calc.endsWith("ОПИСАНИЕ") ? "description" : "conclusion";
+          const read = () => shoulderReport?.[key] || "";
+          const update = () => { span.textContent = read(); };
+          shoulderFields.push(update);
+          update();
+          target.append(span);
+          out.push(() => read() || EMPTY);
         } else if (calc === "ОНМК ОПИСАНИЕ" || calc === "ОНМК ЗАКЛЮЧЕНИЕ" || calc === "ОНМК РЕКОМЕНДАЦИИ") {
           const span = document.createElement("span");
           const key = { "ОНМК ОПИСАНИЕ": "description", "ОНМК ЗАКЛЮЧЕНИЕ": "conclusion",
@@ -487,7 +500,7 @@
     lines.forEach((line, i) => {
       const conclusionTitle = line.match(/^Заключение:[ \t]*/i)?.[0];
       if (conclusionTitle) {
-        if (!conclusionSection) addAdditionalFindings();
+        if (!conclusionSection && !shoulderMissing) addAdditionalFindings();
         conclusionHeading = parts.length;
         conclusionSection = reportSection = document.createElement("section");
         reportSection.className = "tpl-conclusion";
@@ -523,6 +536,14 @@
         discScheme = window.createDiscLocationTemplate(details, disc[1], () => {
           discFields.forEach(update => update());
           lists.forEach(update => update());
+          tidy();
+        });
+      } else if (line.trim() === "> {{ПЛЕЧО}}") {
+        const panel = document.createElement("div");
+        reportSection.append(panel);
+        shoulderMissing = window.createShoulderTemplate(panel, report => {
+          shoulderReport = report;
+          shoulderFields.forEach(update => update());
           tidy();
         });
       } else if (line.trim() === "> {{ОНМК}}") {
@@ -564,7 +585,10 @@
         const details = document.createElement("details");
         details.className = "leg-arteries-toggle";
         const summary = document.createElement("summary");
-        summary.textContent = "Схема артерий";
+        summary.dataset.updateTarget = "artery-diagram";
+        const title = document.createElement("span");
+        title.textContent = "Схема артерий";
+        summary.append(title);
         const panel = document.createElement("div");
         details.append(summary, panel);
         reportSection.append(details);
@@ -655,6 +679,7 @@
       return parts;
     }
     return {
+      requiredForCopy: shoulderMissing,
       // что осталось незаполненным в том тексте, который уйдёт при копировании (скрытые варианты {а|б} не считаются)
       missing: section => {
         missing = []; copyParts(section).forEach(p => p());

@@ -301,12 +301,12 @@ test("заголовок новостей открывает архив, усл�
   assert.deepEqual(previews.map(item => item.querySelector(".news-title").textContent), titles);
   for (const item of previews) {
     assert.equal(item.querySelector(".news-badge").textContent, "Новое");
+    assert.ok(item.querySelectorAll("img").length <= 1);
     const summary = item.querySelector(".news-summary").cloneNode(true);
     summary.querySelectorAll("a").forEach(a => a.remove());
     const description = summary.textContent.trim();
     assert.ok(description.length > 0 && description.length <= 160, description);
   }
-  assert.ok(w.document.querySelectorAll("#news img").length <= 1);
   assert.equal($("footer #newsArchiveBtn"), null);
   assert.equal($("footer p:nth-child(2) a").getAttribute("href"), "pages/terms.html");
   assert.equal($("footer #lastUpdate"), null);

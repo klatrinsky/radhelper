@@ -13,11 +13,13 @@
 <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="assets/css/main.css">
+<link rel="stylesheet" href="assets/css/updates.css">
 <link rel="stylesheet" href="assets/css/willis.css">
 <link rel="stylesheet" href="assets/css/leg-arteries.css">
 <link rel="stylesheet" href="assets/css/lung-location.css">
 <link rel="stylesheet" href="assets/css/disc-location.css">
 <link rel="stylesheet" href="assets/css/stroke.css">
+<link rel="stylesheet" href="assets/css/shoulder.css">
 </head>
 <body>
 <script src="assets/js/navigation.js"></script>
@@ -80,6 +82,11 @@
     <button type="button" class="news-arch-x" aria-label="Закрыть">✕</button></div>
   <div class="news-all" id="newsArchiveBody"></div>
 </dialog>
+<dialog class="news-image" id="newsImage" aria-labelledby="newsImageTitle">
+  <div class="news-image-heading"><b id="newsImageTitle">Скриншот новости</b>
+    <button class="news-arch-x" type="button" aria-label="Закрыть" autofocus>✕</button></div>
+  <img alt="">
+</dialog>
 <script src="assets/js/app.js"></script>
 <div class="toast" id="toast" hidden></div>
 <button type="button" class="sos-fab" id="sosFab" aria-label="Экстренные ситуации" title="Анафилаксия, экстравазация">SOS</button>
@@ -99,10 +106,13 @@
 <script src="assets/js/disc-location-template.js"></script>
 <script src="assets/js/aspects.js"></script>
 <script src="assets/js/stroke-template.js"></script>
+<script src="assets/js/shoulder-report.js"></script>
+<script src="assets/js/shoulder-template.js"></script>
 <script src="assets/js/widgets.js"></script>
 <script src="assets/js/abdomen-guides.js"></script>
 <script src="assets/js/feedback.js"></script>
 <script src="assets/js/catalog.js"></script>
+<script src="assets/js/updates.js"></script>
 <script src="assets/js/calculators.js"></script>
 <script src="assets/js/markdown.js"></script>
 <script src="assets/js/template-guides.js"></script>

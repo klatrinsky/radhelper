@@ -1,0 +1,117 @@
+.axial-shell { max-width: 1180px; width: 100%; }
+.axial-bar,
+.axial-toolbar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; }
+
+.axial-theme { display: flex; align-items: center; gap: 6px; color: var(--lung-muted); font-size: .875rem; }
+.axial-theme select {
+  min-height: 36px;
+  max-width: 100%;
+  border: 1px solid var(--lung-border);
+  border-radius: 8px;
+  padding-inline: 5px;
+  background: var(--lung-card);
+  color: var(--lung-ink);
+  font: inherit;
+}
+
+.axial-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 4fr) minmax(230px, 1fr);
+  align-items: start;
+  gap: 14px;
+}
+
+.axial-orientation { margin: 8px 0 9px; color: var(--lung-muted); font-size: .86rem; }
+
+.axial-slices {
+  display: block;
+  width: 100%;
+  background: #172127;
+  border: 1px solid #485b64;
+  border-radius: 9px;
+}
+
+.axial-wall { fill: #41515a; stroke: #8ca0aa; stroke-width: 2; }
+.axial-inner-wall { fill: #26363e; stroke: #6a7f88; stroke-width: 3; }
+.axial-bone { fill: #96a4a8; stroke: #c4cdd0; stroke-width: 1.6; }
+.axial-spine { fill: none; stroke: #96a4a8; stroke-width: 3; }
+.axial-airway { fill: #152026; stroke: #a4b2b7; stroke-width: 2; }
+.axial-vessel, .axial-heart, .axial-abdomen { fill: #536871; stroke: #7e929b; stroke-width: 2; }
+.axial-heart { fill: #596e78; }
+.axial-abdomen { fill: #465a63; }
+.axial-lung-base { fill: #141d24; pointer-events: none; }
+
+.axial-viewer [data-lobe="upper"] { --axial-color: #da86b2; }
+.axial-viewer [data-lobe="middle"] { --axial-color: #83b9ee; }
+.axial-viewer [data-lobe="lower"] { --axial-color: #e3cd78; }
+.axial-segment { cursor: pointer; touch-action: manipulation; outline: none; }
+.axial-segment path {
+  fill: var(--axial-color);
+  fill-opacity: .18;
+  stroke: var(--axial-color);
+  stroke-width: 1.4;
+  stroke-dasharray: 4 3;
+}
+.axial-slices text {
+  fill: #f5f9fc;
+  text-anchor: middle;
+  dominant-baseline: central;
+  font-size: 23px;
+  font-weight: 720;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: #18272f;
+  stroke-width: 2.7px;
+  stroke-linejoin: round;
+}
+.axial-slices .axial-direction { fill: #cfdee3; font-size: 19px; }
+.axial-slices .axial-caption { font-size: 24px; }
+.axial-outline, .axial-fissure { fill: none; stroke: #c4cdd2; stroke-width: 2; pointer-events: none; }
+.axial-fissure { stroke-width: 2.6; }
+.axial-segment[aria-pressed="true"] path { fill: #57d8be; fill-opacity: .64; stroke: #a9fbea; stroke-width: 2.7; stroke-dasharray: none; }
+.axial-segment:focus-visible path { stroke: #fff; stroke-width: 3.5; stroke-dasharray: none; }
+@media (hover: hover) {
+  .axial-segment:hover path { stroke: #fff; stroke-width: 3.5; }
+}
+
+.axial-key { display: flex; flex-wrap: wrap; gap: 5px 13px; padding: 0; margin: 11px 0 0; list-style: none; }
+.axial-key li { display: flex; align-items: center; gap: 5px; font-size: .78rem; color: var(--lung-muted); }
+.axial-key li::before {
+  content: "";
+  flex: 0 0 10px;
+  height: 10px;
+  border-radius: 2px;
+  border: 1px solid #647c82;
+  background: var(--axial-color);
+}
+.axial-key .axial-key-selected { --axial-color: #57d8be; }
+.axial-key :is(.axial-key-fissure, .axial-key-boundary)::before {
+  flex-basis: 13px;
+  height: 0;
+  border: 0;
+  border-top: 2px solid currentColor;
+  border-radius: 0;
+}
+.axial-key .axial-key-boundary::before { border-top-style: dashed; }
+
+#axial-selection > p { margin: 10px 0; color: var(--lung-muted); }
+#axial-selection h3 { margin: 10px 0 2px; font-size: .9rem; }
+#axial-selection ul { margin: 0 0 10px; padding-left: 1.2em; font-size: .9rem; }
+.axial-catalog { margin-top: 11px; border-top: 1px solid var(--lung-border); padding-top: 8px; }
+.axial-catalog summary { cursor: pointer; font-size: .9rem; font-weight: 650; }
+.axial-catalog fieldset { display: grid; gap: 4px; min-width: 0; margin: 8px 0; padding: 0; border: 0; }
+.axial-catalog legend { margin-bottom: 4px; padding: 0; font-size: .85rem; font-weight: 650; }
+.axial-catalog button { text-align: start; overflow-wrap: anywhere; }
+
+@media (max-width: 800px) {
+  .axial-layout { grid-template-columns: minmax(0, 1fr); }
+  .axial-catalog fieldset { grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); }
+}
+@media (max-width: 520px) {
+  .axial-slices text { font-size: 26px; }
+  .axial-slices .axial-direction { font-size: 22px; }
+}
+
+@media (min-width: 801px) {
+  .axial-selection { position: sticky; top: 12px; }
+}

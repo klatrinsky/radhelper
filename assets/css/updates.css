@@ -1,0 +1,33 @@
+.update-badge {
+  display: inline-block;
+  margin-inline-start: .45em;
+  padding: .08em .48em;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: var(--warn-bg);
+  color: var(--warn);
+  font: 650 .75rem/1.35 system-ui, sans-serif;
+  vertical-align: .08em;
+  white-space: nowrap;
+  text-decoration: none;
+}
+
+.update-badge--updated {
+  background: var(--head);
+  color: var(--accent);
+}
+
+.update-highlight {
+  box-shadow: 0 0 0 2px var(--warn);
+}
+
+.update-note {
+  margin: 8px 14px 0;
+  padding: 6px 10px;
+  border-inline-start: 3px solid var(--accent);
+  background: var(--head);
+  color: var(--ink);
+  font-size: .85rem;
+}
+
+.leg-arteries-toggle > summary.update-highlight { flex-wrap: wrap; }

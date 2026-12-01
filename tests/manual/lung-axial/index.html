@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Сегменты лёгких · аксиальная схема RadHelper</title>
+  <link rel="icon" href="../../../assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../../../assets/css/brand.css">
+  <link rel="stylesheet" href="../../../assets/css/lung-location.css">
+  <link rel="stylesheet" href="axial.css">
+  <script src="../../../assets/js/lung-location-model.js" defer></script>
+  <script src="slices.js" defer></script>
+  <script src="axial.js" defer></script>
+</head>
+<body class="lung-demo">
+  <header class="lung-demo-bar">
+    <div class="lung-demo-shell axial-shell axial-bar">
+      <div class="rh-logo" role="img" aria-label="RadHelper">
+        <img src="../../../assets/img/brand-slice.png" alt=""><span class="rh-rad"></span><span class="rh-helper"></span>
+      </div>
+      <label class="axial-theme" for="axial-theme">Тема
+        <select id="axial-theme">
+          <option value="auto">Системная</option>
+          <option value="light">Светлая</option>
+          <option value="dark">Тёмная</option>
+        </select>
+      </label>
+    </div>
+  </header>
+  <main class="lung-demo-shell axial-shell">
+    <h1>Сегменты лёгких на аксиальных срезах</h1>
+    <p class="lung-demo-intro">Выберите сегменты на общей схеме или в списке. Подсветка появится на всех срезах, где встречается сегмент.</p>
+
+    <div class="axial-layout">
+      <section class="lung-demo-card axial-viewer" aria-label="Аксиальные срезы">
+        <h2>Аксиальные уровни</h2>
+        <p class="axial-orientation">Вид со стороны стоп. Справа у пациента — слева на экране. Передняя поверхность сверху.</p>
+        <svg id="axial-slices" class="axial-slices" role="group" aria-label="Семь аксиальных срезов лёгких"></svg>
+        <ul class="axial-key" aria-label="Условные обозначения">
+          <li data-lobe="upper">Верхняя доля</li>
+          <li data-lobe="middle">Средняя доля и язычок</li>
+          <li data-lobe="lower">Нижняя доля</li>
+          <li class="axial-key-selected">Выбранный сегмент</li>
+          <li class="axial-key-fissure">Междолевая щель</li>
+          <li class="axial-key-boundary">Граница сегментов</li>
+        </ul>
+      </section>
+      <section class="lung-demo-card axial-selection" aria-labelledby="axial-selection-title">
+        <div class="axial-toolbar">
+          <h2 id="axial-selection-title">Выбранные сегменты</h2>
+          <button type="button" id="axial-reset" disabled>Сбросить</button>
+        </div>
+        <div id="axial-selection" aria-live="polite">
+          <p>Сегменты не выбраны.</p>
+        </div>
+        <details class="axial-catalog">
+          <summary>Выбрать из списка</summary>
+          <div id="axial-catalog"></div>
+        </details>
+      </section>
+    </div>
+
+    <footer class="lung-demo-note">
+      <p>Контуры сегментов условные. Слева приняты объединённые S1+2 и S7+8, как в рентгеновской схеме RadHelper. На КТ сегменты ориентировочно определяют по ходу бронхов и сосудов.</p>
+      <p>Ориентир для компоновки <a href="https://doctorstepankov.ru/segmenty-legkih/">схема из статьи «Сегменты лёгких» Александра Степанкова</a>.</p>
+      <p>Анатомические ориентиры <a href="https://ctisus.com/learning/features/anatomy/lung-anatomy-atlas">CTisus Lung Anatomy Atlas</a>,
+        <a href="https://www.imaios.cn/en/e-anatomy/thorax/ct-axial-chest?ul=true">аксиальный атлас e-Anatomy</a> и
+        <a href="https://pubs.rsna.org/doi/10.1148/radiol.12121114">исследование межсегментарных плоскостей в Radiology</a>.</p>
+    </footer>
+  </main>
+</body>
+</html>

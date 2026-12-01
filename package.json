@@ -3,7 +3,8 @@
   "private": true,
   "scripts": {
     "test": "node --test",
-    "test:browser": "playwright test"
+    "test:browser": "playwright test",
+    "news:screenshot": "node scripts/news-screenshot.cjs"
   },
   "engines": {
     "node": ">=22"

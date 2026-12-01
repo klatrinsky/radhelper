@@ -10,7 +10,7 @@
   window.createStrokeTemplate = function (root, onChange) {
     root.className = "stroke-template";
     root.innerHTML = `
-      <button class="stroke-quick" type="button">Подтвердить норму по нативной КТ</button>
+      <button class="stroke-quick" type="button" data-update-target="stroke-confirm-normal">Подтвердить норму по нативной КТ</button>
       <div class="stroke-fields">
         <label>Внутричерепное кровоизлияние
           <select class="fld" name="bleeding">

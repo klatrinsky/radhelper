@@ -41,9 +41,10 @@
       let armed = 0;
       button.textContent = label;
       button.onclick = function onCopy() {
-        const missing = template.missing(section);
+        const required = template.requiredForCopy?.(section) || [];
+        const missing = required.length ? required : template.missing(section);
         root.querySelectorAll(".miss").forEach(field => field.classList.remove("miss"));
-        if (!missing.length || Date.now() - armed < 8000) {
+        if (!missing.length || (!required.length && Date.now() - armed < 8000)) {
           armed = 0;
           button.textContent = label;
           copy(template.text(section));
@@ -52,12 +53,12 @@
         armed = Date.now();
         const names = [...new Set(missing.map(field => field.label))];
         missing.forEach(field => field.el.classList.add("miss"));
-        const first = missing.find(field => field.el.tagName === "INPUT");
+        const first = required[0] || missing.find(field => field.el.tagName === "INPUT");
         if (first) {
           first.el.focus({ preventScroll: true });
           first.el.scrollIntoView({ block: "center", behavior: "smooth" });
         }
-        button.textContent = "Всё равно скопировать";
+        if (!required.length) button.textContent = "Всё равно скопировать";
         toast("Не заполнено: " + names.slice(0, 4).join(", ") + (names.length > 4 ? " и ещё " + (names.length - 4) : ""), 4000);
         setTimeout(() => {
           if (button.onclick === onCopy && armed && Date.now() - armed >= 8000) {

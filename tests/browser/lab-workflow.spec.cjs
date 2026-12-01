@@ -20,7 +20,7 @@ test('LabHelper рассчитывает дозу КТ коленных суст
 for (const colorScheme of ['light', 'dark']) {
   test(`LabHelper открывает Workflow и принимает возврат в теме ${colorScheme}`, async ({ page, hasTouch }) => {
     const follow = link => hasTouch ? link.tap() : link.click();
-    const entry = page.getByRole('link', { name: 'Технологические карты КТ' });
+    const entry = page.getByRole('link', { name: 'Технологические карты КТ', exact: true });
     const back = page.getByRole('link', { name: 'На главную LabHelper' });
     const toc = page.getByRole('navigation', { name: 'Разделы', exact: true });
 

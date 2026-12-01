@@ -1,0 +1,28 @@
+{
+  "protocol:xr-shoulder": {
+    "type": "new",
+    "date": "2026-12-01"
+  },
+  "protocol:cta-legs": {
+    "type": "updated",
+    "date": "2026-12-01",
+    "note": "Добавлена отдельная оценка тибиоперонеальных стволов справа и слева. В схеме артерий появилась кнопка сохранения PNG.",
+    "elements": {
+      "toggle:ТПС П": "2026-12-01",
+      "toggle:ТПС Л": "2026-12-01",
+      "artery-diagram": "2026-12-01",
+      "artery-export": "2026-12-01"
+    }
+  },
+  "protocol:ct-coronary-calcium": {
+    "type": "new",
+    "date": "2026-11-26"
+  },
+  "protocol:ct-brain-stroke": {
+    "type": "new",
+    "date": "2026-11-28",
+    "elements": {
+      "stroke-confirm-normal": "2026-11-28"
+    }
+  }
+}

@@ -12,7 +12,7 @@
           <svg id="artery-diagram" viewBox="0 0 360 524" role="group"
             aria-label="Интерактивная схема артерий нижних конечностей, вид спереди"></svg>
           ${state.integrated ? `<div class="artery-export">
-            <button type="button" class="artery-export-button">Сделать скриншот</button>
+            <button type="button" class="artery-export-button" data-update-target="artery-export">Сделать скриншот</button>
             <p class="muted artery-export-status" role="status" hidden></p>
           </div>` : ""}
         </figure>

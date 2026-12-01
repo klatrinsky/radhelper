@@ -65,6 +65,7 @@
           references.push({
             title: sec.querySelector(".t").textContent,
             href: "#" + sec.id,
+            updateKeys: "guide:" + sec.id,
             category: d.classification || sec.querySelector(".widget") ? "calculations" : "references"
           });
         }
@@ -88,6 +89,9 @@
       // Применяем текущий запрос к загруженным справочникам, не перестраивая открытую форму.
       if (searchTemplates) q.removeEventListener("input", searchTemplates);
       bindGuideSearch(secs, q, none);
+      if (!window.RH_LAB) {
+        secs.forEach(sec => { sec.querySelector(".t").dataset.updateItem = "guide:" + sec.id; });
+      }
       if (q.value) q.dispatchEvent(new Event("input"));
       if (searchTemplates) q.addEventListener("input", searchTemplates);
       if (!studyEl.hidden) none.hidden = true;
@@ -114,6 +118,8 @@
     const studyEl = document.getElementById("study");
 
     const protocolId = v => v.f.replace(/\.md$/i, "");
+    const updateKey = v => "protocol:" + protocolId(v);
+    const studyUpdateKeys = study => study.variants.map(updateKey).join(" ");
     function protocolUrl(v) {
       if (v.kind === "page") return new URL(v.page, location.href);
       const url = new URL(location.pathname, location.origin);
@@ -130,9 +136,11 @@
       const forms = new Map();
       let current = null;
       function searchChoices(found, active) {
+        const pick = (study, index) => '<button type="button" class="pick" data-i="' + index +
+          '" aria-pressed="' + (study === active) + '" data-update-item="' + esc(studyUpdateKeys(study)) + '">' +
+          esc(study.title) + '</button>';
         if (found.length <= 3) {
-          return found.length > 1 ? '<div class="picks">' + found.map((x, i) =>
-            '<button type="button" class="pick" data-i="' + i + '" aria-pressed="' + (x === active) + '">' + esc(x.title) + "</button>").join("") + "</div>" : "";
+          return found.length > 1 ? '<div class="picks">' + found.map(pick).join("") + "</div>" : "";
         }
         const groups = groupResults(found);
         return '<div class="search-groups"><div class="search-groups-head">Найдено: ' +
@@ -140,10 +148,7 @@
           [...groups].map(([category, items]) =>
             '<details class="search-group"><summary><span>' + esc(category) +
             '</span><span>' + items.length + '</span></summary><div class="search-group-list">' +
-            items.map(({ x, i }) =>
-              '<button type="button" class="pick" data-i="' + i +
-              '" aria-pressed="' + (x === active) + '">' + esc(x.title) + '</button>'
-            ).join("") + '</div></details>'
+            items.map(({ x, i }) => pick(x, i)).join("") + '</div></details>'
           ).join("") + "</div>";
       }
       function show(found, words, keep) {
@@ -156,7 +161,8 @@
         const tabs = studyEl.querySelector(".tabs");
         tabs.hidden = s.variants.length < 2;
         tabs.innerHTML = tabs.hidden ? "" : s.variants.map((v, i) =>
-          '<button type="button" class="tab" role="tab" aria-selected="' + (i === vi) + '">' + esc(v.variant) + "</button>"
+          '<button type="button" class="tab" role="tab" aria-selected="' + (i === vi) +
+          '" data-update-item="' + esc(updateKey(v)) + '">' + esc(v.variant) + "</button>"
         ).join("");
         tabs.querySelectorAll(".tab").forEach((button, i) => button.onclick = () => render(found, s, i));
       }
@@ -171,9 +177,11 @@
         }
         const source = (v.kind === "tool" ? FDIR : TDIR) + v.f;
         studyEl.dataset.src = source;
+        studyEl.dataset.updateScope = updateKey(v);
+        const headingUpdate = found.length === 1 && !inProtocolView() ? studyUpdateKeys(s) : updateKey(v);
         studyEl.innerHTML =
           searchChoices(found, s) +
-          '<div><h2>' + esc(s.title) + "</h2>" +
+          '<div><h2 data-update-item="' + esc(headingUpdate) + '">' + esc(s.title) + "</h2>" +
           (s.modality || v.kind !== "tool" ? '<div class="study-meta">' +
             (s.modality ? "<span>" + esc(s.modality) + "</span>" : "") +
             (v.kind === "tool" ? "" : '<button type="button" class="share-protocol">Скопировать ссылку</button>') +
@@ -188,7 +196,7 @@
             : (v.alert ? '<div class="alert">' + esc(v.alert) + '</div>' : "") +
               '<div class="sheet"><div class="sheet-bar actions">' +
               '<span class="btns"><button type="button" class="reset">Сбросить</button>' +
-              '<button type="button" class="copy">Скопировать протокол</button></span></div><div class="tpl"></div></div>') +
+              '<button type="button" class="copy">Скопировать протокол</button></span></div><p class="update-note" hidden data-update-note></p><div class="tpl"></div></div>') +
           (v.hints.length ? '<details class="study-hints"><summary>Подсказки</summary><div class="hints"></div></details>' : "");
         const share = studyEl.querySelector(".share-protocol");
         if (share) share.onclick = () => copy(protocolUrl(v).href);
@@ -255,7 +263,7 @@
             }
           } else if (q.value) search();
         }).then(() => guidesReady).then(references => {
-          window.RH_RENDER_CATALOG(studies, references, protocolUrl);
+          window.RH_RENDER_CATALOG(studies, references, protocolUrl, studyUpdateKeys);
         });
       }
 

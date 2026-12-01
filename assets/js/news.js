@@ -1,7 +1,9 @@
 /* «Что нового»: content/news.md у врача, content/news_lab.md у лаборанта. «# …» — дата, «- …» — новость.
-   У врача «  > **Заголовок** Описание [ссылка](?protocol=…)» — анонс под полной записью; описание до 160 знаков.
+   «  > **Заголовок** Описание [ссылка](?protocol=…)» — анонс под полной записью; описание до 160 знаков.
+   «  ![Подпись](assets/img/news/файл.webp)» добавляет миниатюру к анонсу.
+   После изображения можно указать {dark=assets/img/news/файл-dark.webp}.
    [[слово]] подставляет запрос в поиск врача; [текст](?lab#раздел) открывает раздел у лаборанта.
-   Записи идут от новых к старым. В новых датах указываем год; для старых он выводится из предыдущей даты. */
+   Записи идут от новых к старым. В новых датах указываем год. */
 (function () {
   const box = document.getElementById("news");
   const q = document.getElementById("q");
@@ -16,36 +18,121 @@
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
     .replace(/\[([^\]]+)\]\(((?:\?|\/)[^)\s]*)\)/g, '<a href="$2">$1</a>');   // ссылка внутри сайта, например ?lab
   const list = (items, render = line) => "<ul>" + items.map(i => "<li>" + render(i) + "</li>").join("") + "</ul>";
-  const months = ["января", "февраля", "марта", "апреля", "мая", "июня", "июля", "августа", "сентября", "октября", "ноября", "декабря"];
-
-  function parseDate(heading, previous) {
-    const match = heading.match(/(?:^| · )(\d{1,2}) ([а-я]+)(?: (\d{4}))?$/i);
-    if (!match) return null;
-    const day = Number(match[1]);
-    const month = months.indexOf(match[2].toLowerCase());
-    if (month === -1) return null;
-    let year = match[3] ? Number(match[3]) : previous.getFullYear();
-    if (!match[3] && (month > previous.getMonth() || (month === previous.getMonth() && day > previous.getDate()))) year--;
-    const date = new Date(year, month, day);
-    return date.getMonth() === month && date.getDate() === day ? date : null;
+  function parseNews(text) {
+    const blocks = [];
+    let item, preview;
+    for (const raw of text.split(/\r?\n/)) {
+      const row = raw.trim();
+      if (row.startsWith("# ")) {
+        blocks.push({ title: row.slice(2), items: [] });
+        item = preview = null;
+      } else if (/^[-*] /.test(row)) {
+        if (!blocks.length) blocks.push({ title: "", items: [] });
+        item = { text: row.slice(2), previews: [] };
+        blocks.at(-1).items.push(item);
+        preview = null;
+      } else if (item) {
+        const teaser = row.match(/^> \*\*([^*]+)\*\* (.+)$/);
+        const image = row.match(/^!\[([^\]]+)\]\((assets\/img\/news\/[a-z0-9_-]+\.(?:webp|png|jpe?g))\)(?:\s+\{dark=(assets\/img\/news\/[a-z0-9_-]+\.(?:webp|png|jpe?g))\})?$/i);
+        if (teaser) {
+          preview = { title: teaser[1], text: teaser[2] };
+          item.previews.push(preview);
+        } else if (image) {
+          const owner = preview || item;
+          owner.image ||= { alt: image[1], src: image[2], dark: image[3] };
+        }
+      }
+    }
+    return blocks.filter(block => block.items.length);
   }
 
-  function markRecent(item, date) {
-    if (!date) return;
-    const expires = new Date(date);
-    expires.setDate(expires.getDate() + 7);
-    const now = Date.now();
-    if (now < date || now >= expires) return;
-    markNew(item, expires - now);
+  function legacyTeaser(item) {
+    const titled = item.text.match(/^\*\*([^*]+)\*\*[.!?]?\s+(.+)$/);
+    return titled ? { title: titled[1], text: titled[2], image: item.image } : item;
   }
 
-  function markNew(item, duration) {
-    const badge = document.createElement("span");
-    badge.className = "news-badge";
-    badge.textContent = "Новое";
-    const space = document.createTextNode(" ");
-    item.prepend(badge, space);
-    if (duration) setTimeout(() => { badge.remove(); space.remove(); }, duration);
+  function limitSummary(summary) {
+    const walker = document.createTreeWalker(summary, NodeFilter.SHOW_TEXT, {
+      acceptNode: node => node.parentElement.closest("a, .try") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
+    });
+    const text = [];
+    while (walker.nextNode()) text.push(walker.currentNode);
+    const characters = text.map(node => Array.from(node.data));
+    if (characters.reduce((sum, chars) => sum + chars.length, 0) <= 160) return;
+    let remaining = 159;
+    characters.forEach((chars, index) => {
+      if (chars.length > remaining && remaining >= 0) {
+        text[index].data = chars.slice(0, remaining).join("").trimEnd() + "…";
+        remaining = -1;
+      } else {
+        text[index].data = remaining < 0 ? "" : text[index].data;
+        remaining -= chars.length;
+      }
+    });
+  }
+
+  function addThumbnails(recent, items) {
+    const zoom = document.getElementById("newsImage");
+    const modal = typeof zoom?.showModal === "function";
+    const full = modal ? zoom.querySelector("img") : null;
+    const theme = window.matchMedia?.("(prefers-color-scheme: dark)");
+    const renderImages = [];
+    let zoomed;
+
+    recent.forEach(({ image: config }, index) => {
+      if (!config) return;
+      const { alt, src, dark } = config;
+      const link = document.createElement("a");
+      const image = document.createElement("img");
+      link.className = "news-thumbnail-link";
+      link.setAttribute("aria-label", "Увеличить изображение. " + alt);
+      image.className = "news-thumbnail";
+      image.alt = alt;
+      link.append(image);
+      items[index].append(link);
+      let darkFailed = false;
+
+      function render() {
+        const override = document.documentElement.dataset.theme;
+        const isDark = override === "dark" || (override !== "light" && theme?.matches);
+        const source = dark && !darkFailed && isDark ? dark : src;
+        if (image.getAttribute("src") !== source) image.src = source;
+        link.href = source;
+        if (full && zoom.open && zoomed === link) full.src = source;
+      }
+
+      image.addEventListener("error", () => {
+        if (dark && image.getAttribute("src") === dark && dark !== src) {
+          darkFailed = true;
+          render();
+        } else {
+          link.remove();
+        }
+      });
+      renderImages.push(render);
+      render();
+      if (!modal) return;
+      link.setAttribute("aria-haspopup", "dialog");
+      link.addEventListener("click", event => {
+        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        zoomed = link;
+        full.alt = alt;
+        full.src = link.href;
+        zoom.showModal();
+      });
+    });
+
+    if (recent.some(item => item.image?.dark)) {
+      const render = () => renderImages.forEach(update => update());
+      theme?.addEventListener("change", render);
+      new MutationObserver(render).observe(document.documentElement, {
+        attributes: true, attributeFilter: ["data-theme"]
+      });
+    }
+    if (!modal || !renderImages.length) return;
+    zoom.querySelector("button").addEventListener("click", () => zoom.close());
+    zoom.addEventListener("click", event => { if (event.target === zoom) zoom.close(); });
   }
 
   // [[слово]] — подставить в поиск (из архива — сначала закрыть окно)
@@ -61,42 +148,24 @@
   };
 
   fetch(lab ? "content/news_lab.md" : "content/news.md", { cache: "no-cache" }).then(r => r.ok ? r.text() : "").then(t => {
-    let blocks = [], previousDate = new Date();
-    const previews = [];
-    t.replace(/\r/g, "").split("\n").forEach(l => {
-      l = l.trim();
-      if (/^# /.test(l)) {
-        const h = l.slice(2);
-        const date = parseDate(h, previousDate);
-        if (date) previousDate = date;
-        blocks.push({ h, date, items: [] });
-      } else if (/^[-*] /.test(l)) {
-        if (!blocks.length) blocks.push({ h: "", date: null, items: [] });
-        blocks[blocks.length - 1].items.push(l.slice(2));
-      } else if (!lab) {
-        const preview = l.match(/^> \*\*([^*]+)\*\* (.+)$/);
-        if (preview) previews.push({ title: preview[1], text: preview[2] });
-      }
-    });
-    blocks = blocks.filter(b => b.items.length);
-    if (!blocks.length) return;
+    const blocks = parseNews(t);
+    const entries = blocks.flatMap(block => block.items);
+    const teasers = entries.flatMap(item => item.previews.length ? item.previews : lab ? [legacyTeaser(item)] : []);
+    const recent = (teasers.length ? teasers : entries.map(legacyTeaser)).slice(0, 5);
+    if (!recent.length) return;
 
-    const headingHtml = "<h2>Что нового</h2>";
-    if (lab) {
-      const recent = blocks.flatMap(b => b.items.map(text => ({ text, date: b.date }))).slice(0, 7);
-      box.innerHTML = headingHtml + list(recent.map(item => item.text));
-      box.querySelectorAll("li").forEach((item, index) => markRecent(item, recent[index].date));
-    } else {
-      box.innerHTML = headingHtml + list(previews.slice(0, 5), ({ title, text }) =>
-        `<strong class="news-title">${esc(title)}</strong><div class="news-summary">${line(text)}</div>`);
-      box.querySelectorAll("li").forEach(item => markNew(item));
-    }
+    box.innerHTML = "<h2>Что нового</h2>" + list(recent, ({ title, text }) =>
+      '<div class="news-copy"><span class="news-badge">Новое</span> ' +
+      (title ? `<strong class="news-title">${esc(title)}</strong>` : "") +
+      `<div class="news-summary">${line(text)}</div></div>`);
+    box.querySelectorAll(".news-summary").forEach(limitSummary);
+    addThumbnails(recent, box.querySelectorAll("li"));
     box.hidden = false;
     tryHandlers(box);
 
     const heading = box.querySelector("h2");
     if (!dlg) return;
-    all.innerHTML = blocks.map(b => (b.h ? "<h2>" + line(b.h) + "</h2>" : "") + list(b.items)).join("");
+    all.innerHTML = blocks.map(b => (b.title ? "<h2>" + line(b.title) + "</h2>" : "") + list(b.items, item => line(item.text))).join("");
     tryHandlers(all, close);
     all.addEventListener("click", e => {
       if (e.target.closest('a[href^="?lab#"]')) close();
