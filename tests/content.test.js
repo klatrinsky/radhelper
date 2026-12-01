@@ -31,6 +31,14 @@ test("все файлы из order.txt существуют", () => {
     for (const f of order(dir)) assert.ok(fs.existsSync(path.join(ROOT, dir, f)), dir + "/order.txt → нет файла " + f);
 });
 
+test("действующие медицинские материалы не упоминают классификацию Косинской", () => {
+  for (const dir of ["content/guides", "content/templates", "content/findings"])
+    for (const f of order(dir)) {
+      const file = dir + "/" + f;
+      assert.doesNotMatch(read(file), /косинск|koss?insk/i, file);
+    }
+});
+
 test("«Подсказки:» в шаблонах и находках ссылаются на существующие разделы", () => {
   for (const dir of ["content/templates", "content/findings"])
     for (const f of order(dir)) {

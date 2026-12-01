@@ -22,6 +22,22 @@ test("стеноз ВСА: градация < 50 / 50–69 / ≥ 70", () => {
   for (const [x, i] of [[49, 0], [50, 1], [69, 1], [70, 2], [99, 2]]) assert.equal(pick("NASCET П", x), i, String(x));
 });
 
+test("ТПС: парные расчёты по диаметрам, десятичная запятая и непригодный референс", () => {
+  const right = C["ТПС П"], left = C["ТПС Л"];
+  assert.notDeepEqual(right.inputs, left.inputs);
+  const cases = [
+    [["1,18", "4"], "до 70,5% по диаметру"],
+    [["2", "4"], "до 50% по диаметру"],
+    [["3,999", "4"], "менее 0,1% по диаметру"],
+    [["0,002", "4"], "более 99,9% по диаметру"],
+    ...[["", "4"], ["0", "4"], ["-1", "4"], ["4", "4"], ["5", "4"], ["1", "0"], ["1", ""], ["2 мм", "4"], ["1e-2", "4"]]
+      .map(inputs => [inputs, "без количественной оценки"])
+  ];
+  for (const calc of [right, left]) {
+    for (const [inputs, expected] of cases) assert.equal(calc.text(inputs.map(calc.parseInput)), expected, inputs.join(" / "));
+  }
+});
+
 test("объём эллипсоида, КТИ, индекс Эванса", () => {
   assert.ok(Math.abs(f("ОБЪЁМ", 10, 20, 30) - 3.138) < 1e-9);       // 0,523 × 6000 мм³ → мл
   assert.equal(f("КТИ", 15, 30), 50);
@@ -454,7 +470,7 @@ test("КТА ног: все состояния схемы используют �
         assessment.setStatus(id, mode);
         assert.equal(assessment.get(id).mode, mode, id);
         const editor = assessment.editor(id);
-        const values = { percent: "67,5", length: "21", diameter: "32", plaque: "mixed", thrombus: "yes" };
+        const values = { percent: "67,5", length: "21", diameter: "32", minimum: "1,3", reference: "4", plaque: "mixed", thrombus: "yes" };
         for (const key of editor.fields) {
           const value = key === "location" ? editor.location.slice(-1) : values[key];
           assert.notEqual(value, undefined, id + " " + key);

@@ -1,5 +1,22 @@
 const { expect, test } = require('@playwright/test');
 
+test('LabHelper рассчитывает дозу КТ коленных суставов по прямой ссылке', async ({ page }) => {
+  await page.goto('/?lab#dose-dlp');
+  const calculator = page.locator('#dose-dlp');
+  const study = calculator.getByRole('combobox', { name: 'Исследование' });
+  const result = calculator.locator('.w-out');
+
+  await expect(result).toContainText('выберите исследование и введите DLP');
+  await study.selectOption({ label: 'КТ коленных суставов (Body 32)' });
+  await expect(result).toContainText('введите DLP');
+  await calculator.getByRole('textbox', { name: 'DLP, мГр·см' }).fill('80,5');
+  await expect(result).toHaveText('0,016 мЗв');
+  await expect(calculator.locator('.w-sum')).toContainText('80,5 × 0,00020 = 0,016 мЗв');
+  await expect(calculator.getByRole('link', { name: /МУ 2\.6\.1\.2944-11/ })).toBeVisible();
+  const bounds = await study.boundingBox();
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
 for (const colorScheme of ['light', 'dark']) {
   test(`LabHelper открывает Workflow и принимает возврат в теме ${colorScheme}`, async ({ page, hasTouch }) => {
     const follow = link => hasTouch ? link.tap() : link.click();

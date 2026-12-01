@@ -572,7 +572,7 @@
           if (!details.open) return;
           details.removeEventListener("toggle", mount);
           const group = name => toggles["#" + lower(name)];
-          const inputs = name => linked[lower(name)];
+          const inputs = name => linked[lower(name)] || named[name];
           const state = window.bindLegArteriesTemplate({
             group,
             setGroup(name, i, edited = true) {
@@ -584,6 +584,7 @@
             field: name => inputs(name)[0].value,
             setField(name, value) {
               for (const field of inputs(name)) { field.value = value; sizeField(field); }
+              if (named[name]) recalc();
             }
           });
           const render = window.createLegArteriesDiagram(panel, state);

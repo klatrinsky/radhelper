@@ -58,6 +58,8 @@
   color: var(--ink, var(--diagram-ink)); background: var(--head, var(--diagram-head)); border-radius: 7px; font-size: .85rem; text-align: center;
 }
 #artery-diagram { display: block; width: 100%; max-width: 370px; height: auto; margin-inline: auto; }
+.artery-export { display: grid; justify-items: center; gap: 5px; }
+.artery-export-status { margin: 0; text-align: center; }
 .region-lines { fill: none; stroke: var(--line, var(--diagram-line)); stroke-dasharray: 3 4; pointer-events: none; }
 .side-label { fill: var(--muted, var(--diagram-muted)); text-anchor: middle; font-size: 13px; font-weight: 650; }
 

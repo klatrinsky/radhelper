@@ -1,4 +1,5 @@
 const { test, expect } = require('@playwright/test');
+const { readFile } = require('node:fs/promises');
 
 const detailed = '/?protocol=cta-legs';
 const short = '/?protocol=cta-legs-short';
@@ -71,6 +72,118 @@ test('подробная КТА синхронизирует схему и по�
   await expect.poll(clipboard).toContain('Стеноз ОПА справа до 70,5%.');
   expect((await clipboard()).match(/Стеноз ОПА справа до 70,5%/g)).toHaveLength(1);
 });
+
+test('ТПС рассчитывается отдельно для каждой стороны и копируется в текст', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(detailed);
+  const d = diagram(page);
+  await d.toggle.click();
+  await expect(d.vessel('right-tibioperoneal')).toHaveAttribute('data-visual', 'unassessed');
+  await d.select('right-tibioperoneal', 'stenosis');
+  const minimum = d.editor.getByLabel('Минимальный диаметр просвета, мм');
+  const reference = d.editor.getByLabel('Референсный диаметр просвета ТПС, мм');
+  await minimum.fill('1,18');
+  await expect(d.editor.getByRole('status')).toContainText('Степень не определена');
+  await reference.fill('4');
+  await expect(d.editor.getByRole('status')).toHaveText('Стеноз до 70,5% по диаметру.');
+  await d.close();
+  await expect(d.vessel('right-tibioperoneal')).toHaveAttribute('data-visual', 'stenosis-high');
+  await d.select('left-tibioperoneal', 'occlusion');
+  await d.editor.getByLabel('Протяжённость, мм').fill('12');
+  await d.close();
+  await expect(d.vessel('left-tibioperoneal')).toHaveAttribute('data-visual', 'occlusion');
+
+  const description = page.getByRole('button', { name: 'Скопировать протокол', exact: true });
+  const conclusion = page.getByRole('button', { name: 'Скопировать заключение', exact: true });
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  await description.click();
+  await expect.poll(clipboard).toContain('Тибиоперонеальный ствол — стеноз до 70,5% по диаметру.');
+  expect(await clipboard()).not.toContain('референсный просвет');
+  await conclusion.click();
+  await expect.poll(clipboard).toContain('Окклюзия тибиоперонеального ствола слева протяжённостью 12 мм.');
+  expect((await clipboard()).match(/Стеноз тибиоперонеального ствола справа до 70,5% по диаметру\./g)).toHaveLength(1);
+
+  const input = page.locator('input[data-name="ТПС П Dмин"]');
+  await input.fill('4');
+  await expect(d.vessel('right-tibioperoneal')).toHaveAttribute('data-visual', 'stenosis-pending');
+  await conclusion.click();
+  await expect.poll(clipboard).toContain('Стеноз тибиоперонеального ствола справа без количественной оценки.');
+  expect(await clipboard()).not.toMatch(/70,5%|100%|\[__\]/);
+  await input.fill('2');
+  await expect(d.vessel('right-tibioperoneal')).toHaveAttribute('data-visual', 'stenosis-middle');
+  await d.select('right-tibioperoneal');
+  await expect(minimum).toHaveValue('2');
+  await d.editor.getByRole('button', { name: 'Сбросить сосуд' }).click();
+  await d.close();
+  await expect(d.vessel('right-tibioperoneal')).toHaveAttribute('data-visual', 'unassessed');
+  await conclusion.click();
+  await expect.poll(clipboard).not.toContain('ствола справа');
+  expect(await clipboard()).toContain('ствола слева протяжённостью 12 мм');
+});
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`PNG схемы сохраняет отметки и легенду в теме ${colorScheme}`, async ({ page }, testInfo) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(detailed);
+    await page.getByLabel(findings).fill('Текст протокола вне схемы');
+    const d = diagram(page);
+    await d.toggle.click();
+    await d.select('right-tibioperoneal', 'stenosis');
+    await d.editor.getByLabel('Минимальный диаметр просвета, мм').fill('1,4');
+    await d.editor.getByLabel('Референсный диаметр просвета ТПС, мм').fill('4');
+    await d.close();
+    await d.select('left-popliteal', 'occlusion');
+    await d.editor.getByLabel('Протяжённость, мм').fill('18');
+    await d.close();
+    const colors = await d.vessel('right-tibioperoneal').evaluate(vessel => ({
+      line: getComputedStyle(vessel.querySelector('.vessel-line')).stroke,
+      background: getComputedStyle(vessel.closest('figure')).backgroundColor,
+    }));
+    await page.evaluate(() => {
+      const original = CanvasRenderingContext2D.prototype.fillText;
+      window.exportedLabels = [];
+      CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
+        window.exportedLabels.push(text);
+        return original.call(this, text, ...args);
+      };
+    });
+    const downloadReady = page.waitForEvent('download');
+    await page.getByRole('button', { name: 'Сделать скриншот' }).click();
+    const download = await downloadReady;
+    expect(download.suggestedFilename()).toBe('radhelper-cta-legs.png');
+    const path = testInfo.outputPath(download.suggestedFilename());
+    await download.saveAs(path);
+    const png = await readFile(path);
+    expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
+    const pixels = await page.evaluate(async ({ base64, colors }) => {
+      const rgb = color => color.match(/\d+/g).slice(0, 3).map(Number);
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), char => char.charCodeAt(0))], { type: 'image/png' }));
+      const canvas = new OffscreenCanvas(image.width, image.height);
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(image, 0, 0);
+      const { data } = ctx.getImageData(0, 0, image.width, image.height);
+      const [r, g, b] = rgb(colors.line);
+      let mark = false, opaque = true;
+      for (let i = 0; i < data.length; i += 4) {
+        if (data[i + 3] !== 255) opaque = false;
+        if ((i / 4) % image.width < image.width / 2 && data[i] === r && data[i + 1] === g && data[i + 2] === b) mark = true;
+      }
+      return { width: image.width, height: image.height, opaque, mark, background: [...data.slice(0, 3)], expected: rgb(colors.background) };
+    }, { base64: png.toString('base64'), colors });
+    expect(pixels.width).toBeGreaterThanOrEqual(2000);
+    expect(pixels.height).toBeGreaterThanOrEqual(1800);
+    expect(pixels.opaque).toBe(true);
+    expect(pixels.mark).toBe(true);
+    expect(pixels.background).toEqual(pixels.expected);
+    const text = (await page.evaluate(() => window.exportedLabels)).join(' ');
+    expect(text).toContain('Условные обозначения');
+    expect(text).toContain('Тибиоперонеальный ствол · справа — Стеноз до 65%');
+    expect(text).toContain('Подколенная артерия · слева — Окклюзия, протяжённость 18 мм');
+    expect(text).toContain('RadHelper.ru — схематическое представление результатов исследования. Не предназначено для измерений и самостоятельной диагностики');
+    expect(text).not.toContain('Текст протокола вне схемы');
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+  });
+}
 
 test('подтверждение нормы сохраняет формулировки оценки артерий голени', async ({ page, context }) => {
   await page.emulateMedia({ colorScheme: 'light' });
@@ -180,9 +293,9 @@ test('поля без эквивалента, сброс, вкладки и пр
   await location.selectOption({ index: 1 });
   await expect(d.vessel('aorta')).toHaveAccessibleName(/Юкстаренальная аневризма/);
 
-  const unsupported = await d.select('left-tibioperoneal');
-  await expect(unsupported).toBeDisabled();
-  await expect(d.editor.getByText('В шаблоне нет отдельного поля для этого сосуда.')).toBeVisible();
+  const trunkStatus = await d.select('left-tibioperoneal');
+  await expect(trunkStatus).toBeEnabled();
+  await expect(trunkStatus).toHaveValue('');
   await d.close();
   await d.select('left-anterior-tibial', 'occlusion');
   await d.editor.getByRole('button', { name: 'Средняя треть' }).click();

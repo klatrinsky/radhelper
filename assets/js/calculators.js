@@ -13,11 +13,20 @@
     return { units: BigInt(whole + fraction), precision: fraction.length };
   }
 
-  function parseEvansLength(value) {
+  function parsePositiveLength(value) {
     const decimal = value.trim().replace(",", ".");
     if (!/^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(decimal)) return undefined;
     const length = Number(decimal);
     return Number.isFinite(length) && length > 0 ? length : undefined;
+  }
+
+  function tpsStenosis(minimum, reference) {
+    if (!(minimum > 0 && minimum < reference && Number.isFinite(reference))) return null;
+    const raw = 100 * ((reference - minimum) / reference);
+    if (raw < 0.1) return { degree: raw, label: "менее 0,1%" };
+    if (raw > 99.9) return { degree: raw, label: "более 99,9%" };
+    const degree = Number(raw.toFixed(1));
+    return { degree, label: "до " + fmt(degree, 1).replace(/,0$/, "") + "%" };
   }
 
   function agatstonReport(scores) {
@@ -53,7 +62,7 @@
       text: ([d], tg) => tg("аорта") === 1 && Number.isFinite(d) && d > 40 ? "Расширение восходящей аорты." : "" },
     "ВЫВОД ЛЁГОЧНЫЙ СТВОЛ": { inputs: ["Диаметр лёгочного ствола"], uses: ["лёгочный ствол"], raw: true, optional: true,
       text: ([d], tg) => tg("лёгочный ствол") === 1 && Number.isFinite(d) && d > 30 ? "Косвенные признаки лёгочной гипертензии." : "" },
-    "ЭВАНС":  { inputs: ["Рога", "Череп"], digits: 2, parseInput: parseEvansLength,
+    "ЭВАНС":  { inputs: ["Рога", "Череп"], digits: 2, parseInput: parsePositiveLength,
       f: (horns, skull) => Number.isFinite(skull) && horns > 0 && horns < skull ? horns / skull : NaN,
       // Переключатель использует отображаемый индекс: расширение при значении > 0,30.
       toggle: "желудочки", pick: x => x > 0.3 ? 1 : 0, reset: true },
@@ -73,6 +82,11 @@
   // Стеноз ВСА по сторонам: поля [Dмин П] [Dдист П] [Dлук П] (и Л), калькуляторы {{NASCET П}}, {{ECST П}}.
   // NASCET сам ставит {#градация П: незначимый|умеренный|выраженный}: < 50% — 0, 50–69% — 1, ≥ 70% — 2.
   ["П", "Л"].forEach(side => {
+    CALC["ТПС " + side] = { inputs: ["ТПС " + side + " Dмин", "ТПС " + side + " Dреф"], raw: true,
+      parseInput: parsePositiveLength, text: ([minimum, reference]) => {
+        const stenosis = tpsStenosis(minimum, reference);
+        return stenosis ? stenosis.label + " по диаметру" : "без количественной оценки";
+      } };
     CALC["NASCET " + side] = { inputs: ["Dмин " + side, "Dдист " + side], digits: 0,
       f: (dmin, ddist) => dmin > 0 && ddist > 0 ? Math.max(0, 1 - dmin / ddist) * 100 : NaN,
       toggle: "градация " + side, pick: x => x < 50 ? 0 : x < 70 ? 1 : 2, reset: true };
@@ -261,5 +275,5 @@
     return where + " точки терапевтического вмешательства для возраста " + ages;
   }
 
-  window.RH_CALCULATORS = { CALC, DXA, PH, num, fmt };
+  window.RH_CALCULATORS = { CALC, DXA, PH, num, fmt, tpsStenosis };
 })();

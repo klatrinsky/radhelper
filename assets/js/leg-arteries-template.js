@@ -7,13 +7,15 @@
   const plaque = ["calcified", "soft", "mixed"];
   const yesNo = ["no", "yes"];
   const labels = { ...statuses, normal: "Норма подтверждена", "template-normal": "Норма по шаблону, не подтверждена",
-    limited: "Прослеживается фрагментарно", unassessed: "Не контрастируется", "multiple-stenosis": "Множественные стенозы" };
+    limited: "Прослеживается фрагментарно", "limited-trunk": "Оценка просвета ограничена",
+    unassessed: "Не контрастируется", "multiple-stenosis": "Множественные стенозы" };
   const modeLists = {
     aorta: ["normal", "aneurysm", "stenosis", "occlusion"],
     commonIliac: ["normal", "stenosis", "aneurysm", "occlusion"],
     proximal: ["normal", "stenosis", "occlusion"],
     superficial: ["normal", "stenosis", "multiple-stenosis", "occlusion"],
     popliteal: ["normal", "stenosis", "occlusion", "aneurysm"],
+    trunk: ["", "normal", "stenosis", "occlusion", "limited-trunk"],
     calf: ["normal", "limited", "occlusion", "unassessed"]
   };
   const segments = {
@@ -25,6 +27,7 @@
     "superficial-femoral": ["ПБА", "superficial"],
     popliteal: ["ПкА", "popliteal"],
     "anterior-tibial": ["ПББА", "calf"],
+    tibioperoneal: ["ТПС", "trunk"],
     fibular: ["МБА", "calf"],
     "posterior-tibial": ["ЗББА", "calf"]
   };
@@ -36,6 +39,7 @@
       return { percent: text(name + " %"), location: choice("протяжение " + name, ["all", ...thirds]) };
     }
     if (mode === "stenosis") {
+      if (kind === "trunk") return { minimum: text(name + " Dмин"), reference: text(name + " Dреф") };
       const fields = { percent: text(name + " %") };
       if (kind !== "popliteal") fields.plaque = choice("бляшка " + name, plaque);
       if (!["aorta", "popliteal"].includes(kind)) fields.length = text(name + " стеноз мм");
@@ -64,7 +68,7 @@
   }
 
   window.bindLegArteriesTemplate = function (form) {
-    const options = id => modeLists[rows.get(id)?.kind] || [];
+    const options = id => (modeLists[rows.get(id)?.kind] || []).filter(Boolean);
     const isTemplateNormal = id => get(id)?.mode === "template-normal";
     const canReset = id => {
       const mode = get(id)?.mode;
@@ -75,6 +79,7 @@
       if (!row) return undefined;
       const { name, kind } = row;
       const { i, edited } = form.group(name);
+      if (kind === "trunk" && !i) return undefined;
       if (!i && !edited) return { assessment: "template-normal", mode: "template-normal", lesions: [] };
       const mode = modeLists[kind][i];
       const aneurysmSite = kind === "aorta" && mode === "aneurysm" ? form.group("локализация ААА").i : 0;
@@ -83,6 +88,7 @@
           label: aneurysmSite ? ["", "Юкстаренальная аневризма", "Параренальная аневризма"][aneurysmSite] : "Гипоплазирована" };
       }
       if (["normal", "limited", "unassessed"].includes(mode)) return { assessment: mode, mode, lesions: [] };
+      if (mode === "limited-trunk") return { assessment: "limited", mode, lesions: [] };
       const lesion = { type: mode === "multiple-stenosis" ? "stenosis" : mode };
       for (const [key, binding] of Object.entries(bindings(name, kind, mode))) {
         if (binding.group) {
@@ -96,6 +102,11 @@
             if (index < 0 && value) lesion.origin = value;
           } else lesion[key] = value;
         }
+      }
+      if (kind === "trunk" && mode === "stenosis") {
+        const { CALC, tpsStenosis } = window.RH_CALCULATORS;
+        const parse = CALC[name].parseInput;
+        lesion.stenosis = tpsStenosis(parse(lesion.minimum), parse(lesion.reference));
       }
       return { assessment: null, mode, lesions: [lesion] };
     }
@@ -125,7 +136,10 @@
       label: mode => labels[mode],
       get,
       canReset,
-      count: () => [...rows.keys()].filter(id => !isTemplateNormal(id)).length,
+      count: () => [...rows.keys()].filter(id => {
+        const entry = get(id);
+        return entry && entry.mode !== "template-normal";
+      }).length,
       canConfirm: () => [...rows.keys()].some(isTemplateNormal),
       setStatus,
       setDetail(id, key, value) {

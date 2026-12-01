@@ -39,10 +39,14 @@ test('Логотип LabHelper ведёт на главную из справо�
 
   await page.goto('/');
   await expect(radLogo).toBeVisible();
+  await expect(radLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-slice.png');
   await expect(labLogo).toBeHidden();
   await page.getByRole('link', { name: 'Помощник лаборанта →' }).click();
   await expect(labLogo).toBeVisible();
   await expect(radLogo).toBeHidden();
+  await expect(labLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-cat.png');
+  await expect(labLogo.locator('img')).toHaveJSProperty('naturalWidth', 328);
+  await expect(page.locator('#news')).toContainText('Котик в логотипе LabHelper');
   await expect(labLogo).toHaveAttribute('href', './?lab');
   const { x, width } = await labLogo.boundingBox();
   expect(x).toBeGreaterThanOrEqual(0);
@@ -51,7 +55,7 @@ test('Логотип LabHelper ведёт на главную из справо�
   await page.getByRole('button', { name: 'Как подтянуть старое исследование' }).click();
   await expect(page).toHaveURL('/?lab#retrieve');
   await expect(labLogo).toBeVisible();
-  await expect(labLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-slice.png');
+  await expect(labLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-cat.png');
   await expect(labLogo.locator('.rh-lab')).toBeVisible();
   await expect(labLogo).toHaveAttribute('href', './?lab');
   await labLogo.click();
@@ -152,9 +156,12 @@ test('анонсы врача помещаются на экране, ведут
   await archive.getByRole('button', { name: 'Закрыть' }).click();
   await expect(archive).toBeHidden();
 
-  const links = await items.locator('a[href^="?protocol="]').evaluateAll(anchors => anchors.map(a => a.getAttribute('href')));
-  for (const href of links) {
-    await items.locator(`a[href="${href}"]`).click();
+  const links = items.locator('a[href^="?protocol="]');
+  await expect(links).toHaveCount(5);
+  for (let i = 0; i < 5; i++) {
+    const link = links.nth(i);
+    const href = await link.getAttribute('href');
+    await link.click();
     await expect(page).toHaveURL('/' + href);
     const protocol = new URLSearchParams(href).get('protocol');
     await expect(page.locator('#study')).toHaveAttribute('data-src', `content/templates/${protocol}.md`);
@@ -490,6 +497,46 @@ test('вложенная подсказка ждёт открытия всех �
   await expect(second).toHaveJSProperty('src', '');
   await hints.getByText('Степени артроза', { exact: true }).click();
   await expect(second).toHaveAttribute('src', 'assets/img/kellgren-knee/kl-1.jpg');
+});
+
+test('плоскостопие для ВВК показывает критерии статьи 68 и копирует выбранную стадию артроза', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  const stages = 'Артроз суставов стопы — стадии по Расписанию';
+  const criteria = 'Для ВВК стадию определяют по пояснениям к статье 68 Расписания болезней.';
+
+  await page.goto('/#flatfoot');
+  const guide = page.locator('#flatfoot');
+  await expect(guide.getByRole('heading', { name: stages })).toBeVisible();
+  await expect(guide.getByText(criteria, { exact: true })).toBeVisible();
+
+  await page.goto('/?protocol=xr-feet-flat');
+  const hints = page.locator('.study-hints');
+  await expect(hints).toHaveJSProperty('open', false);
+  await hints.locator(':scope > summary').click();
+  await expect(hints.getByRole('heading', { name: stages })).toBeVisible();
+  await expect(hints.getByText(criteria, { exact: true })).toBeVisible();
+
+  const form = page.locator('#study .tpl');
+  const conclusion = page.getByRole('region', { name: 'Заключение' });
+  await expect(conclusion).not.toContainText('Деформирующий артроз', { useInnerText: true });
+  await form.getByRole('button', { name: 'суставные щели прослеживаются на всём протяжении, не сужены, краевых костных разрастаний нет', exact: true }).click();
+  await form.getByRole('button', { name: /^суставные щели сужены менее чем на 50%/ }).click();
+  const arthritis = 'Деформирующий артроз суставов среднего отдела обеих стоп II стадии.';
+  await expect(conclusion).toContainText(/Деформирующий артроз суставов среднего отдела\s+II стадии\./, { useInnerText: true });
+
+  const fields = form.locator('input[placeholder="__"]:visible');
+  const angles = ['130', '130', '8', '12', '8', '12'];
+  await expect(fields).toHaveCount(angles.length);
+  for (const [index, angle] of angles.entries()) await fields.nth(index).fill(angle);
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+
+  await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect.poll(clipboard).toContain('суставные щели сужены более чем на 50%');
+  expect(await clipboard()).toContain('по критериям пояснений к статье 68');
+
+  await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
+  await expect.poll(clipboard).toContain(arthritis);
+  expect(await clipboard()).not.toMatch(/косинск|koss?insk/i);
 });
 
 test('протокол и заключение копируются отдельно в буфер обмена', async ({ page, context }) => {

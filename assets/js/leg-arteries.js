@@ -11,6 +11,10 @@
           <figcaption id="vessel-caption">Справа и слева указаны стороны пациента</figcaption>
           <svg id="artery-diagram" viewBox="0 0 360 524" role="group"
             aria-label="Интерактивная схема артерий нижних конечностей, вид спереди"></svg>
+          ${state.integrated ? `<div class="artery-export">
+            <button type="button" class="artery-export-button">Сделать скриншот</button>
+            <p class="muted artery-export-status" role="status" hidden></p>
+          </div>` : ""}
         </figure>
         <aside class="card controls" aria-labelledby="legend-title">
           <h2 id="legend-title">Условные обозначения</h2>
@@ -87,6 +91,8 @@
       plaque: "Характер бляшки",
       reconstitution: "Восстановление контрастирования дистальнее окклюзии",
       diameter: "Максимальный диаметр, мм",
+      minimum: "Минимальный диаметр просвета, мм",
+      reference: "Референсный диаметр просвета ТПС, мм",
       thrombus: "Пристеночные тромботические массы"
     };
 
@@ -154,13 +160,15 @@
       const { group, tooltip, fullName } = nodes.get(id);
       const entry = state.get(id);
       const status = statusOf(entry);
-      const rawDegree = status === "stenosis" ? entry.lesions[0].percent : "";
+      const lesion = entry?.lesions[0];
+      const rawDegree = status === "stenosis" ? lesion.percent : "";
       const value = Number(rawDegree?.trim().replace(",", "."));
-      const degree = state.integrated ? (value > 0 && value < 100 ? value : null) : numericValue("percent", rawDegree);
+      const degree = lesion?.stenosis?.degree ?? (state.integrated ?
+        (value > 0 && value < 100 ? value : null) : numericValue("percent", rawDegree));
       group.dataset.visual = visualState(entry, degree);
       const mode = entry?.mode || status;
       const statusLabel = (entry?.label || state.label?.(mode) || statuses[status] || (state.options?.(id).length === 0 ?
-        "Поля в шаблоне нет" : "Не отмечен")) + (degree === null ? "" : " " + degree + "%");
+        "Поля в шаблоне нет" : "Не отмечен")) + (degree === null ? "" : " " + (lesion?.stenosis?.label || degree + "%"));
       const label = fullName + " — " + statusLabel;
       group.setAttribute("aria-label", label);
       tooltip.textContent = label;
@@ -242,6 +250,13 @@
       const lesion = entry?.lesions[0];
       const editor = state.editor?.(editing);
       fields.replaceChildren();
+      const stenosisResult = editor?.fields?.includes("reference") ? document.createElement("output") : null;
+      const updateStenosisResult = () => {
+        if (!stenosisResult) return;
+        const result = state.get(editing).lesions[0].stenosis;
+        stenosisResult.textContent = result ? "Стеноз " + result.label + " по диаметру." :
+          "Степень не определена. Введите два положительных диаметра. Референсный просвет ТПС должен быть больше минимального.";
+      };
       if (!options.length || entry?.label || lesion?.origin) {
         const note = document.createElement("p");
         note.className = "muted artery-editor-note";
@@ -256,7 +271,7 @@
         }
         const options = state.integrated && key === "plaque" ?
           { soft: "Мягкая", mixed: "Комбинированная", calcified: "Кальцинированная" } : fieldOptions[key];
-        const rules = numericFields[key];
+        const rules = numericFields[key] || (["minimum", "reference"].includes(key) ? numericFields.diameter : null);
         const label = document.createElement("label");
         label.className = "field";
         const title = document.createElement("span");
@@ -295,10 +310,15 @@
         control.addEventListener(options ? "change" : "input", () => {
           state.setDetail(editing, key, control.value);
           showError();
+          updateStenosisResult();
           renderVessel(editing);
           renderReport();
         });
         fields.append(label);
+      }
+      if (stenosisResult) {
+        updateStenosisResult();
+        fields.append(stenosisResult);
       }
       resetVessel.disabled = !canReset(editing);
     }
@@ -348,6 +368,26 @@
       state.clear();
       renderAll();
       confirm.focus();
+    });
+    const exportButton = root.querySelector(".artery-export-button");
+    exportButton?.addEventListener("click", async () => {
+      const notice = root.querySelector(".artery-export-status");
+      exportButton.disabled = true;
+      notice.hidden = false;
+      notice.textContent = "Подготовка PNG…";
+      try {
+        const marks = [...nodes].flatMap(([id, { group }]) => {
+          const entry = state.get(id);
+          return entry && !["normal", "template-normal"].includes(entry.mode) ?
+            [{ label: group.getAttribute("aria-label"), lesion: entry.lesions[0] }] : [];
+        });
+        await window.saveLegArteriesPng(svg, captionDefault, root.querySelector(".legend"), marks);
+        notice.textContent = "PNG готов к сохранению.";
+      } catch {
+        notice.textContent = "Не удалось подготовить PNG. Попробуйте ещё раз.";
+      } finally {
+        exportButton.disabled = false;
+      }
     });
     drawDiagram();
     renderAll();
