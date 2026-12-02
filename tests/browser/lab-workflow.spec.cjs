@@ -1,5 +1,38 @@
 const { expect, test } = require('@playwright/test');
 
+test('LabHelper показывает скорость рядом с объёмом во вкладке «Не ангиография»', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-12-02T12:00:00+03:00'));
+  await page.goto('/?lab#contrast-volume');
+  const calculator = page.locator('#contrast-volume');
+  const plain = calculator.locator('[data-pane="plain"]');
+  const speed = plain.getByText('Скорость введения: 3,5–4,5 мл/с');
+  const weight = plain.getByRole('textbox', { name: 'Вес пациента, кг' });
+
+  await expect(plain).toBeVisible();
+  await expect(speed).toBeHidden();
+  await calculator.getByRole('button', { name: '350', exact: true }).click();
+  await expect(speed).toBeHidden();
+  await weight.fill('70');
+  await expect(plain.locator('.w-num')).toHaveText('98 мл');
+  await expect(speed).toHaveClass(/update-highlight/);
+  await expect(plain).toContainText('Предпочтительно ближе к 4,5 мл/с');
+  await expect(plain).toContainText('сразу остановите инъекцию');
+  const bounds = await speed.boundingBox();
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await calculator.getByRole('tab', { name: 'Ангиография', exact: true }).click();
+  await expect(speed).toBeHidden();
+  await calculator.getByRole('button', { name: 'ТЭЛА', exact: true }).click();
+  await expect(calculator.locator('.w-a-out')).toContainText('1 флакон 50 мл');
+  await expect(calculator.locator('.w-a-more')).toContainText('Скорость: 4,5 мл/с');
+
+  await calculator.getByRole('tab', { name: 'Не ангиография' }).click();
+  await expect(speed).toBeVisible();
+  await weight.fill('301');
+  await expect(plain).toContainText('Проверьте вес');
+  await expect(speed).toBeHidden();
+});
+
 test('LabHelper рассчитывает дозу КТ коленных суставов по прямой ссылке', async ({ page }) => {
   await page.goto('/?lab#dose-dlp');
   const calculator = page.locator('#dose-dlp');

@@ -79,6 +79,8 @@
   background: var(--disc-card);
 }
 .disc-diagram-card { padding: 7px; }
+.disc-selected-zones { margin: 0; text-align: center; font-size: .88rem; font-weight: 650; }
+.disc-selected-zones:not(:empty) { margin: 7px 4px 3px; }
 .disc-picker svg { display: block; width: 100%; max-width: 630px; height: auto; margin-inline: auto; border-radius: 7px; background: var(--disc-bg); }
 .disc-picker svg text { fill: var(--disc-ink); font: 650 16px system-ui, sans-serif; pointer-events: none; }
 .disc-picker svg .disc-orientation { fill: var(--disc-muted); font-size: 16px; text-anchor: middle; }

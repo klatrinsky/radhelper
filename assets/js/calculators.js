@@ -77,8 +77,6 @@
       toggle: "ADI", pick: x => x > 2 ? 1 : 0 }
   };
 
-  // Планиметрическая площадь дурального мешка на уровне диска, мм² (Schönström 1985): > 100 — норма, 75–100 — относительный стеноз, < 75 — абсолютный.
-  // Для каждого уровня — поле [S L4–L5] и калькулятор {{S L4–L5}}; он сам ставит {#стеноз L4–L5: |относительный|абсолютный}.
   // Стеноз ВСА по сторонам: поля [Dмин П] [Dдист П] [Dлук П] (и Л), калькуляторы {{NASCET П}}, {{ECST П}}.
   // NASCET сам ставит {#градация П: незначимый|умеренный|выраженный}: < 50% — 0, 50–69% — 1, ≥ 70% — 2.
   ["П", "Л"].forEach(side => {
@@ -106,9 +104,50 @@
     PH_MM.push("h " + i, "H " + i);
   });
 
-  ["L1–L2", "L2–L3", "L3–L4", "L4–L5", "L5–S1"].forEach(lvl => {
-    CALC["S " + lvl] = { inputs: ["S " + lvl], digits: 0, f: s => s,
-      toggle: "стеноз " + lvl, pick: x => x < 75 ? 2 : x <= 100 ? 1 : 0, reset: true, pickRaw: true };
+  // Площадь поперечного сечения дурального мешка, мм² (Schönström и соавт., PMID 9431634).
+  const duralSacAreaLabel = "Площадь поперечного сечения дурального мешка";
+  function parseDuralSacArea(value) {
+    const decimal = value.trim().replace(",", ".");
+    if (!decimal) return undefined;
+    if (!/^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(decimal) || !Number.isFinite(Number(decimal))) return null;
+    return decimal.replace(/^\+/, "").replace(/^\./, "0.").replace(/\.$/, "").replace(".", ",");
+  }
+
+  function centralStenosisDegree(area) {
+    if (!area) return "";
+    // У целочисленных порогов достаточно целой части числа, площадь в тексте сохраняет введённые знаки.
+    const whole = parseInt(area, 10);
+    if (whole < 75) return "Абсолютный";
+    if (whole < 100) return "Относительный";
+    return "";
+  }
+
+  ["L1–L2", "L2–L3", "L3–L4", "L4–L5", "L5–S1"].forEach(level => {
+    const areaName = "S " + level;
+    const assessment = "стеноз " + level;
+    const enabled = "стеноз канала " + level;
+    const measurement = { inputs: [areaName], raw: true, optional: true, parseInput: parseDuralSacArea };
+
+    CALC[areaName] = { ...measurement,
+      text: ([area]) => area ? duralSacAreaLabel + " " + area + " мм²." : "" };
+    CALC["ОЦЕНКА СТЕНОЗА " + level] = { ...measurement, uses: [assessment],
+      text: ([area], tg) => {
+        if (area === undefined) return "Площадь не указана.";
+        if (area === null) return "Введите неотрицательное число в мм².";
+        if (tg(assessment)) return "";
+        const degree = centralStenosisDegree(area);
+        return degree ? degree + " центральный стеноз по планиметрическому критерию." :
+          "Центральный стеноз по планиметрическому критерию не выявлен.";
+      } };
+    CALC["ЗАКЛЮЧЕНИЕ СТЕНОЗА " + level] = { ...measurement, uses: [enabled, assessment],
+      text: ([area], tg) => {
+        if (!tg(enabled)) return "";
+        const mode = tg(assessment);
+        const degree = mode === 0 ? centralStenosisDegree(area) : ["", "", "Относительный", "Абсолютный"][mode];
+        if (!degree) return "";
+        const detail = area ? " (" + duralSacAreaLabel.toLowerCase() + " " + area + " мм²)" : "";
+        return degree + " центральный стеноз позвоночного канала на уровне " + level + detail + ".";
+      } };
   });
 
   // КТ-перфузия: межполушарные отношения по бассейнам. Поля [СМА CBF П] и [СМА CBF Л] (и ПМА, ЗМА; CBF, CBV, MTT),

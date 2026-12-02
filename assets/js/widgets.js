@@ -70,6 +70,7 @@ RH_WIDGETS.egfr = function (el) {
      (та же доза йода). Ниже минимума зоны (minC) — предупреждение: скорость упирается в потолок, йода в секунду меньше.
    Концентрация выбирается один раз над вкладками и действует на обе. */
 RH_WIDGETS["contrast-volume"] = function (el) {
+  el.dataset.updateScope = "guide:contrast-volume";
   const MAX = 150;                                   // мл, потолок для любого веса
   const K = { 300: 1.6, 320: 1.5, 350: 1.4, 370: 1.3, 400: 1.2 };  // ≈ 480 мг йода на кг для любой концентрации
 
@@ -171,9 +172,14 @@ RH_WIDGETS["contrast-volume"] = function (el) {
     if (kg === null) return empty(outPlain, "введите вес");
     if (!okKg(kg)) return bad(outPlain, "Проверьте вес: нужно число от 20 до 300 кг");
     const ml = Math.round(kg * K[conc]);
-    outPlain.innerHTML = ml > MAX
+    const volume = ml > MAX
       ? '<span class="w-num">' + MAX + ' мл</span><span class="w-hint">максимум</span>'
       : '<span class="w-num">' + ml + " мл</span>";
+    outPlain.innerHTML = volume +
+      '<strong class="w-line" data-update-target="plain-flow">Скорость введения: 3,5–4,5 мл/с</strong>' +
+      '<div class="w-hint">Предпочтительно ближе к 4,5 мл/с, если позволяют протокол и венозный доступ. ' +
+      'Если есть сомнения в доступе до введения, проверьте его и согласуйте меньшую скорость. ' +
+      'При подозрении на экстравазацию во время введения сразу остановите инъекцию.</div>';
   }
 
   /* ---------- ангиография ---------- */

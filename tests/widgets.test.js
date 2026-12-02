@@ -13,6 +13,7 @@ function contrast() {
     angio: () => w.click('.w-mode [data-mode="angio"]'),
     zone: z => w.click('.w-zone [data-z="' + z + '"]'),
     plain: () => w.text('[data-pane="plain"] .w-out'),
+    plainVolume: () => w.text('[data-pane="plain"] .w-num'),
     out: () => w.text(".w-a-out"),
     more: () => w.text(".w-a-more"),
   };
@@ -32,15 +33,17 @@ test("контраст, не ангио: вес × коэффициент, ок�
   ];
   for (const [conc, kg, ml] of cases) {
     const c = contrast(); c.conc(conc); c.type("#w-weight", kg);
-    assert.equal(c.plain(), ml, conc + " мг/мл, " + kg + " кг");
+    assert.equal(c.plainVolume(), ml, conc + " мг/мл, " + kg + " кг");
   }
 });
 
 test("контраст, не ангио: потолок 150 мл", () => {
   const c = contrast(); c.conc(300); c.type("#w-weight", "120");     // 192 → 150
-  assert.match(c.plain(), /^150 мл\s*максимум$/);
+  assert.equal(c.plainVolume(), "150 мл");
+  assert.equal(c.text('[data-pane="plain"] .w-out > span.w-hint'), "максимум");
   c.conc(350); c.type("#w-weight", "107");                           // 149,8 → 150 — ровно на потолке, без «максимум»
-  assert.equal(c.plain(), "150 мл");
+  assert.equal(c.plainVolume(), "150 мл");
+  assert.doesNotMatch(c.plain(), /максимум/);
 });
 
 test("контраст, не ангио: мусор и нереальный вес — ошибка, а не число", () => {
@@ -53,7 +56,7 @@ test("контраст, не ангио: мусор и нереальный ве
 test("контраст: коэффициенты дают одну и ту же дозу йода (≈480 мг/кг)", () => {
   for (const conc of [300, 320, 350, 370, 400]) {
     const c = contrast(); c.conc(conc); c.type("#w-weight", "50");   // 50 кг — без потолка
-    const mgPerKg = parseInt(c.plain(), 10) * conc / 50;
+    const mgPerKg = parseInt(c.plainVolume(), 10) * conc / 50;
     assert.ok(mgPerKg >= 470 && mgPerKg <= 500, conc + ": " + mgPerKg + " мг йода/кг");
   }
 });

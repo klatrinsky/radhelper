@@ -6,6 +6,70 @@ const svgZone = (panel, id) => panel.locator('svg [data-disc-zone="' + id + '"]'
 const buttonZone = (panel, id) => panel.locator('button[data-disc-zone="' + id + '"]');
 const clipboard = page => page.evaluate(() => navigator.clipboard.readText());
 
+test('КТ поясничного отдела классифицирует центральный стеноз по уровням и сохраняет ручную коррекцию', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00Z'));
+  await page.goto('/?protocol=ct-spine-lumbar');
+  await expect(page.locator('#study')).toHaveAttribute('data-src', 'content/templates/ct-spine-lumbar.md');
+  const clip = () => clipboard(page);
+  const copy = page.getByRole('button', { name: 'Скопировать протокол', exact: true });
+  const conclusion = page.getByRole('button', { name: 'Скопировать заключение', exact: true });
+  const area = level => page.locator('input[data-name="S ' + level + '"]');
+  const mode = level => page.getByRole('combobox', { name: ('стеноз ' + level).toLowerCase(), exact: true });
+  const assessment = level => page.locator('[data-update-target="toggle:стеноз канала ' + level + '"]');
+  const levels = ['L1–L2', 'L2–L3', 'L3–L4', 'L4–L5', 'L5–S1'];
+
+  await expect(assessment('L4–L5')).toHaveClass(/update-highlight/);
+  for (const level of levels) {
+    await expect(area(level)).toBeHidden();
+    await page.getByText('+ стеноз канала ' + level, { exact: true }).click();
+    await expect(area(level)).toHaveValue('');
+    await expect(mode(level)).toHaveValue('Авто');
+    await expect(assessment(level).getByText('Площадь не указана.')).toBeVisible();
+  }
+  await conclusion.click();
+  await expect.poll(clip).toContain('КТ-признаков компрессионных');
+  expect(await clip()).not.toContain('центральный стеноз');
+
+  await area('L1–L2').fill('100');
+  await area('L2–L3').fill('99,95');
+  await area('L3–L4').fill('75');
+  await area('L4–L5').fill('74.99');
+  await expect(assessment('L1–L2').getByText('Центральный стеноз по планиметрическому критерию не выявлен.')).toBeVisible();
+  await conclusion.click();
+  await expect.poll(clip).toContain('Абсолютный центральный стеноз позвоночного канала на уровне L4–L5 (площадь поперечного сечения дурального мешка 74,99 мм²).');
+  const generated = await clip();
+  expect(generated).toContain('Относительный центральный стеноз позвоночного канала на уровне L2–L3 (площадь поперечного сечения дурального мешка 99,95 мм²).');
+  expect(generated).toContain('Относительный центральный стеноз позвоночного канала на уровне L3–L4 (площадь поперечного сечения дурального мешка 75 мм²).');
+  expect(generated).not.toMatch(/L1–L2|L5–S1|по планиметрическому критерию/);
+
+  await mode('L2–L3').selectOption('Без стеноза');
+  await area('L2–L3').fill('60');
+  await mode('L5–S1').selectOption('Абсолютный');
+  await conclusion.click();
+  await expect.poll(clip).toContain('Абсолютный центральный стеноз позвоночного канала на уровне L5–S1.');
+  expect(await clip()).not.toContain('L2–L3');
+  await mode('L2–L3').selectOption('Авто');
+  await area('L4–L5').clear();
+  await area('L3–L4').fill('75 мм²');
+  await expect(assessment('L3–L4').getByText('Введите неотрицательное число в мм².')).toBeVisible();
+  await expect(assessment('L4–L5').getByText('Площадь не указана.')).toBeVisible();
+  await conclusion.click();
+  await expect.poll(clip).toContain('Абсолютный центральный стеноз позвоночного канала на уровне L2–L3 (площадь поперечного сечения дурального мешка 60 мм²).');
+  expect(await clip()).not.toMatch(/L3–L4|L4–L5|\[__\]/);
+
+  await copy.click();
+  await expect.poll(clip).toContain('Площадь поперечного сечения дурального мешка 100 мм².');
+  expect(await clip()).toContain('Площадь поперечного сечения дурального мешка 60 мм².');
+  expect(await clip()).not.toMatch(/Площадь не указана|Авто|Стеноз по планиметрическому критерию|75 мм²|\[__\]/i);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await page.getByText('+ стеноз канала L2–L3', { exact: true }).click();
+  await expect(area('L2–L3')).toHaveValue('');
+  await expect(mode('L2–L3')).toHaveValue('Авто');
+});
+
 test('на схеме семь зон, стороны пациента обозначены, выбор доступен касанием и с клавиатуры', async ({ page }, info) => {
   await page.goto('/pages/disc-location.html');
   const lumbar = panel(page, 'L4–L5');
@@ -157,16 +221,39 @@ for (const [region, initial, other] of [
     const first = panel(page, initial);
     const area = first.getByLabel(areaLabel);
     await expect(area).toHaveValue('');
-    await buttonZone(first, 'central').click();
+    if (region === 'lumbar') {
+      const selectedZones = first.locator('.disc-diagram-card > svg + [role="status"]');
+      const central = svgZone(first, 'central');
+      const right = svgZone(first, 'right-foraminal');
+      await expect(first.locator('button[data-disc-zone]')).toHaveCount(0);
+      await expect(selectedZones).toBeEmpty();
+      await central.locator('path').click();
+      await expect(selectedZones).toHaveText('Выбранная зона: Центральная (медианная)');
+      await right.press('Space');
+      await expect(selectedZones).toHaveText('Выбранные зоны: Центральная (медианная), Правая фораминальная');
+      await first.getByRole('button', { name: 'Сбросить уровень' }).click();
+      await expect(selectedZones).toBeEmpty();
+      await expect(central).toBeFocused();
+      await central.press('Enter');
+      await expect(selectedZones).toHaveText('Выбранная зона: Центральная (медианная)');
+    } else {
+      await buttonZone(first, 'central').click();
+    }
     await first.getByLabel('Характер выпячивания').selectOption('hernia');
     await first.getByLabel('Размер, мм').fill('4.5');
     await first.getByLabel('Миграция').selectOption('caudal');
     await area.fill('85.50');
     await levels.selectOption(other);
     await expect(panel(page, other).getByLabel(areaLabel)).toHaveValue('');
+    if (region === 'lumbar') {
+      await expect(panel(page, other).locator('[data-disc-selected-zones]')).toBeEmpty();
+    }
     await panel(page, other).getByLabel(areaLabel).fill('71');
     await levels.selectOption(initial);
     await expect(area).toHaveValue('85.50');
+    if (region === 'lumbar') {
+      await expect(first.locator('[data-disc-selected-zones]')).toHaveText('Выбранная зона: Центральная (медианная)');
+    }
 
     const describedDisc = 'грыжа диска размером 4,5 мм в центральной зоне с каудальной миграцией.';
     const describedArea = region === 'lumbar' ? 'Планиметрическая площадь позвоночного канала — 85,50 мм².' :
@@ -194,7 +281,7 @@ for (const [region, initial, other] of [
       await expect.poll(clip).toContain('Площадь поперечного сечения дурального мешка 74 мм².');
       expect(await clip()).toContain(describedArea);
       await conclusion.click();
-      await expect.poll(clip).toContain('Абсолютный стеноз позвоночного канала на уровне L4–L5 (площадь дурального мешка 74 мм²).');
+      await expect.poll(clip).toContain('Абсолютный центральный стеноз позвоночного канала на уровне L4–L5 (площадь поперечного сечения дурального мешка 74 мм²).');
       expect(await clip()).not.toContain('85,50');
     }
 

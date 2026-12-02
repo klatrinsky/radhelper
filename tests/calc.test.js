@@ -56,8 +56,15 @@ test("L1 HU ≤ 110 — остеопороз; ADI > 2 мм — расширен"
   assert.equal(pick("ADI", 2.1), 1);
 });
 
-test("площадь канала (Schönström): > 100 норма, 75–100 относительный, < 75 абсолютный", () => {
-  for (const [x, i] of [[101, 0], [100, 1], [75, 1], [74, 2]]) assert.equal(pick("S L4–L5", x), i, String(x));
+test("площадь дурального мешка: ≥ 100 без стеноза по критерию, ≥ 75 и < 100 относительный, < 75 абсолютный", () => {
+  const calc = C["ОЦЕНКА СТЕНОЗА L4–L5"];
+  const status = value => calc.text([calc.parseInput(value)], () => 0);
+  const negative = "Центральный стеноз по планиметрическому критерию не выявлен.";
+  for (const value of ["101", "100", "100,0"]) assert.equal(status(value), negative, value);
+  for (const value of ["75", "99,9", "99.95", "99,999999999999999"]) assert.match(status(value), /^Относительный/, value);
+  for (const value of ["0", "74", "74.99"]) assert.match(status(value), /^Абсолютный/, value);
+  assert.equal(status(""), "Площадь не указана.");
+  for (const value of ["-1", "75 мм²", "75,2,3"]) assert.match(status(value), /^Введите неотрицательное число/, value);
 });
 
 test("компрессионный перелом: снижение высоты и Genant", () => {
@@ -616,18 +623,18 @@ test("КТ поясничного отдела: выбор оценки стен
   stenosis.click();
   assert.equal(measurement.closest("[hidden]"), null);
   type("S L4–L5", "75");
-  assert.match(conclusion(), /Относительный стеноз позвоночного канала на уровне L4–L5 \(площадь дурального мешка 75 мм²\)/);
+  assert.match(conclusion(), /Относительный центральный стеноз позвоночного канала на уровне L4–L5 \(площадь поперечного сечения дурального мешка 75 мм²\)/);
   disk.click();
   assert.match(conclusion(), /Экструзия диска L4–L5/);
   type("S L4–L5", "74");
-  assert.match(conclusion(), /Абсолютный стеноз позвоночного канала на уровне L4–L5/);
-  assert.doesNotMatch(conclusion(), /стеноз позвоночного канала на уровне L3–L4/);
+  assert.match(conclusion(), /Абсолютный центральный стеноз позвоночного канала на уровне L4–L5/);
+  assert.doesNotMatch(conclusion(), /центральный стеноз позвоночного канала на уровне L3–L4/);
   stenosis.click();
   assert.ok(measurement.closest("[hidden]"));
-  assert.doesNotMatch(conclusion(), /стеноз позвоночного канала на уровне L4–L5/);
+  assert.doesNotMatch(conclusion(), /центральный стеноз позвоночного канала на уровне L4–L5/);
   assert.match(conclusion(), /Экструзия диска L4–L5/);
   stenosis.click();
-  assert.match(conclusion(), /Абсолютный стеноз позвоночного канала на уровне L4–L5/);
+  assert.match(conclusion(), /Абсолютный центральный стеноз позвоночного канала на уровне L4–L5/);
 });
 
 test("Шаблоны позвоночника описывают компрессионный перелом без блока оценки давности", () => {

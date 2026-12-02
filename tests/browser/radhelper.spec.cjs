@@ -134,6 +134,36 @@ test('подвал показывает условия и четыре подп�
   await expect(page).toHaveURL('/pages/terms.html');
 });
 
+test('подвал центрирует ссылки и иконки на главных страницах и в разделах', async ({ page }) => {
+  const footer = page.getByRole('contentinfo');
+  const contacts = footer.getByRole('navigation', { name: 'Контакты и поддержка проекта' });
+  const termsLine = footer.locator('p').filter({ hasText: 'Условия использования RadHelper' });
+
+  for (const url of ['/', '/?lab', brainProtocol, '/?lab#retrieve', '/?lab#sos-anaphylaxis']) {
+    await page.goto(url);
+    if (url === brainProtocol) {
+      await expect(page.getByRole('tab', { name: 'Кратко', selected: true })).toBeVisible();
+    } else if (url.includes('#')) {
+      await expect(page.locator('#' + url.split('#')[1])).toHaveJSProperty('open', true);
+    }
+
+    await expect(termsLine).toHaveCSS('text-align', 'center');
+    const distanceFromCenter = await contacts.evaluate(element => {
+      const { left, width } = element.getBoundingClientRect();
+      return Math.abs(left + width / 2 - document.documentElement.clientWidth / 2);
+    });
+    expect(distanceFromCenter, url).toBeLessThan(1);
+
+    const sosButton = page.locator('#sosFab');
+    if (await sosButton.isVisible()) {
+      await footer.evaluate(element => element.scrollIntoView({ block: 'end' }));
+      const { x, y, width, height } = await contacts.boundingBox();
+      const sos = await sosButton.boundingBox();
+      expect(x + width <= sos.x || y + height <= sos.y, url).toBe(true);
+    }
+  }
+});
+
 test('анонсы врача помещаются на экране, ведут к протоколам и сохраняют полный архив', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2027-01-01T12:00:00Z'));
   const newsMd = readFileSync(join(__dirname, '../../content/news.md'), 'utf8');

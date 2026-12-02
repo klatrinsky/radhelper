@@ -51,18 +51,19 @@
     </svg>`;
 
   // Один экземпляр на уровень. onChange получает снимок настроек, текст и признаки ошибок ввода.
-  window.createDiscLocationPicker = function (root, { level = "", value, onChange = () => {} } = {}) {
+  window.createDiscLocationPicker = function (root, { level = "", value, showZoneButtons = true, onChange = () => {} } = {}) {
     const doc = root.ownerDocument;
     const uid = "disc-location-" + ++nextId;
     root.classList.add("disc-picker");
     root.innerHTML = `
       <div class="disc-picker-layout">
-        <div class="disc-diagram-card">${svgMarkup}</div>
+        <div class="disc-diagram-card">${svgMarkup}${showZoneButtons ? "" :
+          '<p class="disc-selected-zones" data-disc-selected-zones role="status"></p>'}</div>
         <div class="disc-editor">
-          <fieldset class="disc-zone-field">
+          ${showZoneButtons ? `<fieldset class="disc-zone-field">
             <legend>Зоны</legend>
             <div class="disc-zone-list" data-disc-zones></div>
-          </fieldset>
+          </fieldset>` : ""}
           <div class="disc-fields">
             <label>Характер выпячивания
               <select data-disc-type></select>
@@ -88,6 +89,8 @@
     const canalArea = find("canal-area");
     const migration = find("migration");
     const reset = find("reset");
+    const zoneButtons = find("zones");
+    const selectedZones = find("selected-zones");
     const sizeMessage = root.querySelector("#" + uid + "-size-error");
     const canalAreaMessage = root.querySelector("#" + uid + "-canal-area-error");
     const targets = new Map();
@@ -122,13 +125,16 @@
         choose(zone.id);
       });
       find("areas").append(group);
+      const controls = [group];
+      targets.set(zone.id, controls);
+      if (!zoneButtons) return;
       const control = doc.createElement("button");
       control.type = "button";
       control.dataset.discZone = zone.id;
       control.textContent = zone.label;
       control.addEventListener("click", () => choose(zone.id));
-      find("zones").append(control);
-      targets.set(zone.id, [group, control]);
+      zoneButtons.append(control);
+      controls.push(control);
     }
 
     function publish() {
@@ -136,6 +142,11 @@
       for (const [id, controls] of targets) {
         const selected = String(state.zones.includes(id));
         for (const control of controls) control.setAttribute("aria-pressed", selected);
+      }
+      if (selectedZones) {
+        const labels = zones.filter(zone => state.zones.includes(zone.id)).map(zone => zone.label);
+        const text = labels.length ? (labels.length === 1 ? "Выбранная зона: " : "Выбранные зоны: ") + labels.join(", ") : "";
+        if (selectedZones.textContent !== text) selectedZones.textContent = text;
       }
       const sizeError = parseSize(state.size) === null;
       const canalAreaError = parseSize(state.canalArea) === null;
@@ -163,13 +174,13 @@
     canalArea.addEventListener("input", () => { state.canalArea = canalArea.value; publish(); });
     type.addEventListener("change", () => { state.type = type.value; publish(); });
     migration.addEventListener("change", () => { state.migration = migration.value; publish(); });
-    reset.addEventListener("click", () => { setValue(); targets.get("central")[1].focus(); });
+    reset.addEventListener("click", () => { setValue(); targets.get("central").at(-1).focus(); });
     setValue(state);
 
     return { setValue, getValue: () => normalize(state) };
   };
 
-  window.createDiscLevelPicker = function (select, container, onChange) {
+  window.createDiscLevelPicker = function (select, container, onChange, { showZoneButtons = true } = {}) {
     const panels = new Map();
 
     function showLevel(selected) {
@@ -188,6 +199,7 @@
       panels.set(selected, panel);
       window.createDiscLocationPicker(root, {
         level: selected,
+        showZoneButtons,
         onChange(result) {
           panel.result = result;
           onChange(result, selected);

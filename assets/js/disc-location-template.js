@@ -29,7 +29,7 @@
       showLevel = window.createDiscLevelPicker(select, details.querySelector("[data-disc-levels]"), (result, level) => {
         results.set(level, result);
         onChange();
-      });
+      }, { showZoneButtons: region !== "lumbar" });
     }
     details.addEventListener("toggle", mount);
 
