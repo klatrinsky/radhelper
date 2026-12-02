@@ -5,6 +5,8 @@ const { captureNewsScreenshot } = require('../../scripts/news-screenshot.cjs');
 const existingImage = 'assets/img/news/feature-updates.png';
 const thumbnail = '.news-thumbnail';
 const feed = page => page.locator('#news');
+const newsDate = '# 1 декабря 2026 {date=2026-12-01}';
+const publicationDay = new Date('2026-12-01T12:00:00Z');
 
 function mockNews(page, lab, body) {
   return page.route('**/content/' + (lab ? 'news_lab.md' : 'news.md'), route =>
@@ -19,7 +21,7 @@ for (const lab of [false, true]) {
     const full = 'Полный текст новости. ' + 'Подробности для архива. '.repeat(12);
     const description = 'Начало **проверяемого текста**. ' + 'Пример длинного описания. '.repeat(12);
     const data = [
-      '# 1 декабря 2026',
+      newsDate,
       '- ' + full,
       '  > **Проверка отображения** ' + description + '[Ссылка](' + (lab ? '?lab#dose-dlp' : '?protocol=xr-shoulder') + ')',
       '  ![Демонстрационная схема](' + existingImage + ')',
@@ -30,12 +32,13 @@ for (const lab of [false, true]) {
       ]).flat()
     ].join('\n');
     await mockNews(page, lab, data);
+    await page.clock.setFixedTime(publicationDay);
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(home);
     const news = feed(page);
     const entries = news.getByRole('listitem');
     await expect(entries).toHaveCount(5);
-    await expect(news.locator('.news-badge')).toHaveText(Array(5).fill('Новое'));
+    await expect(news.locator('.news-badge:visible')).toHaveText(Array(5).fill('Новое'));
     await expect(entries.first().locator('.news-title')).toHaveText('Проверка отображения');
     const summary = entries.first().locator('.news-summary');
     await expect(summary.getByRole('link', { name: 'Ссылка' })).toBeVisible();
@@ -88,7 +91,7 @@ for (const lab of [false, true]) {
   });
 
   test(`${name}: новости работают без изображения и при ошибке его загрузки`, async ({ page }) => {
-    const prefix = '# 1 декабря 2026\n- Полная версия.\n  > **Заголовок** Текст анонса.\n';
+    const prefix = newsDate + '\n- Полная версия.\n  > **Заголовок** Текст анонса.\n';
     await mockNews(page, lab, prefix);
     await page.goto(home);
     await expect(feed(page).locator('.news-summary')).toHaveText('Текст анонса.');
@@ -100,6 +103,36 @@ for (const lab of [false, true]) {
     expect((await response).status()).toBe(404);
     await expect(feed(page).locator('.news-thumbnail-link')).toHaveCount(0);
     await expect(feed(page).locator('.news-summary')).toHaveText('Текст анонса.');
+  });
+
+  test(`${name}: срок плашки начинается и заканчивается в полночь по Москве`, async ({ page }) => {
+    const before = new Date('2026-11-30T20:59:59.999Z');
+    await page.clock.install({ time: new Date('2026-11-30T20:55:00Z') });
+    await page.clock.pauseAt(before);
+    await mockNews(page, lab, [
+      newsDate,
+      '- Новый инструмент.',
+      '  > **Инструмент** Новый инструмент.',
+      '- Косметическая правка логотипа.',
+      '# Некорректная дата {date=2026-11-31}',
+      '- Полная запись.',
+      '  > **Недатированный анонс** Этот анонс не получает плашку.',
+    ].join('\n'));
+    await page.goto(home);
+    const news = feed(page);
+    const mark = news.locator('.news-badge');
+    await expect(news.locator('.news-title')).toHaveText(['Инструмент', 'Недатированный анонс']);
+    await expect(mark).toHaveCount(1);
+    await expect(mark).toBeHidden();
+    await page.clock.runFor(1);
+    await expect(mark).toBeVisible();
+    await page.clock.fastForward(14 * 24 * 60 * 60 * 1000 - 1);
+    await expect(mark).toBeVisible();
+    await page.clock.runFor(1);
+    await expect(mark).toBeHidden();
+    await expect(news.locator('.news-title').first()).toHaveText('Инструмент');
+    await news.getByRole('link', { name: 'Что нового' }).click();
+    await expect(page.getByRole('dialog', { name: 'Архив новостей' })).toContainText('Косметическая правка логотипа');
   });
 }
 
@@ -133,7 +166,7 @@ test('новостной снимок и увеличенная версия с�
   await page.route('**/assets/img/news/example-dark.png', route =>
     route.fulfill({ path: join(__dirname, '../../' + existingImage) }));
   await mockNews(page, false, [
-    '# 1 декабря 2026',
+    newsDate,
     '- Полная версия.',
     '  > **Заголовок** Текст анонса.',
     '  ![Две темы](' + existingImage + ') {dark=' + alternate + '}',

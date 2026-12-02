@@ -37,8 +37,8 @@ test('подробная КТА синхронизирует схему и по�
   await expect.poll(clipboard).toContain('ОПА проходима, без гемодинамически значимых стенозов');
 
   await d.toggle.click();
-  await expect(page.locator('#artery-diagram [data-visual="template-normal"]')).toHaveCount(21);
-  await expect(page.locator('#artery-diagram [data-visual="unassessed"]')).toHaveCount(2);
+  await expect(page.locator('#artery-diagram [data-visual="template-normal"]')).toHaveCount(23);
+  await expect(page.locator('#artery-diagram [data-visual="unassessed"]')).toHaveCount(0);
   await d.select('right-common-iliac', 'stenosis');
   await d.editor.getByLabel('Стеноз, %').fill('55');
   await d.editor.getByLabel('Протяжённость, мм').fill('16');
@@ -78,7 +78,7 @@ test('ТПС рассчитывается отдельно для каждой �
   await page.goto(detailed);
   const d = diagram(page);
   await d.toggle.click();
-  await expect(d.vessel('right-tibioperoneal')).toHaveAttribute('data-visual', 'unassessed');
+  await expect(d.vessel('right-tibioperoneal')).toHaveAttribute('data-visual', 'template-normal');
   await d.select('right-tibioperoneal', 'stenosis');
   const minimum = d.editor.getByLabel('Минимальный диаметр просвета, мм');
   const reference = d.editor.getByLabel('Референсный диаметр просвета ТПС, мм');
@@ -115,7 +115,7 @@ test('ТПС рассчитывается отдельно для каждой �
   await expect(minimum).toHaveValue('2');
   await d.editor.getByRole('button', { name: 'Сбросить сосуд' }).click();
   await d.close();
-  await expect(d.vessel('right-tibioperoneal')).toHaveAttribute('data-visual', 'unassessed');
+  await expect(d.vessel('right-tibioperoneal')).toHaveAttribute('data-visual', 'template-normal');
   await conclusion.click();
   await expect.poll(clipboard).not.toContain('ствола справа');
   expect(await clipboard()).toContain('ствола слева протяжённостью 12 мм');
@@ -128,6 +128,13 @@ for (const colorScheme of ['light', 'dark']) {
     await page.getByLabel(findings).fill('Текст протокола вне схемы');
     const d = diagram(page);
     await d.toggle.click();
+    const templateStroke = colorScheme === 'light' ? 'rgb(204, 127, 137)' : 'rgb(166, 97, 105)';
+    for (const side of ['right', 'left']) {
+      const trunk = d.vessel(side + '-tibioperoneal');
+      await expect(trunk).toHaveAccessibleName(/Норма по шаблону, не подтверждена/);
+      await expect(trunk.locator('.vessel-line')).toHaveCSS('stroke', templateStroke);
+      await expect(d.vessel(side + '-popliteal').locator('.vessel-line')).toHaveCSS('stroke', templateStroke);
+    }
     await d.select('right-tibioperoneal', 'stenosis');
     await d.editor.getByLabel('Минимальный диаметр просвета, мм').fill('1,4');
     await d.editor.getByLabel('Референсный диаметр просвета ТПС, мм').fill('4');
@@ -211,6 +218,7 @@ test('подтверждение нормы сохраняет формулир�
   await copyProtocol.click();
   await expect.poll(clipboard).toContain('ПББА прослеживается до стопы');
   const initialProtocol = await clipboard();
+  expect(initialProtocol.match(/Тибиоперонеальный ствол проходим, стеноза нет\./g)).toHaveLength(2);
   await copyConclusion.click();
   await expect.poll(clipboard).toContain('Аорта и её ветви: без гемодинамически значимых стенозов и окклюзий.');
   const initialConclusion = await clipboard();
@@ -227,10 +235,10 @@ test('подтверждение нормы сохраняет формулир�
   await d.close();
   await expect(leftStatus.locator(':scope > span:visible')).toHaveText('не контрастируется');
   await expect(leftTibial).toHaveAttribute('data-visual', 'unassessed');
-  for (const vessel of [rightTibial, leftTibial, trunk]) {
+  for (const vessel of [rightTibial, leftTibial]) {
     await expect(vessel.locator('.vessel-line')).toHaveCSS('stroke', 'rgb(116, 124, 134)');
   }
-  await expect(trunk.locator('.vessel-line')).toHaveCSS('stroke-dasharray', 'none');
+  await expect(trunk).toHaveAttribute('data-visual', 'template-normal');
 
   await d.select('left-popliteal', 'stenosis');
   await d.editor.getByLabel('Стеноз, %').fill('55');
@@ -250,11 +258,11 @@ test('подтверждение нормы сохраняет формулир�
   await expect(leftFibular.locator('.vessel-line')).toHaveCSS('stroke', 'rgb(199, 50, 69)');
   await confirm.click();
   await expect(confirm).toBeDisabled();
-  await expect(lines('normal')).toHaveCount(18);
+  await expect(lines('normal')).toHaveCount(20);
   await expect(lines('template-normal')).toHaveCount(0);
   await expect(rightTibial).toHaveAttribute('data-visual', 'limited');
   await expect(leftTibial).toHaveAttribute('data-visual', 'unassessed');
-  await expect(trunk).toHaveAttribute('data-visual', 'unassessed');
+  await expect(trunk).toHaveAttribute('data-visual', 'normal');
   await expect(d.vessel('left-popliteal')).toHaveAttribute('data-visual', 'stenosis-middle');
   await copyProtocol.click();
   await expect.poll(clipboard).toBe(protocol);
@@ -262,8 +270,8 @@ test('подтверждение нормы сохраняет формулир�
   await expect.poll(clipboard).toBe(conclusion);
 
   await reset.click();
-  await expect(lines('template-normal')).toHaveCount(21);
-  await expect(lines('unassessed')).toHaveCount(2);
+  await expect(lines('template-normal')).toHaveCount(23);
+  await expect(lines('unassessed')).toHaveCount(0);
   await expect(confirm).toBeEnabled();
   await expect(reset).toBeDisabled();
   await copyProtocol.click();
@@ -295,7 +303,7 @@ test('поля без эквивалента, сброс, вкладки и пр
 
   const trunkStatus = await d.select('left-tibioperoneal');
   await expect(trunkStatus).toBeEnabled();
-  await expect(trunkStatus).toHaveValue('');
+  await expect(trunkStatus).toHaveValue('template-normal');
   await d.close();
   await d.select('left-anterior-tibial', 'occlusion');
   await d.editor.getByRole('button', { name: 'Средняя треть' }).click();
@@ -334,6 +342,6 @@ test('поля без эквивалента, сброс, вкладки и пр
   await expect(page.locator('#artery-diagram')).toHaveCount(0);
   await expect(page).toHaveURL(/\?protocol=cta-legs$/);
   await d.toggle.click();
-  await expect(page.locator('#artery-diagram [data-visual="template-normal"]')).toHaveCount(21);
-  await expect(page.locator('#artery-diagram [data-visual="unassessed"]')).toHaveCount(2);
+  await expect(page.locator('#artery-diagram [data-visual="template-normal"]')).toHaveCount(23);
+  await expect(page.locator('#artery-diagram [data-visual="unassessed"]')).toHaveCount(0);
 });

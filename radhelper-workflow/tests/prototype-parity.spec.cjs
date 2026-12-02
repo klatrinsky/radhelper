@@ -147,7 +147,9 @@ for (const [id, file] of prototypes) {
       expect(await snapshot(page)).toEqual(await snapshot(original));
     }
     for (const theme of ['dark', 'light']) {
-      await fillBoth(pages, '#theme', theme, 'selectOption');
+      await Promise.all(pages.map(p => p.emulateMedia({ colorScheme: theme })));
+      const originalTheme = original.locator('#theme');
+      if (await originalTheme.count()) await originalTheme.selectOption(theme);
       const layout = p => p.locator('.phase-title').first().evaluate(element => {
         const { color, backgroundColor, fontSize, paddingLeft } = getComputedStyle(element);
         return { color, backgroundColor, fontSize, paddingLeft, width: element.getBoundingClientRect().width };

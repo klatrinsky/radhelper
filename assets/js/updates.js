@@ -1,38 +1,30 @@
 (function () {
   "use strict";
 
-  if (window.RH_LAB || location.protocol === "file:") return;
+  if (location.protocol === "file:") return;
 
-  const day = 24 * 60 * 60 * 1000;
-  const duration = 14 * day;
+  const { startOf, isActive, watch } = window.RH_PUBLICATION;
+  const configUrl = document.currentScript.dataset.config || "updates.json";
   const labels = new Map([["new", "Новое"], ["updated", "Обновлено"]]);
   const marker = "[data-update-item], [data-update-target], [data-update-note]";
-  const roots = ["catalog", "study", "list"].map(id => document.getElementById(id));
+  const roots = document.querySelectorAll("#catalog, #study, #list, #labLinks, #sosLinks, [data-update-item]");
+  if (!roots.length) return;
   const badges = new WeakMap();
   let config = new Map();
-  let timer;
   let nextId = 0;
-
-  // Дата публикации начинается в полночь по Москве.
-  function publication(value) {
-    if (typeof value !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
-    const utc = Date.parse(value + "T00:00:00Z");
-    if (!Number.isFinite(utc) || new Date(utc).toISOString().slice(0, 10) !== value) return null;
-    return utc - 3 * 60 * 60 * 1000;
-  }
 
   const isObject = value => value !== null && typeof value === "object" && !Array.isArray(value);
   function readConfig(data) {
     const entries = new Map();
     if (!isObject(data)) return entries;
     for (const [key, record] of Object.entries(data)) {
-      if (!/^(protocol|guide):[a-z0-9_-]+$/i.test(key) || !isObject(record)) continue;
-      const start = publication(record.date);
+      if (!/^(protocol|guide|tool):[a-z0-9_-]+$/i.test(key) || !isObject(record)) continue;
+      const start = startOf(record.date);
       const item = labels.has(record.type) && start !== null ? { type: record.type, start, note: typeof record.note === "string" ? record.note.trim() : "" } : null;
       const elements = new Map();
       if (isObject(record.elements)) {
         for (const [id, date] of Object.entries(record.elements)) {
-          const start = publication(date);
+          const start = startOf(date);
           if (/^(?:[a-z0-9_-]+|toggle:[\p{L}\d _-]+)$/iu.test(id) && start !== null) elements.set(id, { type: "new", start });
         }
       }
@@ -41,7 +33,7 @@
     return entries;
   }
 
-  const active = (entry, now) => entry && entry.start <= now && now < entry.start + duration;
+  const active = (entry, now) => entry && isActive(entry.start, now);
 
   function findUpdate(host, now) {
     if (host.hasAttribute("data-update-target")) {
@@ -50,7 +42,7 @@
       return active(entry, now) ? entry : null;
     }
     let latest = null;
-    for (const key of host.dataset.updateItem.split(/\s+/)) {
+    for (const key of (host.dataset.updateItem || "").split(/\s+/)) {
       const entry = config.get(key)?.item;
       if (!active(entry, now)) continue;
       if (!latest || entry.start > latest.start || (entry.start === latest.start && entry.type === "new")) latest = entry;
@@ -81,7 +73,8 @@
     }
     const badge = previous || document.createElement("span");
     badge.className = "update-badge update-badge--" + entry.type;
-    badge.textContent = labels.get(entry.type);
+    const label = labels.get(entry.type);
+    if (badge.textContent !== label) badge.textContent = label;
     if (previous) return;
 
     badge.id = "rh-update-badge-" + ++nextId;
@@ -98,22 +91,7 @@
     root.querySelectorAll(marker).forEach(host => decorate(host, now));
   }
 
-  function refresh() {
-    clearTimeout(timer);
-    const now = Date.now();
-    roots.forEach(root => scan(root, now));
-    let next = Infinity;
-    for (const { item, elements } of config.values()) {
-      for (const entry of [item, ...elements.values()]) {
-        if (!entry) continue;
-        if (entry.start > now) next = Math.min(next, entry.start);
-        else if (active(entry, now)) next = Math.min(next, entry.start + duration);
-      }
-    }
-    if (Number.isFinite(next)) timer = setTimeout(refresh, Math.min(next - now, 2147483647));
-  }
-
-  fetch("updates.json", { cache: "no-cache" }).then(response => {
+  fetch(configUrl, { cache: "no-cache" }).then(response => {
     if (!response.ok) return null;
     return response.text().then(JSON.parse);
   }).then(data => {
@@ -132,8 +110,8 @@
       childList: true, subtree: true, attributes: true,
       attributeFilter: ["data-update-item", "data-update-target"]
     }));
-    window.addEventListener("pageshow", refresh);
-    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
-    refresh();
+    const starts = [...config.values()].flatMap(({ item, elements }) =>
+      [item, ...elements.values()].filter(Boolean).map(entry => entry.start));
+    watch(starts, now => roots.forEach(root => scan(root, now)));
   }).catch(() => {});
 })();

@@ -41,7 +41,8 @@ for (const colorScheme of ['light', 'dark']) {
 
     await follow(entry);
     await expect(page).toHaveURL('/radhelper-workflow/');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', colorScheme);
+    await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme);
+    await expect(page.getByRole('combobox', { name: 'Тема', exact: true })).toHaveCount(0);
     await expect(page.getByRole('group', { name: 'Анатомические области' })).toBeVisible();
     await expect(page.locator('#catalog-page .prototype-label')).toContainText('Не для клинического применения');
     await follow(back);

@@ -6,6 +6,9 @@
   <meta name="color-scheme" content="light dark">
   <title>RadHelper Workflow</title>
   <link rel="stylesheet" href="./styles/workflow.css">
+  <link rel="stylesheet" href="../assets/css/updates.css">
+  <script src="../assets/js/publication.js" defer></script>
+  <script src="../assets/js/updates.js" data-config="../updates.json" defer></script>
   <script type="module" src="./js/app.mjs"></script>
 </head>
 <body>
@@ -13,14 +16,6 @@
   <header class="top">
     <div class="wrap">
       <div class="brand"><strong>Rad<span>Helper</span></strong><small>Workflow</small></div>
-      <div class="theme">
-        <label for="theme">Тема</label>
-        <select id="theme">
-          <option value="system">Системная</option>
-          <option value="light">Светлая</option>
-          <option value="dark">Тёмная</option>
-        </select>
-      </div>
     </div>
   </header>
 
@@ -29,7 +24,7 @@
     <div id="catalog-page" hidden>
       <nav class="catalog-nav" aria-label="Навигация Workflow"><a href="../?lab">На главную LabHelper</a></nav>
       <div class="study-heading">
-        <h1>Технологические карты</h1>
+        <h1 data-update-item="tool:radhelper-workflow">Технологические карты</h1>
         <p class="prototype-label">Экспериментальная версия. Не для клинического применения</p>
       </div>
       <p class="inline-warning" id="catalog-status" role="status" hidden></p>

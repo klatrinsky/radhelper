@@ -32,7 +32,7 @@
       history.replaceState(null, "", "#" + ids[0]);
       window.scrollTo(0, 0);
     };
-    const btns = list => list.map(s => '<button type="button" data-id="' + s.id + '">' +
+    const btns = list => list.map(s => '<button type="button" data-id="' + s.id + '" data-update-item="guide:' + s.id + '">' +
       s.querySelector("summary .t").innerHTML + "</button>").join("");
     const sos = secs.filter(s => s.classList.contains("sos"));
     const nav = document.getElementById("labLinks");

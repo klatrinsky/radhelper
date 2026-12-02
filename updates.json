@@ -1,7 +1,19 @@
 {
   "protocol:xr-shoulder": {
+    "type": "updated",
+    "date": "2026-12-02",
+    "note": "Стандартное описание нормы с отдельной оценкой АКС и ручным заключением при патологических находках.",
+    "elements": {
+      "toggle:оценка плечевого сустава": "2026-12-02",
+      "toggle:оценка акс": "2026-12-02"
+    }
+  },
+  "protocol:xr-shoulder-oa": {
     "type": "new",
-    "date": "2026-12-01"
+    "date": "2026-12-02",
+    "elements": {
+      "toggle:локализация артроза": "2026-12-02"
+    }
   },
   "protocol:cta-legs": {
     "type": "updated",
@@ -10,13 +22,17 @@
     "elements": {
       "toggle:ТПС П": "2026-12-01",
       "toggle:ТПС Л": "2026-12-01",
-      "artery-diagram": "2026-12-01",
+      "artery-diagram": "2026-11-26",
       "artery-export": "2026-12-01"
     }
   },
-  "protocol:ct-coronary-calcium": {
+  "guide:dose-dlp": {
+    "type": "updated",
+    "date": "2026-12-01"
+  },
+  "tool:radhelper-workflow": {
     "type": "new",
-    "date": "2026-11-26"
+    "date": "2026-11-29"
   },
   "protocol:ct-brain-stroke": {
     "type": "new",
@@ -24,5 +40,172 @@
     "elements": {
       "stroke-confirm-normal": "2026-11-28"
     }
+  },
+  "protocol:dxa": {
+    "type": "updated",
+    "date": "2026-11-28",
+    "note": "При сравнении с другим аппаратом без подтверждённой кросс-калибровки в заключение выводится пояснение вместо численной динамики."
+  },
+  "tool:disc-location": {
+    "type": "new",
+    "date": "2026-11-27"
+  },
+  "tool:lung-segments": {
+    "type": "new",
+    "date": "2026-11-27"
+  },
+  "protocol:ct-spine-cervical": {
+    "type": "updated",
+    "date": "2026-11-27",
+    "note": "На схеме дисков можно указать зону выпячивания, размер, миграцию и площадь позвоночного канала.",
+    "elements": {
+      "disc-diagram": "2026-11-27"
+    }
+  },
+  "protocol:ct-spine-thoracic": {
+    "type": "updated",
+    "date": "2026-11-27",
+    "note": "На схеме дисков можно указать зону выпячивания, размер, миграцию и площадь позвоночного канала.",
+    "elements": {
+      "disc-diagram": "2026-11-27"
+    }
+  },
+  "protocol:ct-spine-lumbar": {
+    "type": "updated",
+    "date": "2026-11-27",
+    "note": "На схеме дисков можно указать зону выпячивания, размер, миграцию и площадь позвоночного канала.",
+    "elements": {
+      "disc-diagram": "2026-11-27"
+    }
+  },
+  "protocol:xr-chest": {
+    "type": "updated",
+    "date": "2026-11-27",
+    "note": "На схеме лёгких можно выбрать сегмент, долю или лёгочное поле и перенести находку в протокол.",
+    "elements": {
+      "lung-diagram": "2026-11-27"
+    }
+  },
+  "protocol:xr-chest-age": {
+    "type": "updated",
+    "date": "2026-11-27",
+    "note": "На схеме лёгких можно выбрать сегмент, долю или лёгочное поле и перенести находку в протокол.",
+    "elements": {
+      "lung-diagram": "2026-11-27"
+    }
+  },
+  "protocol:xr-chest-supine": {
+    "type": "updated",
+    "date": "2026-11-27",
+    "note": "На схеме лёгких можно выбрать сегмент, долю или лёгочное поле и перенести находку в протокол.",
+    "elements": {
+      "lung-diagram": "2026-11-27"
+    }
+  },
+  "protocol:xr-chest-portable": {
+    "type": "updated",
+    "date": "2026-11-27",
+    "note": "На схеме лёгких можно выбрать сегмент, долю или лёгочное поле и перенести находку в протокол.",
+    "elements": {
+      "lung-diagram": "2026-11-27"
+    }
+  },
+  "protocol:xr-chest-full": {
+    "type": "updated",
+    "date": "2026-11-27",
+    "note": "На схеме лёгких можно выбрать сегмент, долю или лёгочное поле и перенести находку в протокол.",
+    "elements": {
+      "lung-diagram": "2026-11-27"
+    }
+  },
+  "protocol:ct-coronary-calcium": {
+    "type": "new",
+    "date": "2026-11-26"
+  },
+  "protocol:xr-stomach": {
+    "type": "new",
+    "date": "2026-11-26"
+  },
+  "protocol:ct-kidneys-short": {
+    "type": "new",
+    "date": "2026-11-26"
+  },
+  "tool:leg-arteries": {
+    "type": "new",
+    "date": "2026-11-26"
+  },
+  "protocol:ct-kidneys": {
+    "type": "updated",
+    "date": "2026-11-26",
+    "note": "Плотность образований и конкрементов указывается в нативном протоколе. Заключение можно заполнить вручную."
+  },
+  "protocol:ct-kidneys-contrast": {
+    "type": "updated",
+    "date": "2026-11-26",
+    "note": "Добавлены оценка по Bosniak, выбор артериальной фазы и поля для накопления и вымывания контраста."
+  },
+  "protocol:ct-abdomen": {
+    "type": "updated",
+    "date": "2026-11-26",
+    "note": "Фразу о жировой инволюции поджелудочной железы можно исключить из описания."
+  },
+  "protocol:ct-abdomen-contrast": {
+    "type": "updated",
+    "date": "2026-11-26",
+    "note": "Фразу о жировой инволюции поджелудочной железы можно исключить из описания."
+  },
+  "protocol:xr-sinus": {
+    "type": "new",
+    "date": "2026-11-24"
+  },
+  "protocol:xr-spine-thoracolumbar": {
+    "type": "new",
+    "date": "2026-11-24"
+  },
+  "protocol:xr-spine-thoracolumbar-short": {
+    "type": "new",
+    "date": "2026-11-24"
+  },
+  "guide:egfr": {
+    "type": "new",
+    "date": "2026-11-24"
+  },
+  "protocol:cta-legs-short": {
+    "type": "updated",
+    "date": "2026-11-24",
+    "note": "Локализация и форма аневризмы выбираются из списков и переносятся в заключение."
+  },
+  "protocol:cta-bca-stenosis": {
+    "type": "updated",
+    "date": "2026-11-22",
+    "note": "Заключение учитывает оценку обоих устьев ВСА, высокую бифуркацию и дополнительные находки по сторонам."
+  },
+  "protocol:xr-foot-postop": {
+    "type": "new",
+    "date": "2026-11-22"
+  },
+  "protocol:cta-thoracic-aorta": {
+    "type": "updated",
+    "date": "2026-11-22",
+    "note": "Форма просвета аорты выбирается отдельно на каждом уровне."
+  },
+  "protocol:cta-pulmonary": {
+    "type": "updated",
+    "date": "2026-11-22",
+    "note": "Ограничение из-за дыхательных артефактов отражается в описании и заключении."
+  },
+  "guide:injector": {
+    "type": "new",
+    "date": "2026-11-21"
+  },
+  "protocol:cta-bca": {
+    "type": "updated",
+    "date": "2026-11-21",
+    "note": "Добавлена интерактивная схема Виллизиева круга с переносом оценки в заключение."
+  },
+  "protocol:xr-fractures": {
+    "type": "updated",
+    "date": "2026-11-21",
+    "note": "Вколоченность можно указать независимо от морфологии перелома."
   }
 }

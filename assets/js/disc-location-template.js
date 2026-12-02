@@ -14,7 +14,7 @@
     const results = new Map();
     let showLevel;
     details.className = "disc-scheme";
-    details.innerHTML = `<summary>Схема дисков</summary>
+    details.innerHTML = `<summary data-update-target="disc-diagram"><span>Схема дисков</span></summary>
       <div class="disc-picker">
         <label class="disc-level">Межпозвонковый уровень <select></select></label>
         <div data-disc-levels></div>

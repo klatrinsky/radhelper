@@ -13,12 +13,14 @@
       --phase-line: #a8bfbd; --phase-head: #eff6f5;
       --warn: #724b00; --warn-bg: #fff6e3; --err: #9a251d; --err-bg: #fff2ef;
     }
-    :root[data-theme="dark"] {
-      color-scheme: dark;
-      --bg: #181b1d; --ink: #edf0f1; --muted: #b9c2c6; --line: #41494d; --surface: #222729;
-      --accent: #83d9cb; --on-accent: #142522;
-      --phase-line: #4c6b68; --phase-head: #21302f;
-      --warn: #ffda8c; --warn-bg: #30281b; --err: #ffb6ac; --err-bg: #382523;
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --bg: #181b1d; --ink: #edf0f1; --muted: #b9c2c6; --line: #41494d; --surface: #222729;
+        --accent: #83d9cb; --on-accent: #142522;
+        --phase-line: #4c6b68; --phase-head: #21302f;
+        --warn: #ffda8c; --warn-bg: #30281b; --err: #ffb6ac; --err-bg: #382523;
+      }
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
@@ -32,12 +34,10 @@
     .skip { position: absolute; z-index: 3; top: 8px; left: 8px; padding: 8px; background: var(--bg); }
     .skip:not(:focus) { clip-path: inset(100%); }
     .top { border-bottom: 1px solid var(--line); }
-    .top .wrap { display: flex; justify-content: space-between; align-items: center; gap: 8px; min-height: 58px; }
+    .top .wrap { display: flex; align-items: center; min-height: 58px; }
     .brand { display: flex; align-items: baseline; gap: 8px; white-space: nowrap; }
     .brand strong { font-size: 1.04rem; }
-    .brand small, .theme label { color: var(--muted); font-size: .85rem; }
-    .theme { display: flex; align-items: center; gap: 6px; }
-    .theme label { margin: 0; }
+    .brand small { color: var(--muted); font-size: .85rem; }
     .study-heading { margin: 24px 0 18px; }
     h1 { font-size: clamp(1.38rem, 3.3vw, 2rem); font-weight: 680; letter-spacing: -.023em; }
     #prototype-label { margin-top: 8px; font-size: .87rem; font-weight: 700; color: var(--warn); }
@@ -141,14 +141,6 @@
   <header class="top">
     <div class="wrap">
       <div class="brand"><strong>Rad<span>Helper</span></strong><small>Workflow</small></div>
-      <div class="theme">
-        <label for="theme">Тема</label>
-        <select id="theme">
-          <option value="system">Системная</option>
-          <option value="light">Светлая</option>
-          <option value="dark">Тёмная</option>
-        </select>
-      </div>
     </div>
   </header>
 
@@ -314,20 +306,6 @@
 
     const $ = id => document.getElementById(id);
 
-    function setupTheme() {
-      const theme = $("theme");
-      const system = matchMedia("(prefers-color-scheme: dark)");
-      function apply() {
-        document.documentElement.dataset.theme = theme.value === "system"
-          ? (system.matches ? "dark" : "light")
-          : theme.value;
-      }
-      theme.addEventListener("change", apply);
-      system.addEventListener("change", apply);
-      window.addEventListener("pageshow", apply);
-      apply();
-    }
-
     function setupNavigation() {
       const links = document.querySelectorAll(".navigation a");
       function markRoute() {
@@ -464,7 +442,6 @@
       addRow();
     }
 
-    setupTheme();
     setupNavigation();
     setupFigureViewer();
     setupQuality();

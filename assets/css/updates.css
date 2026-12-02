@@ -4,8 +4,9 @@
   padding: .08em .48em;
   border: 1px solid currentColor;
   border-radius: 6px;
-  background: var(--warn-bg);
-  color: var(--warn);
+  color-scheme: light dark;
+  background: var(--warn-bg, light-dark(#fff6e3, #30281b));
+  color: var(--warn, light-dark(#724b00, #ffda8c));
   font: 650 .75rem/1.35 system-ui, sans-serif;
   vertical-align: .08em;
   white-space: nowrap;

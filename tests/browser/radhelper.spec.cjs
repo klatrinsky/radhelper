@@ -46,7 +46,6 @@ test('Логотип LabHelper ведёт на главную из справо�
   await expect(radLogo).toBeHidden();
   await expect(labLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-cat.png');
   await expect(labLogo.locator('img')).toHaveJSProperty('naturalWidth', 328);
-  await expect(page.locator('#news')).toContainText('Котик в логотипе LabHelper');
   await expect(labLogo).toHaveAttribute('href', './?lab');
   const { x, width } = await labLogo.boundingBox();
   expect(x).toBeGreaterThanOrEqual(0);
@@ -145,7 +144,7 @@ test('анонсы врача помещаются на экране, ведут
   const news = page.locator('#news');
   const items = news.getByRole('listitem');
   await expect(items).toHaveCount(5);
-  await expect(news.getByText('Новое', { exact: true })).toHaveCount(5);
+  await expect(news.locator('.news-badge:visible')).toHaveCount(0);
   expect(await news.evaluate(box => box.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 
   await news.getByRole('link', { name: 'Что нового' }).click();

@@ -41,8 +41,9 @@
       let armed = 0;
       button.textContent = label;
       button.onclick = function onCopy() {
-        const required = template.requiredForCopy?.(section) || [];
-        const missing = required.length ? required : template.missing(section);
+        const fields = template.missing(section);
+        const required = fields.filter(field => field.required);
+        const missing = required.length ? required : fields;
         root.querySelectorAll(".miss").forEach(field => field.classList.remove("miss"));
         if (!missing.length || (!required.length && Date.now() - armed < 8000)) {
           armed = 0;

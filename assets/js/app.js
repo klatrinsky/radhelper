@@ -89,9 +89,7 @@
       // Применяем текущий запрос к загруженным справочникам, не перестраивая открытую форму.
       if (searchTemplates) q.removeEventListener("input", searchTemplates);
       bindGuideSearch(secs, q, none);
-      if (!window.RH_LAB) {
-        secs.forEach(sec => { sec.querySelector(".t").dataset.updateItem = "guide:" + sec.id; });
-      }
+      secs.forEach(sec => { sec.querySelector(".t").dataset.updateItem = "guide:" + sec.id; });
       if (q.value) q.dispatchEvent(new Event("input"));
       if (searchTemplates) q.addEventListener("input", searchTemplates);
       if (!studyEl.hidden) none.hidden = true;
@@ -192,7 +190,8 @@
               '<span class="btns"><button type="button" class="reset">Сбросить</button></span></div><div class="fx"></div></div>'
             : v.kind === "page"
             ? '<div class="sheet"><div class="sheet-bar"><span>Интерактивный конструктор · отдельная страница Radhelper</span></div>' +
-              '<div class="app-entry"><p>' + inline(v.text) + '</p><a href="' + esc(v.page) + '">Открыть конструктор переломов →</a></div></div>'
+              '<p class="update-note" hidden data-update-note></p><div class="app-entry"><p>' + inline(v.text) + '</p><a href="' +
+              esc(v.page) + '">Открыть конструктор переломов →</a></div></div>'
             : (v.alert ? '<div class="alert">' + esc(v.alert) + '</div>' : "") +
               '<div class="sheet"><div class="sheet-bar actions">' +
               '<span class="btns"><button type="button" class="reset">Сбросить</button>' +
@@ -233,6 +232,7 @@
             d.innerHTML = "<summary><span class=\"t\">" + inline(p.title || v.hints[i]) + "</span>" +
               (p.sub ? '<span class="s">' + inline(p.sub) + "</span>" : "") + "</summary>" +
               '<div class="body">' + p.html + "</div>";
+            d.querySelector(".t").dataset.updateItem = "guide:" + v.hints[i];
             if (i === 0) d.open = true;
             box.appendChild(d);
           });

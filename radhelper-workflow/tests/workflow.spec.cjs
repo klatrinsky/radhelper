@@ -32,7 +32,7 @@ test('каталог ведёт к зарегистрированным карт
     await expect(after.getByRole('heading', { level: 3 })).toHaveText(['Контроль качества', 'Лучевая нагрузка']);
     await expect(after).not.toContainText(/реконструкц/i);
     await page.getByRole('link', { name: 'К каталогу исследований' }).click();
-    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Технологические карты');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Технологические карты');
   }
   await page.goto('./?study=unknown');
   await expect(page.getByRole('status')).toHaveText('Технологическая карта не найдена.');
@@ -71,12 +71,12 @@ for (const [id, title, figureCount] of studies) {
         .toHaveCount(id === 'cta-pulmonary' ? 2 : 0);
     }
 
-    const theme = page.getByLabel('Тема');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
-    await theme.selectOption('light');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
-    await theme.selectOption('dark');
-    await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+    const root = page.locator('html');
+    await expect(root).toHaveCSS('color-scheme', 'dark');
+    await page.emulateMedia({ colorScheme: 'light' });
+    await expect(root).toHaveCSS('color-scheme', 'light');
+    await page.emulateMedia({ colorScheme: 'dark' });
+    await expect(root).toHaveCSS('color-scheme', 'dark');
 
     const buttons = page.getByRole('button', { name: /^Увеличить/ });
     const viewer = page.getByRole('dialog');
@@ -118,7 +118,7 @@ for (const id of ['cta-legs', 'cta-pulmonary']) {
       ['light', 'rgb(216, 241, 223)', 'rgb(255, 242, 239)'],
       ['dark', 'rgb(36, 63, 47)', 'rgb(56, 37, 35)'],
     ]) {
-      await page.getByLabel('Тема').selectOption(theme);
+      await page.emulateMedia({ colorScheme: theme });
       await hu.fill('199');
       await expect(title).toHaveText(isLegs ? 'Слабо' : 'Слабое усиление');
       await expect(verdict).toHaveCSS('background-color', red);

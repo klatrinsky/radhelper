@@ -1,4 +1,4 @@
-/* «Что нового»: content/news.md у врача, content/news_lab.md у лаборанта. «# …» — дата, «- …» — новость.
+/* «Что нового»: content/news.md у врача, content/news_lab.md у лаборанта. «# … {date=ГГГГ-ММ-ДД}» — дата, «- …» — новость.
    «  > **Заголовок** Описание [ссылка](?protocol=…)» — анонс под полной записью; описание до 160 знаков.
    «  ![Подпись](assets/img/news/файл.webp)» добавляет миниатюру к анонсу.
    После изображения можно указать {dark=assets/img/news/файл-dark.webp}.
@@ -10,13 +10,14 @@
   const dlg = document.getElementById("newsArchive");
   const all = document.getElementById("newsArchiveBody");
   if (!box || location.protocol === "file:") return;
+  const { startOf, isActive, watch } = window.RH_PUBLICATION;
   const lab = window.RH_LAB;
   const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
   const line = s => esc(s)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\[\[([^\]]+)\]\]/g, '<span class="try" role="button" tabindex="0" data-q="$1">«$1»</span>')
     .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-    .replace(/\[([^\]]+)\]\(((?:\?|\/)[^)\s]*)\)/g, '<a href="$2">$1</a>');   // ссылка внутри сайта, например ?lab
+    .replace(/\[([^\]]+)\]\(((?:\?|\.\/|\/)[^)\s]*)\)/g, '<a href="$2">$1</a>');   // ссылка внутри сайта, например ?lab
   const list = (items, render = line) => "<ul>" + items.map(i => "<li>" + render(i) + "</li>").join("") + "</ul>";
   function parseNews(text) {
     const blocks = [];
@@ -24,10 +25,11 @@
     for (const raw of text.split(/\r?\n/)) {
       const row = raw.trim();
       if (row.startsWith("# ")) {
-        blocks.push({ title: row.slice(2), items: [] });
+        const [title, date] = row.slice(2).split(/\s+\{date=([^{}]*)\}$/);
+        blocks.push({ title, start: startOf(date), items: [] });
         item = preview = null;
       } else if (/^[-*] /.test(row)) {
-        if (!blocks.length) blocks.push({ title: "", items: [] });
+        if (!blocks.length) blocks.push({ title: "", start: null, items: [] });
         item = { text: row.slice(2), previews: [] };
         blocks.at(-1).items.push(item);
         preview = null;
@@ -35,7 +37,7 @@
         const teaser = row.match(/^> \*\*([^*]+)\*\* (.+)$/);
         const image = row.match(/^!\[([^\]]+)\]\((assets\/img\/news\/[a-z0-9_-]+\.(?:webp|png|jpe?g))\)(?:\s+\{dark=(assets\/img\/news\/[a-z0-9_-]+\.(?:webp|png|jpe?g))\})?$/i);
         if (teaser) {
-          preview = { title: teaser[1], text: teaser[2] };
+          preview = { title: teaser[1], text: teaser[2], start: blocks.at(-1).start };
           item.previews.push(preview);
         } else if (image) {
           const owner = preview || item;
@@ -150,16 +152,25 @@
   fetch(lab ? "content/news_lab.md" : "content/news.md", { cache: "no-cache" }).then(r => r.ok ? r.text() : "").then(t => {
     const blocks = parseNews(t);
     const entries = blocks.flatMap(block => block.items);
-    const teasers = entries.flatMap(item => item.previews.length ? item.previews : lab ? [legacyTeaser(item)] : []);
+    const teasers = entries.flatMap(item => item.previews);
     const recent = (teasers.length ? teasers : entries.map(legacyTeaser)).slice(0, 5);
     if (!recent.length) return;
 
-    box.innerHTML = "<h2>Что нового</h2>" + list(recent, ({ title, text }) =>
-      '<div class="news-copy"><span class="news-badge">Новое</span> ' +
+    box.innerHTML = "<h2>Что нового</h2>" + list(recent, ({ title, text, start }) =>
+      '<div class="news-copy">' +
+      (start != null ? '<span class="news-badge" hidden>Новое</span> ' : "") +
       (title ? `<strong class="news-title">${esc(title)}</strong>` : "") +
       `<div class="news-summary">${line(text)}</div></div>`);
     box.querySelectorAll(".news-summary").forEach(limitSummary);
-    addThumbnails(recent, box.querySelectorAll("li"));
+    const items = box.querySelectorAll("li");
+    const starts = recent.map(item => item.start ?? null);
+    if (starts.some(start => start !== null)) {
+      watch(starts, now => items.forEach((item, index) => {
+        const badge = item.querySelector(".news-badge");
+        if (badge) badge.hidden = !isActive(starts[index], now);
+      }));
+    }
+    addThumbnails(recent, items);
     box.hidden = false;
     tryHandlers(box);
 

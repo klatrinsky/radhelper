@@ -15,7 +15,7 @@
     proximal: ["normal", "stenosis", "occlusion"],
     superficial: ["normal", "stenosis", "multiple-stenosis", "occlusion"],
     popliteal: ["normal", "stenosis", "occlusion", "aneurysm"],
-    trunk: ["", "normal", "stenosis", "occlusion", "limited-trunk"],
+    trunk: ["normal", "stenosis", "occlusion", "limited-trunk"],
     calf: ["normal", "limited", "occlusion", "unassessed"]
   };
   const segments = {
@@ -79,7 +79,6 @@
       if (!row) return undefined;
       const { name, kind } = row;
       const { i, edited } = form.group(name);
-      if (kind === "trunk" && !i) return undefined;
       if (!i && !edited) return { assessment: "template-normal", mode: "template-normal", lesions: [] };
       const mode = modeLists[kind][i];
       const aneurysmSite = kind === "aorta" && mode === "aneurysm" ? form.group("локализация ААА").i : 0;

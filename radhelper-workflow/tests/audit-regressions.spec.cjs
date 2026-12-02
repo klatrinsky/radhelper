@@ -126,25 +126,34 @@ test('при ширине 320 px навигация помещается с ув
   expect(target.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
 });
 
-test('тема сохраняется между страницами, в хранилище попадает только тема', async ({ page }) => {
+test('тема следует браузеру без перезагрузки и записи в хранилище', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('./?study=cta-legs');
-  await page.getByLabel('Тема').selectOption('dark');
+  const body = page.locator('body');
+  await expect(body).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  await expect(page.getByLabel('Тема')).toHaveCount(0);
   await page.locator('#weight').fill('70');
   await page.locator('[data-age]').fill('65');
   await page.locator('.w-dlp').fill('600');
+  await page.emulateMedia({ colorScheme: 'dark' });
+  await expect(body).toHaveCSS('background-color', 'rgb(24, 27, 29)');
+  await expect(page.locator('#weight')).toHaveValue('70');
+  await expect(page.locator('[data-age]')).toHaveValue('65');
+  await expect(page.locator('.w-dlp')).toHaveValue('600');
+  await page.emulateMedia({ colorScheme: 'light' });
+  await expect(body).toHaveCSS('background-color', 'rgb(255, 255, 255)');
+  expect(await page.evaluate(() => Object.keys(localStorage))).toEqual([]);
+
+  await page.evaluate(() => localStorage.setItem('radhelper-workflow-theme', 'light'));
+  await page.emulateMedia({ colorScheme: 'dark' });
   await page.getByRole('link', { name: 'К каталогу исследований' }).click();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await expect(body).toHaveCSS('background-color', 'rgb(24, 27, 29)');
   await page.getByText('Все исследования', { exact: true }).click();
   await page.locator('#catalog a[href="?study=cta-pulmonary"]').click();
-  await expect(page.getByLabel('Тема')).toHaveValue('dark');
+  await expect(body).toHaveCSS('background-color', 'rgb(24, 27, 29)');
   await expect(page.locator('[data-age]')).toHaveValue('');
   await expect(page.locator('.w-dlp')).toHaveValue('');
-  expect(await page.evaluate(() => Object.entries(localStorage))).toEqual([['radhelper-workflow-theme', 'dark']]);
   expect(await page.evaluate(() => Object.keys(sessionStorage))).toEqual([]);
-  await page.getByLabel('Тема').selectOption('system');
-  await page.reload();
-  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light');
 });
 
 test('невалидные возраст, креатинин и HU не выдают результат', async ({ page }) => {

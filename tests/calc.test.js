@@ -465,7 +465,7 @@ test("КТА ног: все состояния схемы используют �
     assert.equal(assessment.count(), 0);
     for (const { id } of W.RH_LEG_ARTERIES.vessels) {
       const initial = assessment.get(id);
-      assert.equal(initial?.mode, id.endsWith("-tibioperoneal") ? undefined : "template-normal", id);
+      assert.equal(initial.mode, "template-normal", id);
       for (const mode of assessment.options(id)) {
         assessment.setStatus(id, mode);
         assert.equal(assessment.get(id).mode, mode, id);
@@ -482,7 +482,7 @@ test("КТА ног: все состояния схемы используют �
       assert.deepEqual(assessment.get(id), initial, id);
     }
     assessment.confirmUnmarked();
-    assert.equal(assessment.count(), 21);
+    assert.equal(assessment.count(), 23);
     assert.equal(assessment.canConfirm(), false);
     assert.equal(tpl.text(), preview);
     assessment.clear();

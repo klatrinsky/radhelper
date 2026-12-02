@@ -21,15 +21,10 @@ test('карта открывается автономно, схемы увел�
   await expect(page.getByRole('link', { name: 'Исследование', exact: true })).toHaveAttribute('aria-current', 'location');
 
   const root = page.locator('html');
-  const theme = page.getByLabel('Тема');
-  await expect(root).toHaveAttribute('data-theme', 'dark');
-  await theme.selectOption('light');
-  await expect(root).toHaveAttribute('data-theme', 'light');
-  await theme.selectOption('dark');
-  await expect(root).toHaveAttribute('data-theme', 'dark');
-  await theme.selectOption('system');
+  await expect(page.getByLabel('Тема')).toHaveCount(0);
+  await expect(root).toHaveCSS('color-scheme', 'dark');
   await page.emulateMedia({ colorScheme: 'light' });
-  await expect(root).toHaveAttribute('data-theme', 'light');
+  await expect(root).toHaveCSS('color-scheme', 'light');
 
   const figures = page.getByRole('button', { name: /^Увеличить/ });
   const viewer = page.getByRole('dialog');

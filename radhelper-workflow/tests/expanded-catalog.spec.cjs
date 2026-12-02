@@ -35,8 +35,8 @@ for (const { id, figureCount, dose, volume } of studies) {
     await expect(buttons).toHaveCount(figureCount);
     const viewer = page.getByRole('dialog');
     for (const theme of ['light', 'dark']) {
-      await page.getByLabel('Тема').selectOption(theme);
-      await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+      await page.emulateMedia({ colorScheme: theme });
+      await expect(page.locator('html')).toHaveCSS('color-scheme', theme);
       for (const button of await buttons.all()) {
         await button.click();
         const enlarged = viewer.getByRole('img');

@@ -41,9 +41,8 @@
     const strokeFields = [];
     let strokeReport;
     let strokeMissing;
-    const shoulderFields = [];
-    let shoulderReport;
-    let shoulderMissing;
+    const textAreas = new Map();
+    const watchedTextAreas = new Set();
     let refreshArteries;
     const visibleWhen = new Map();
     const PH_OF = new Map();                    // «+ имя» пустого варианта → { group, inst }
@@ -156,6 +155,17 @@
 
     function field(inner, target, out, before) {                  // [поле]
       inner = inner.trim();
+      if (inner.startsWith("@")) {
+        const label = inner.slice(1).trim();
+        const input = addTextArea(label, target);
+        out.push(() => {
+          const value = input.value.trim();
+          if (value) return value;
+          missing.push({ label, el: input, required: true });
+          return "[__]";
+        });
+        return;
+      }
       const f = document.createElement("input");
       f.className = "fld"; f.type = "text"; f.autocomplete = "off";
       const lk = inner.match(/^#\s*([^=]+?)\s*(?:=\s*(.*))?$/);    // [#имя] или [#имя = текст] — связанное поле: все [#имя] заполняются вместе
@@ -296,7 +306,7 @@
       const sel = document.createElement("select");
       sel.className = "tg sel"; sel.title = "Выберите из списка";
       if (key.startsWith("#")) sel.setAttribute("aria-label", key.slice(1));
-      opts.forEach(o => sel.add(new Option(o)));
+      opts.forEach(o => sel.add(new Option(o || "Выберите…", o)));
       const inst = { views: opts.map(() => ({})), update: () => { sel.selectedIndex = group.i % opts.length; } };
       group.insts.push(inst);
       const show = groupShow(group);
@@ -304,7 +314,12 @@
         group.i = sel.selectedIndex; group.edited = true; show(); if (USED.has(key)) recalc();
       });
       show();
-      out.push(() => opts[group.i % opts.length]);
+      out.push(() => {
+        const value = opts[group.i % opts.length];
+        if (value) return value;
+        missing.push({ label: key.slice(1), el: sel, required: true });
+        return "[__]";
+      });
       target.append(sel);
     }
 
@@ -415,15 +430,6 @@
           update();
           target.append(span);
           out.push(() => read() || EMPTY);
-        } else if (calc === "ПЛЕЧО ОПИСАНИЕ" || calc === "ПЛЕЧО ЗАКЛЮЧЕНИЕ") {
-          const span = document.createElement("span");
-          const key = calc.endsWith("ОПИСАНИЕ") ? "description" : "conclusion";
-          const read = () => shoulderReport?.[key] || "";
-          const update = () => { span.textContent = read(); };
-          shoulderFields.push(update);
-          update();
-          target.append(span);
-          out.push(() => read() || EMPTY);
         } else if (calc === "ОНМК ОПИСАНИЕ" || calc === "ОНМК ЗАКЛЮЧЕНИЕ" || calc === "ОНМК РЕКОМЕНДАЦИИ") {
           const span = document.createElement("span");
           const key = { "ОНМК ОПИСАНИЕ": "description", "ОНМК ЗАКЛЮЧЕНИЕ": "conclusion",
@@ -478,19 +484,41 @@
       if (last < str.length) { const t = str.slice(last); target.append(t); out.push(() => t); }
     }
 
-    function addAdditionalFindings() {
+    function addTextArea(name, target) {
       const label = document.createElement("label");
       label.className = "additional-findings";
-      label.textContent = "Дополнительные находки";
+      label.textContent = name;
       const field = document.createElement("textarea");
       field.className = "fld";
       field.rows = 2;
       label.append(field);
-      el.append(label);
+      target.append(label);
+      const key = lower(name);
+      textAreas.set(key, field);
+      field.addEventListener("input", () => { if (watchedTextAreas.has(key)) tidy(); });
+      return field;
+    }
+
+    function addAdditionalFindings() {
+      const field = addTextArea("Дополнительные находки", el);
       parts.push(() => {
         const findings = field.value.trim();
         return findings ? "\n" + findings + "\n\n" : "";
       });
+    }
+
+    function conditionReader(spec) {
+      const alternatives = spec.split(";").map(alternative => alternative.split(",").map(clause => {
+        const [name, values = ""] = clause.trim().split("=").map(part => lower(part.trim()));
+        if (name.startsWith("@")) {
+          const key = name.slice(1);
+          watchedTextAreas.add(key);
+          return () => (textAreas.get(key)?.value.trim() ? "заполнено" : "пусто") === values;
+        }
+        const indices = values.split("/").map(value => Number(value) - 1);
+        return () => indices.some(index => toggles["*" + name]?.sel.has(index) || toggles["#" + name]?.i === index);
+      }));
+      return () => alternatives.some(alternative => alternative.every(matches => matches()));
     }
 
     // строка «> …» — пульт: поля и переключатели для расчётов (пол, возраст…); видна, но в копируемый текст не попадает
@@ -500,7 +528,7 @@
     lines.forEach((line, i) => {
       const conclusionTitle = line.match(/^Заключение:[ \t]*/i)?.[0];
       if (conclusionTitle) {
-        if (!conclusionSection && !shoulderMissing) addAdditionalFindings();
+        if (!conclusionSection) addAdditionalFindings();
         conclusionHeading = parts.length;
         conclusionSection = reportSection = document.createElement("section");
         reportSection.className = "tpl-conclusion";
@@ -511,12 +539,8 @@
         conclusionEnd = parts.length;
         reportSection = el;
       }
-      const condition = line.match(/^\?([^=]+)=(\d+)>\s*/);
-      const active = () => {
-        const name = lower(condition[1]);
-        const index = Number(condition[2]) - 1;
-        return toggles["*" + name]?.sel.has(index) || toggles["#" + name]?.i === index;
-      };
+      const condition = line.match(/^\?([^>]+=.*?)>\s*/);
+      const active = condition && conditionReader(condition[1]);
       if (condition) line = line.slice(condition[0].length);
       const ctl = line.match(/^>\s?(.*)$/);
       const folded = ctl?.[1].match(/^\[([^\]]+)\]\s+(.*)$/);
@@ -536,14 +560,6 @@
         discScheme = window.createDiscLocationTemplate(details, disc[1], () => {
           discFields.forEach(update => update());
           lists.forEach(update => update());
-          tidy();
-        });
-      } else if (line.trim() === "> {{ПЛЕЧО}}") {
-        const panel = document.createElement("div");
-        reportSection.append(panel);
-        shoulderMissing = window.createShoulderTemplate(panel, report => {
-          shoulderReport = report;
-          shoulderFields.forEach(update => update());
           tidy();
         });
       } else if (line.trim() === "> {{ОНМК}}") {
@@ -567,7 +583,10 @@
         const details = document.createElement("details");
         details.className = "lung-findings-toggle";
         const summary = document.createElement("summary");
-        summary.textContent = "Схема лёгких";
+        summary.dataset.updateTarget = "lung-diagram";
+        const title = document.createElement("span");
+        title.textContent = "Схема лёгких";
+        summary.append(title);
         const panel = document.createElement("div");
         details.append(summary, panel);
         reportSection.append(details);
@@ -631,6 +650,8 @@
           box.append(summary);
         }
         parse(folded ? folded[2] : ctl[1], box, [], 0);
+        const select = box.querySelector("select.sel[aria-label]");
+        if (select && !conclusionSection) box.dataset.updateTarget = "toggle:" + select.getAttribute("aria-label");
         if (condition) {
           visibleWhen.set(box, active);
           lineEls.push(box);
@@ -679,7 +700,6 @@
       return parts;
     }
     return {
-      requiredForCopy: shoulderMissing,
       // что осталось незаполненным в том тексте, который уйдёт при копировании (скрытые варианты {а|б} не считаются)
       missing: section => {
         missing = []; copyParts(section).forEach(p => p());
@@ -692,6 +712,7 @@
       text: section => copyParts(section).map(p => p()).join("")
         .split("\n").filter(l => !(l.includes(EMPTY) && !l.replace(/\u0000/g, "").trim())).join("\n")
         .replace(/\u0000/g, "")
+        .replace(/×/g, "x")
         .replace(/[ \t]{2,}/g, " ")
         .replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n")
         .replace(/ +([.,;:])/g, "$1")

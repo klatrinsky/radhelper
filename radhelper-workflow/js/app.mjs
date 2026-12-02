@@ -3,37 +3,6 @@ import { renderCatalog } from "./anatomy.mjs";
 import { catalog } from "./catalog.mjs";
 import { setupFigureViewer } from "./figures.mjs";
 
-function setupTheme() {
-  const theme = $("theme");
-  const system = matchMedia("(prefers-color-scheme: dark)");
-  const key = "radhelper-workflow-theme";
-  function restore() {
-    try {
-      const saved = localStorage.getItem(key);
-      if (["system", "light", "dark"].includes(saved)) theme.value = saved;
-    } catch {
-      // Тема работает в текущем документе при недоступном хранилище.
-    }
-    apply();
-  }
-  function apply() {
-    document.documentElement.dataset.theme = theme.value === "system"
-      ? (system.matches ? "dark" : "light")
-      : theme.value;
-  }
-  theme.addEventListener("change", () => {
-    try {
-      localStorage.setItem(key, theme.value);
-    } catch {
-      // Выбор действует в текущем документе.
-    }
-    apply();
-  });
-  system.addEventListener("change", apply);
-  window.addEventListener("pageshow", restore);
-  restore();
-}
-
 function hashTarget() {
   try {
     return $(decodeURIComponent(location.hash.slice(1)));
@@ -81,7 +50,6 @@ function showCatalog(message) {
   renderCatalog();
 }
 
-setupTheme();
 const params = new URLSearchParams(location.search);
 const studyId = params.get("study") ?? params.get("protocol");
 const record = catalog.find(study => study.id === studyId);

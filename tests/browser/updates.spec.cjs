@@ -1,6 +1,6 @@
 const { test, expect } = require('@playwright/test');
 
-const date = new Date('2026-12-01T12:00:00Z');
+const date = new Date('2026-12-02T12:00:00Z');
 const under = (page, selector, id) => page.locator(`${selector}[data-update-item~="${id}"]`);
 const badge = locator => locator.locator('.update-badge');
 const catalog = page => page.locator('#catalog');
@@ -32,6 +32,7 @@ test('плашки в каталоге, одиночном и групповом
   await expect(badge(under(page, '#catalog a', 'protocol:cta-legs'))).toHaveText('Обновлено');
   await expect(badge(under(page, '#catalog a', 'protocol:ct-brain-stroke'))).toHaveText('Новое');
   await expect(badge(under(page, '#catalog a', 'protocol:ct-coronary-calcium'))).toHaveText('Новое');
+  await expect(badge(under(page, '#catalog a', 'protocol:ct-kidneys-short'))).toHaveText('Новое');
 
   const references = await openCatalog(page, 'Справочники и памятки');
   await expect(badge(under(page, '#catalog a', 'guide:knee-jsw'))).toHaveText('Новое');
@@ -57,6 +58,7 @@ test('плашки в каталоге, одиночном и групповом
   await expect(badge(tab)).toHaveText('Новое');
   await expect(tab).toHaveAccessibleDescription('Новое');
 
+  await page.clock.setFixedTime(new Date('2026-12-09T12:00:00Z'));
   await page.goto('/?protocol=cta-legs-short');
   const detailed = study(page).getByRole('tab', { name: 'Подробно', exact: true });
   const heading = study(page).locator('h2[data-update-item]');
@@ -80,7 +82,7 @@ test('выделение ленивого элемента в обеих тем�
   await expect(switchers).toHaveCount(2);
   for (const control of await switchers.all()) await expect(control).toHaveClass(/update-highlight/);
   const summary = study(page).locator('[data-update-target="artery-diagram"]');
-  await expect(summary).toHaveClass(/update-highlight/);
+  await expect(summary).not.toHaveClass(/update-highlight/);
   const toggle = page.getByText('Схема артерий', { exact: true });
   await toggle.click();
   const control = page.getByRole('button', { name: 'Сделать скриншот', exact: true });
@@ -131,6 +133,74 @@ test('будущая дата и независимый срок для внут
   await expect(badge(heading)).toHaveCount(0);
   await expect(badge(quick)).toHaveText('Новое');
   await expect(badge(study(page).getByRole('tab', { name: 'Подробно', exact: true }))).toHaveCount(0);
+});
+
+test('LabHelper показывает одну и ту же метку в оглавлении и справочном разделе', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-11-23T20:55:00Z') });
+  await page.clock.pauseAt(new Date('2026-11-23T20:59:59.999Z'));
+  await page.goto('/?lab');
+  const button = page.getByRole('button', { name: 'Расчет СКФ', exact: true });
+  const section = under(page, '#egfr .t', 'guide:egfr');
+  const teaser = page.locator('#news li').filter({ has: page.locator('.news-title', { hasText: /^Расчёт СКФ$/ }) });
+  const tag = teaser.locator('.news-badge');
+  await expect(button).toBeVisible();
+  await expect(section).toBeAttached();
+  await expect(tag).toBeAttached();
+  await expect(badge(button)).toHaveCount(0);
+  await expect(badge(section)).toHaveCount(0);
+  await expect(tag).toBeHidden();
+
+  await page.clock.runFor(1);
+  await expect(badge(button)).toHaveText('Новое');
+  await expect(button).toHaveAccessibleName('Расчет СКФ');
+  await expect(button).toHaveAccessibleDescription('Новое');
+  await expect(badge(section)).toHaveText('Новое');
+  await expect(tag).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+  await page.clock.fastForward(14 * 24 * 60 * 60 * 1000 - 1);
+  await expect(badge(button)).toBeVisible();
+  await expect(tag).toBeVisible();
+  await page.clock.runFor(1);
+  await expect(badge(button)).toHaveCount(0);
+  await expect(badge(section)).toHaveCount(0);
+  await expect(tag).toBeHidden();
+  await button.click();
+  await expect(page).toHaveURL('/?lab#egfr');
+  await expect(section).toBeVisible();
+});
+
+test('опубликованные метки используют даты изменений, а не даты оформления', async ({ page }) => {
+  await page.clock.setFixedTime(new Date('2026-11-26T12:00:00Z'));
+  await page.goto('/?protocol=cta-legs');
+  const scheme = study(page).locator('[data-update-target="artery-diagram"]');
+  await expect(badge(scheme)).toHaveText('Новое');
+  await expect(badge(study(page).locator('h2[data-update-item]'))).toHaveCount(0);
+  await page.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));
+  await page.reload();
+  await expect(badge(study(page).locator('h2[data-update-item]'))).toHaveText('Обновлено');
+  await expect(badge(scheme)).toHaveCount(0);
+  await page.goto('/?lab');
+  await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveText('Обновлено');
+  await expect(badge(under(page, '.lab-workflow-entry a', 'tool:radhelper-workflow'))).toHaveText('Новое');
+  await expect(page.locator('#news')).not.toContainText('Котик в логотипе LabHelper');
+  await page.getByRole('link', { name: 'Что нового' }).click();
+  await expect(page.getByRole('dialog', { name: 'Архив новостей' })).toContainText('Котик в логотипе LabHelper');
+});
+
+test('самостоятельные инструменты используют те же даты и сохраняют имена заголовков', async ({ page }) => {
+  await page.clock.setFixedTime(date);
+  for (const [url, key, title, label] of [
+    ['/pages/disc-location.html', 'tool:disc-location', 'Локализация выпячивания диска', 'Новое'],
+    ['/pages/lung-segments.html', 'tool:lung-segments', 'Рентгенография ОГК', 'Новое'],
+    ['/pages/leg-arteries.html', 'tool:leg-arteries', 'Артерии нижних конечностей', 'Новое'],
+    ['/radhelper-workflow/', 'tool:radhelper-workflow', 'Технологические карты', 'Новое'],
+    ['/pages/fractures.html', 'protocol:xr-fractures', 'Конструктор переломов', 'Обновлено'],
+  ]) {
+    await page.goto(url);
+    const heading = under(page, 'h1', key);
+    await expect(badge(heading)).toHaveText(label);
+    await expect(heading).toHaveAccessibleName(title);
+  }
 });
 
 for (const failure of ['404', 'сетевая ошибка', 'некорректный JSON', 'задержка']) {

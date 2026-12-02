@@ -1,0 +1,37 @@
+(function () {
+  "use strict";
+
+  const hour = 60 * 60 * 1000;
+  const duration = 14 * 24 * hour;
+
+  function startOf(date) {
+    if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+    const utc = Date.parse(date + "T00:00:00Z");
+    if (!Number.isFinite(utc) || new Date(utc).toISOString().slice(0, 10) !== date) return null;
+    return utc - 3 * hour; // Полночь по Москве.
+  }
+
+  const isActive = (start, now) => start !== null && start <= now && now < start + duration;
+
+  function watch(starts, render) {
+    let timer;
+    function refresh() {
+      clearTimeout(timer);
+      const now = Date.now();
+      render(now);
+      let next = Infinity;
+      for (const start of starts) {
+        if (start === null) continue;
+        if (start > now) next = Math.min(next, start);
+        else if (isActive(start, now)) next = Math.min(next, start + duration);
+      }
+      if (Number.isFinite(next)) timer = setTimeout(refresh, Math.min(next - Date.now(), 2147483647));
+    }
+
+    window.addEventListener("pageshow", refresh);
+    document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
+    refresh();
+  }
+
+  window.RH_PUBLICATION = { startOf, isActive, watch };
+})();

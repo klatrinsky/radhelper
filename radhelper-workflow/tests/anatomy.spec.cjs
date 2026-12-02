@@ -62,7 +62,7 @@ test('наведение, выбор и закрытие карточки раб
     ['light', 'rgb(239, 246, 245)', 'rgb(222, 238, 235)', 'rgb(191, 229, 221)'],
     ['dark', 'rgb(33, 48, 47)', 'rgb(41, 66, 63)', 'rgb(51, 91, 84)'],
   ]) {
-    await page.getByLabel('Тема').selectOption(theme);
+    await page.emulateMedia({ colorScheme: theme });
     await expect(shape).toHaveCSS('fill', neutral);
     if (!hasTouch) {
       await shape.hover();
@@ -106,9 +106,12 @@ test('Tab, Enter, пробел и Escape управляют схемой и сс
   const head = map.getByRole('button', { name: 'Голова' });
   const neck = map.getByRole('button', { name: 'Шея' });
   const panel = page.locator('#anatomy-panel');
-  await page.getByLabel('Тема').focus();
+  const back = page.getByRole('link', { name: 'На главную LabHelper' });
+  await expect(back).toBeVisible();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'На главную LabHelper' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Перейти к содержанию' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(back).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(head).toBeFocused();
   await expect(head.locator('.anatomy-label')).toHaveCSS('stroke-dasharray', '4px, 2px');

@@ -200,7 +200,7 @@
   .additional-findings { display: grid; gap: 4px; margin: 8px 0; color: var(--muted); }
   .additional-findings textarea { box-sizing: border-box; width: 100%; padding: 6px 8px; resize: vertical; }
   /* Незаполненное при попытке скопировать */
-  .fld.miss, .calc.miss { outline: 2px solid var(--err); outline-offset: 1px; background: var(--warn-bg); }
+  .fld.miss, .calc.miss, .sel.miss { outline: 2px solid var(--err); outline-offset: 1px; background: var(--warn-bg); }
   /* Калькулятор {{NASCET}}: считает сам */
   .calc { font-weight: 700; color: var(--accent); }
   .calc.bad { color: var(--err); }
@@ -216,7 +216,7 @@
   .hid .calc { color: var(--warn); }
   /* Выпадающий список (позвонки) и выбор нескольких */
   select.sel { font: inherit; color: var(--accent); background: var(--head); border: 0; border-bottom: 1px dashed var(--accent);
-    border-radius: 3px; padding: 0 1px; cursor: pointer; }
+    border-radius: 3px; padding: 0 1px; cursor: pointer; max-width: 100%; }
   select.sel:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
   .ms-box { display: inline-flex; flex-wrap: wrap; gap: 4px; vertical-align: middle; }
   .ms-box[hidden] { display: none; }
