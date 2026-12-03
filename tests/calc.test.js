@@ -437,16 +437,16 @@ test("КТА ног: правый и левый блоки отделены в �
 });
 
 test("КТА ног: норма относится к аорте и ветвям, блок аневризмы доступен после удаления эктазии", () => {
-  const normal = /Аорта и её ветви: без гемодинамически значимых стенозов и окклюзий/;
-  for (const [file, branches, aorta] of [
-    ["cta-legs.md", "Чревный ствол, верхняя", "(инфраренальный сегмент) не расширена"],
-    ["cta-legs-short.md", "без гемодинамически значимых стенозов", "проходима, аневризм нет"],
+  const normal = /Аорта и (?:её ветви|оценённые висцеральные ветви): без гемодинамически значимых стенозов и окклюзий/;
+  for (const [file, branches, aorta, stenosis] of [
+    ["cta-legs.md", "Правая почечная артерия проходима", "(инфраренальный сегмент) не расширена", /Стеноз правой почечной артерии/],
+    ["cta-legs-short.md", "без гемодинамически значимых стенозов", "проходима, аневризм нет", /Стеноз устья правой почечной артерии/],
   ]) {
     const { el, tpl } = template(file);
     assert.match(tpl.text("conclusion"), normal);
     templateToggle(el, branches).click();
     assert.doesNotMatch(tpl.text("conclusion"), normal);
-    assert.match(tpl.text("conclusion"), /Стеноз устья правой почечной артерии/);
+    assert.match(tpl.text("conclusion"), stenosis);
     templateToggle(el, aorta).click();
     assert.match(tpl.text("protocol"), /инфраренальная веретенообразная аневризма/);
     assert.match(tpl.text("conclusion"), /Инфраренальная веретенообразная аневризма/);
@@ -470,9 +470,10 @@ test("КТА ног: все состояния схемы используют �
     details.dispatchEvent(new W.Event("toggle"));
     assert.ok(assessment);
     assert.equal(assessment.count(), 0);
-    for (const { id } of W.RH_LEG_ARTERIES.vessels) {
+    const { vessels, visceralBranches } = W.RH_LEG_ARTERIES;
+    for (const { id, optional } of [...vessels, ...visceralBranches]) {
       const initial = assessment.get(id);
-      assert.equal(initial.mode, "template-normal", id);
+      assert.equal(initial?.mode, optional ? undefined : "template-normal", id);
       for (const mode of assessment.options(id)) {
         assessment.setStatus(id, mode);
         assert.equal(assessment.get(id).mode, mode, id);
@@ -489,12 +490,22 @@ test("КТА ног: все состояния схемы используют �
       assert.deepEqual(assessment.get(id), initial, id);
     }
     assessment.confirmUnmarked();
-    assert.equal(assessment.count(), 23);
+    assert.equal(assessment.count(), vessels.length + visceralBranches.filter(branch => !branch.optional).length);
     assert.equal(assessment.canConfirm(), false);
     assert.equal(tpl.text(), preview);
     assessment.clear();
     assert.equal(assessment.count(), 0);
     assert.equal(tpl.text(), preview);
+
+    assessment.setStatus("inferior-mesenteric", "stenosis");
+    assessment.setDetail("inferior-mesenteric", "percent", "75");
+    const inferior = el.querySelector('[data-update-target="toggle:Нижняя брыжеечная артерия"]');
+    inferior.click(); // Окклюзия.
+    inferior.click(); // Пустой вариант.
+    assert.equal(assessment.get("inferior-mesenteric"), undefined);
+    assessment.clear();
+    assessment.setStatus("inferior-mesenteric", "stenosis");
+    assert.equal(assessment.get("inferior-mesenteric").lesions[0].percent, "");
   } finally {
     W.bindLegArteriesTemplate = bind;
     el.remove();

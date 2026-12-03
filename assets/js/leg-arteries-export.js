@@ -118,7 +118,7 @@
       ctx.stroke();
     }
 
-    text("Схема артерий нижних конечностей", margin, 17, "bold 20px system-ui, sans-serif");
+    text("Схема брюшной аорты и артерий нижних конечностей", margin, 17, "bold 20px system-ui, sans-serif");
     text(caption, margin, 44, small);
     ctx.drawImage(image, margin, diagramTop, diagramWidth, diagramHeight);
     text("Условные обозначения", legendX, diagramTop + 1, "bold 16px system-ui, sans-serif");

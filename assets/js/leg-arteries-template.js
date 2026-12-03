@@ -1,7 +1,7 @@
 (function () {
   "use strict";
 
-  const { vessels, statuses } = window.RH_LEG_ARTERIES;
+  const { vessels, visceralBranches, statuses } = window.RH_LEG_ARTERIES;
   const thirds = ["upper", "middle", "lower"];
   const calfOrigins = ["верхней трети голени", "средней трети голени", "нижней трети голени"];
   const plaque = ["calcified", "soft", "mixed"];
@@ -11,6 +11,7 @@
     unassessed: "Не контрастируется", "multiple-stenosis": "Множественные стенозы" };
   const modeLists = {
     aorta: ["normal", "aneurysm", "stenosis", "occlusion"],
+    visceral: ["normal", "stenosis", "occlusion"],
     commonIliac: ["normal", "stenosis", "aneurysm", "occlusion"],
     proximal: ["normal", "stenosis", "occlusion"],
     superficial: ["normal", "stenosis", "multiple-stenosis", "occlusion"],
@@ -35,6 +36,7 @@
   function bindings(name, kind, mode) {
     const text = field => ({ field });
     const choice = (group, options) => ({ group, options });
+    if (kind === "visceral") return mode === "stenosis" ? { percent: text(name + " %") } : {};
     if (mode === "multiple-stenosis") {
       return { percent: text(name + " %"), location: choice("протяжение " + name, ["all", ...thirds]) };
     }
@@ -61,6 +63,9 @@
   }
 
   const rows = new Map([["aorta", { name: "аорта", kind: "aorta" }]]);
+  for (const { id, field, optional } of visceralBranches) {
+    rows.set(id, { name: field, kind: "visceral", offset: optional ? 1 : 0 });
+  }
   for (const { id, segment } of vessels) {
     if (!segments[segment]) continue;
     const [name, kind] = segments[segment];
@@ -68,19 +73,22 @@
   }
 
   window.bindLegArteriesTemplate = function (form) {
-    const options = id => (modeLists[rows.get(id)?.kind] || []).filter(Boolean);
+    const options = id => modeLists[rows.get(id)?.kind] || [];
     const isTemplateNormal = id => get(id)?.mode === "template-normal";
     const canReset = id => {
       const mode = get(id)?.mode;
-      return !!mode && mode !== "template-normal" && mode !== "template-only";
+      if (mode) return mode !== "template-normal" && mode !== "template-only";
+      const row = rows.get(id);
+      return !!(row?.offset && form.group(row.name).edited);
     };
     function get(id) {
       const row = rows.get(id);
       if (!row) return undefined;
-      const { name, kind } = row;
+      const { name, kind, offset = 0 } = row;
       const { i, edited } = form.group(name);
+      if (i < offset) return undefined;
       if (!i && !edited) return { assessment: "template-normal", mode: "template-normal", lesions: [] };
-      const mode = modeLists[kind][i];
+      const mode = modeLists[kind][i - offset];
       const aneurysmSite = kind === "aorta" && mode === "aneurysm" ? form.group("локализация ААА").i : 0;
       if (!mode || aneurysmSite) {
         return { assessment: "unassessed", mode: "template-only", lesions: [],
@@ -116,7 +124,7 @@
       if (row.kind === "calf" && mode === "occlusion" && !form.group(row.name).edited) {
         form.setField(row.name + " от", "");
       }
-      form.setGroup(row.name, modeLists[row.kind].indexOf(mode));
+      form.setGroup(row.name, options(id).indexOf(mode) + (row.offset || 0));
     }
     function reset(id) {
       if (!canReset(id)) return;

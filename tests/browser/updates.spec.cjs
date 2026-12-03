@@ -77,12 +77,14 @@ test('выделение ленивого элемента в обеих тем�
   const heading = study(page).locator('h2[data-update-item]');
   await expect(badge(heading)).toHaveText('Обновлено');
   const note = study(page).locator('.update-note');
-  await expect(note).toContainText('тибиоперонеальных стволов справа и слева');
+  await expect(note).toContainText('брыжеечные и обе почечные артерии');
   const switchers = study(page).locator('[data-update-target^="toggle:ТПС"]');
   await expect(switchers).toHaveCount(2);
   for (const control of await switchers.all()) await expect(control).toHaveClass(/update-highlight/);
   const summary = study(page).locator('[data-update-target="artery-diagram"]');
   await expect(summary).not.toHaveClass(/update-highlight/);
+  const renal = study(page).locator('[data-update-target="toggle:Почечная П"]');
+  await expect(renal).toHaveClass(/update-highlight/);
   const toggle = page.getByText('Схема артерий', { exact: true });
   await toggle.click();
   const control = page.getByRole('button', { name: 'Сделать скриншот', exact: true });
@@ -98,14 +100,19 @@ test('выделение ленивого элемента в обеих тем�
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 
   await page.clock.fastForward(5 * 60 * 1000);
-  await expect(badge(heading)).toHaveCount(0);
+  await expect(badge(heading)).toHaveText('Обновлено');
   await expect(mark).toHaveCount(0);
-  await expect(note).toBeHidden();
+  await expect(note).toBeVisible();
+  await expect(renal).toHaveClass(/update-highlight/);
   await expect(summary).not.toHaveClass(/update-highlight/);
   for (const switcher of await switchers.all()) await expect(switcher).not.toHaveClass(/update-highlight/);
   await expect(control).toBeVisible();
   await expect(control).not.toHaveClass(/update-highlight/);
   await expect(control).not.toHaveAttribute('aria-describedby', /rh-update-badge-/);
+  await page.clock.fastForward(2 * 24 * 60 * 60 * 1000);
+  await expect(badge(heading)).toHaveCount(0);
+  await expect(note).toBeHidden();
+  await expect(renal).not.toHaveClass(/update-highlight/);
 });
 
 test('будущая дата и независимый срок для внутреннего элемента', async ({ page }) => {

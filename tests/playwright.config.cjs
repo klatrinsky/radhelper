@@ -1,9 +1,11 @@
 const { defineConfig } = require('@playwright/test');
+const { resolve } = require('node:path');
 
 const baseURL = 'http://127.0.0.1:4180';
 
 module.exports = defineConfig({
-  testDir: './tests/browser',
+  testDir: './browser',
+  outputDir: '../test-results',
   workers: process.env.CI ? 1 : undefined,
   use: { baseURL, browserName: 'chromium' },
   projects: [
@@ -15,6 +17,7 @@ module.exports = defineConfig({
   ],
   webServer: {
     command: 'python3 -m http.server 4180 --bind 127.0.0.1',
+    cwd: resolve(__dirname, '..'),
     url: baseURL,
     stderr: 'ignore',
   },

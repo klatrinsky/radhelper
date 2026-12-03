@@ -4,7 +4,7 @@
   "scripts": {
     "build:pages": "node scripts/pages/build.cjs",
     "test": "node --test",
-    "test:browser": "playwright test",
+    "test:browser": "playwright test --config tests/playwright.config.cjs",
     "news:screenshot": "node scripts/news-screenshot.cjs"
   },
   "engines": {

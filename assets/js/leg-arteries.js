@@ -1,16 +1,23 @@
 (function () {
   "use strict";
 
-  const { groups, vessels, statuses, fieldOptions, locations, lesionFields, numericFields, numericValue,
+  const { groups, visceralBranches, statuses, fieldOptions, locations, lesionFields, numericFields, numericValue,
     statusOf, visualState, createAssessment } = window.RH_LEG_ARTERIES;
   window.createLegArteriesDiagram = function (root, state, onChange = () => {}) {
+    const [central, ...sides] = groups;
+    const diagramGroups = state.integrated ? [
+      { ...central, vessels: [...central.vessels, ...visceralBranches] },
+      ...sides
+    ] : groups;
+    const vessels = diagramGroups.flatMap(group => group.vessels);
     root.classList.add("leg-arteries");
     root.innerHTML = `
       <div class="diagram-layout">
         <figure class="card diagram-card">
           <figcaption id="vessel-caption">Справа и слева указаны стороны пациента</figcaption>
-          <svg id="artery-diagram" viewBox="0 0 360 524" role="group"
-            aria-label="Интерактивная схема артерий нижних конечностей, вид спереди"></svg>
+          <svg id="artery-diagram" viewBox="${state.integrated ? "0 -184 360 708" : "0 0 360 524"}" role="group"
+            aria-label="${state.integrated ? "Интерактивная схема брюшной аорты, её ветвей и артерий нижних конечностей, вид спереди" :
+              "Интерактивная схема артерий нижних конечностей, вид спереди"}"></svg>
           ${state.integrated ? `<div class="artery-export">
             <button type="button" class="artery-export-button" data-update-target="artery-export">Сделать скриншот</button>
             <p class="muted artery-export-status" role="status" hidden></p>
@@ -72,7 +79,13 @@
     // Вид спереди. Координаты артерий слева получаются отражением правой стороны пациента.
     // Типичное ветвление ниже колена показано на КТА: https://pubmed.ncbi.nlm.nih.gov/28219004/
     const anatomy = {
-      aorta: ["M180 40 V80", 215, 56, "Аорта"],
+      aorta: [state.integrated ? "M180 -22 V80" : "M180 40 V80", 215, 56, "Аорта"],
+      // Порядок отхождения ветвей показан схематически: https://pubmed.ncbi.nlm.nih.gov/32727953/
+      celiac: ["M180 -132 Q211 -124 268 -132", 282, -132, "ЧС"],
+      "superior-mesenteric": ["M180 -90 Q142 -85 100 -89", 84, -89, "ВБА"],
+      "right-renal": ["M180 -51 Q135 -55 83 -40", 68, -40, "ПА П"],
+      "left-renal": ["M180 -46 Q225 -50 277 -39", 292, -39, "ПА Л"],
+      "inferior-mesenteric": ["M180 1 Q218 7 268 6", 282, 6, "НБА"],
       "common-iliac": ["M180 80 C169 88 144 94 124 122", 130, 87, "ОПА"],
       "internal-iliac": ["M124 122 Q145 139 145 169", 155, 124, "ВПА"],
       "external-iliac": ["M124 122 Q110 145 107 180", 82, 147, "НПА"],
@@ -111,12 +124,15 @@
     function drawDiagram() {
       svg.append(createSvg("path", { d: "M15 177 H345 M15 303 H345 M15 351 H345",
         class: "region-lines", "aria-hidden": "true" }));
-      for (const { side, label, vessels } of groups) {
+      if (state.integrated) {
+        svg.append(createSvg("path", { d: "M180 -153 V-22", class: "aorta-outline", "aria-hidden": "true" }));
+      }
+      for (const { side, label, vessels } of diagramGroups) {
         const mirrored = side === "left";
         const xSide = mirrored ? 270 : 90;
         const width = 360;
-        if (side !== "central") svg.append(createSvg("text", { x: xSide, y: 25, class: "side-label" }, label));
-        for (const { id, segment, name } of vessels) {
+        if (side !== "central") svg.append(createSvg("text", { x: xSide, y: state.integrated ? -154 : 25, class: "side-label" }, label));
+        for (const { id, segment = id, name } of vessels) {
           const [d, x, y, abbreviation] = anatomy[segment];
           const labelX = mirrored ? width - x : x;
           const labelWidth = abbreviation.length > 4 ? 42 : 37;

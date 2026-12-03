@@ -37,8 +37,8 @@ test('подробная КТА синхронизирует схему и по�
   await expect.poll(clipboard).toContain('ОПА проходима, без гемодинамически значимых стенозов');
 
   await d.toggle.click();
-  await expect(page.locator('#artery-diagram [data-visual="template-normal"]')).toHaveCount(23);
-  await expect(page.locator('#artery-diagram [data-visual="unassessed"]')).toHaveCount(0);
+  await expect(page.locator('#artery-diagram [data-visual="template-normal"]')).toHaveCount(27);
+  await expect(page.locator('#artery-diagram [data-visual="unassessed"]')).toHaveCount(1);
   await d.select('right-common-iliac', 'stenosis');
   await d.editor.getByLabel('Стеноз, %').fill('55');
   await d.editor.getByLabel('Протяжённость, мм').fill('16');
@@ -71,6 +71,59 @@ test('подробная КТА синхронизирует схему и по�
   await conclusion.click();
   await expect.poll(clipboard).toContain('Стеноз ОПА справа до 70,5%.');
   expect((await clipboard()).match(/Стеноз ОПА справа до 70,5%/g)).toHaveLength(1);
+});
+
+test('пять висцеральных ветвей оцениваются отдельно и попадают в обе копии текста', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(detailed);
+  const d = diagram(page);
+  await d.toggle.click();
+  await expect(d.vessel('inferior-mesenteric')).toHaveAttribute('data-visual', 'unassessed');
+
+  const branches = [
+    ['celiac', 'Чревный ствол — стеноз до 45%.', 'Стеноз чревного ствола до 45%.', 'stenosis', '45'],
+    ['superior-mesenteric', 'Верхняя брыжеечная артерия — окклюзия.', 'Окклюзия верхней брыжеечной артерии.', 'occlusion'],
+    ['right-renal', 'Правая почечная артерия — стеноз до 65,5%.', 'Стеноз правой почечной артерии до 65,5%.', 'stenosis', '65,5'],
+    ['left-renal', 'Левая почечная артерия — окклюзия.', 'Окклюзия левой почечной артерии.', 'occlusion'],
+    ['inferior-mesenteric', 'Нижняя брыжеечная артерия — стеноз до 75%.', 'Стеноз нижней брыжеечной артерии до 75%.', 'stenosis', '75'],
+  ];
+  for (const [id, , , mode, percent] of branches) {
+    const status = await d.select(id, mode);
+    await expect(status).toHaveValue(mode);
+    if (percent) await d.editor.getByLabel('Стеноз, %').fill(percent);
+    await d.close();
+  }
+  await expect(d.vessel('right-renal')).toHaveAttribute('data-visual', 'stenosis-middle');
+  await expect(d.vessel('left-renal')).toHaveAttribute('data-visual', 'occlusion');
+  await expect(d.vessel('inferior-mesenteric')).toHaveAttribute('data-visual', 'stenosis-high');
+
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  for (const [button, index] of [['Скопировать протокол', 1], ['Скопировать заключение', 2]]) {
+    await page.getByRole('button', { name: button, exact: true }).click();
+    await expect.poll(clipboard).toContain(branches.at(-1)[index]);
+    const text = await clipboard();
+    const leftLeg = text.indexOf('Справа:');
+    expect(leftLeg).toBeGreaterThan(0);
+    for (const branch of branches) {
+      expect(text.slice(0, leftLeg)).toContain(branch[index]);
+      expect(text.split(branch[index])).toHaveLength(2);
+    }
+    expect(text).not.toContain('Аорта и оценённые висцеральные ветви: без');
+  }
+
+  const renalToggle = page.locator('[data-update-target="toggle:Почечная П"]');
+  await renalToggle.locator('input:visible').first().fill('28');
+  await expect(d.vessel('right-renal')).toHaveAttribute('data-visual', 'stenosis-low');
+  await d.select('inferior-mesenteric', 'normal');
+  await d.close();
+  await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect.poll(clipboard).toContain('Нижняя брыжеечная артерия проходима');
+  await page.getByRole('button', { name: 'Сбросить схему', exact: true }).click();
+  await expect(d.vessel('inferior-mesenteric')).toHaveAttribute('data-visual', 'unassessed');
+  await expect(d.vessel('right-renal')).toHaveAttribute('data-visual', 'template-normal');
+  await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect.poll(clipboard).not.toMatch(/Нижняя брыжеечная артерия|окклюзия|стеноз до/i);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
 
 test('ТПС рассчитывается отдельно для каждой стороны и копируется в текст', async ({ page, context }) => {
@@ -142,6 +195,11 @@ for (const colorScheme of ['light', 'dark']) {
     await d.select('left-popliteal', 'occlusion');
     await d.editor.getByLabel('Протяжённость, мм').fill('18');
     await d.close();
+    await d.select('celiac', 'stenosis');
+    await d.editor.getByLabel('Стеноз, %').fill('58');
+    await d.close();
+    await d.select('left-renal', 'occlusion');
+    await d.close();
     const colors = await d.vessel('right-tibioperoneal').evaluate(vessel => ({
       line: getComputedStyle(vessel.querySelector('.vessel-line')).stroke,
       background: getComputedStyle(vessel.closest('figure')).backgroundColor,
@@ -186,6 +244,8 @@ for (const colorScheme of ['light', 'dark']) {
     expect(text).toContain('Условные обозначения');
     expect(text).toContain('Тибиоперонеальный ствол · справа — Стеноз до 65%');
     expect(text).toContain('Подколенная артерия · слева — Окклюзия, протяжённость 18 мм');
+    expect(text).toContain('Чревный ствол — Стеноз 58%');
+    expect(text).toContain('Левая почечная артерия — Окклюзия');
     expect(text).toContain('RadHelper.ru — схематическое представление результатов исследования. Не предназначено для измерений и самостоятельной диагностики');
     expect(text).not.toContain('Текст протокола вне схемы');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
@@ -220,7 +280,7 @@ test('подтверждение нормы сохраняет формулир�
   const initialProtocol = await clipboard();
   expect(initialProtocol.match(/Тибиоперонеальный ствол проходим, стеноза нет\./g)).toHaveLength(2);
   await copyConclusion.click();
-  await expect.poll(clipboard).toContain('Аорта и её ветви: без гемодинамически значимых стенозов и окклюзий.');
+  await expect.poll(clipboard).toContain('Аорта и оценённые висцеральные ветви: без гемодинамически значимых стенозов и окклюзий.');
   const initialConclusion = await clipboard();
 
   await rightStatus.click();
@@ -258,7 +318,7 @@ test('подтверждение нормы сохраняет формулир�
   await expect(leftFibular.locator('.vessel-line')).toHaveCSS('stroke', 'rgb(199, 50, 69)');
   await confirm.click();
   await expect(confirm).toBeDisabled();
-  await expect(lines('normal')).toHaveCount(20);
+  await expect(lines('normal')).toHaveCount(24);
   await expect(lines('template-normal')).toHaveCount(0);
   await expect(rightTibial).toHaveAttribute('data-visual', 'limited');
   await expect(leftTibial).toHaveAttribute('data-visual', 'unassessed');
@@ -270,8 +330,8 @@ test('подтверждение нормы сохраняет формулир�
   await expect.poll(clipboard).toBe(conclusion);
 
   await reset.click();
-  await expect(lines('template-normal')).toHaveCount(23);
-  await expect(lines('unassessed')).toHaveCount(0);
+  await expect(lines('template-normal')).toHaveCount(27);
+  await expect(lines('unassessed')).toHaveCount(1);
   await expect(confirm).toBeEnabled();
   await expect(reset).toBeDisabled();
   await copyProtocol.click();
@@ -342,6 +402,6 @@ test('поля без эквивалента, сброс, вкладки и пр
   await expect(page.locator('#artery-diagram')).toHaveCount(0);
   await expect(page).toHaveURL(/\?protocol=cta-legs$/);
   await d.toggle.click();
-  await expect(page.locator('#artery-diagram [data-visual="template-normal"]')).toHaveCount(23);
-  await expect(page.locator('#artery-diagram [data-visual="unassessed"]')).toHaveCount(0);
+  await expect(page.locator('#artery-diagram [data-visual="template-normal"]')).toHaveCount(27);
+  await expect(page.locator('#artery-diagram [data-visual="unassessed"]')).toHaveCount(1);
 });

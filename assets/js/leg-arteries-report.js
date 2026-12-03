@@ -14,6 +14,13 @@
     ["fibular", "Малоберцовая артерия"],
     ["posterior-tibial", "Задняя большеберцовая артерия"]
   ];
+  const visceralBranches = [
+    { id: "celiac", name: "Чревный ствол", field: "Чревный ствол" },
+    { id: "superior-mesenteric", name: "Верхняя брыжеечная артерия", field: "ВБА" },
+    { id: "right-renal", name: "Правая почечная артерия", field: "Почечная П" },
+    { id: "left-renal", name: "Левая почечная артерия", field: "Почечная Л" },
+    { id: "inferior-mesenteric", name: "Нижняя брыжеечная артерия", field: "Нижняя брыжеечная артерия", optional: true }
+  ];
   const groups = [
     { side: "central", label: "Аорта", vessels: [
       { id: "aorta", segment: "aorta", name: "Инфраренальный отдел брюшной аорты" }
@@ -170,7 +177,7 @@
     };
   }
 
-  const api = { groups, vessels, statuses, fieldOptions, locations, lesionFields, numericFields, numericValue,
+  const api = { groups, vessels, visceralBranches, statuses, fieldOptions, locations, lesionFields, numericFields, numericValue,
     statusOf, visualState, createAssessment };
   if (typeof module === "object" && module.exports) module.exports = api;
   else window.RH_LEG_ARTERIES = api;
