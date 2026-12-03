@@ -16,6 +16,7 @@ ct-chest-short.md
 ct-chest-ldct.md
 cta-pulmonary.md
 cta-thoracic-aorta.md
+cta-thoracoabdominal-aorta.md
 ct-coronary-calcium.md
 ct-abdomen.md
 ct-abdomen-contrast.md

@@ -1,4 +1,4 @@
-# не публиковать на сайте (git archive в pages.yml их пропускает)
+# не публиковать при сборке GitHub Pages
 tests/ export-ignore
 radhelper-workflow/* export-ignore
 radhelper-workflow/index.html -export-ignore
@@ -14,3 +14,4 @@ package.json export-ignore
 package-lock.json export-ignore
 .gitignore export-ignore
 .gitattributes export-ignore
+scripts/pages/ export-ignore

@@ -2,6 +2,7 @@
   "name": "radhelper",
   "private": true,
   "scripts": {
+    "build:pages": "node scripts/pages/build.cjs",
     "test": "node --test",
     "test:browser": "playwright test",
     "news:screenshot": "node scripts/news-screenshot.cjs"

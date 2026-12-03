@@ -1,4 +1,8 @@
 {
+  "protocol:cta-thoracoabdominal-aorta": {
+    "type": "new",
+    "date": "2026-12-03"
+  },
   "guide:contrast-volume": {
     "elements": {
       "plain-flow": "2026-12-02"
