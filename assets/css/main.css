@@ -373,23 +373,36 @@
   body.home #q:focus { outline: none; border-color: var(--accent); }
   body.home main { display: none; }
 
-  /* Новости на главной: под поиском у врача, под оглавлением у лаборанта */
+  /* Выпуски на главной и в истории обновлений */
   .news { display: none; }
-  body.home .news:not([hidden]) { display: block; max-width: 620px; margin: 18px auto 0; padding: 0 16px;
-    color: var(--muted); font-size: 0.95rem; line-height: 1.45; }
+  body.home #news:not([hidden]), #newsArchive:not([hidden]) {
+    display: block; max-width: 620px; margin: 18px auto 0; padding: 0 16px;
+    color: var(--muted); font-size: 0.95rem; line-height: 1.45; overflow-wrap: anywhere;
+  }
   .news h2 { margin: 0 0 6px; font-size: 0.85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .news h3 { margin: 0; font-size: inherit; }
+  .news a { color: var(--accent); }
+  .news-release { padding: 8px 0; }
+  .news-release + .news-release { border-top: 1px solid var(--line); }
+  .news-release summary { cursor: pointer; color: var(--ink); }
+  .news-period { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
+  details.news-release > summary { margin-inline-start: 1.1em; list-style-position: outside; }
   .news-badge { display: inline-block; padding: 0 6px; border-radius: 8px;
     background: var(--head); color: var(--accent); font-size: 0.72rem; font-weight: 600; }
-  .news a { color: var(--accent); }
-  .news h2 a { text-decoration: none; }
-  .news .try { color: var(--accent); cursor: pointer; border-bottom: 1px dashed var(--accent); }
-  .news ul { margin: 0; padding: 0; list-style: none; }
-  .news li { display: flex; align-items: flex-start; gap: clamp(8px, 2vw, 14px); margin: 0; padding: 8px 0; }
-  .news li + li { border-top: 1px solid var(--line); }
-  .news-copy { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-  .news-title { color: var(--ink); }
-  .news-summary { margin-top: 3px; }
-  .news-thumbnail-link { display: block; flex: 0 0 min(30%, 164px); min-width: 0; cursor: zoom-in; }
+  .news-title { color: var(--ink); font-weight: 700; }
+  .news-intro { display: flex; align-items: flex-start; gap: clamp(8px, 2vw, 14px); margin: 8px 0; }
+  .news-summary { flex: 1; min-width: 0; margin: 0; }
+  .news-paragraph { margin: 8px 0; }
+  .news-release ul { margin: 6px 0; padding-left: 1.2em; }
+  .news-release li + li { margin-top: 5px; }
+  .news-day { margin: 10px 0 0; font-weight: 600; }
+  .news-past-summary { margin: 4px 0; font-size: 0.88rem; }
+  .news-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: 0.85rem; }
+  .news-archive-link { display: inline-block; margin-top: 6px; text-decoration: none; }
+  .news-archive-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+  .news-thumbnail-link { display: block; width: min(100%, 164px); cursor: zoom-in; }
+  .news-intro .news-thumbnail-link { flex: 0 0 min(30%, 164px); }
+  .news-release li .news-thumbnail-link { margin: 4px 0; }
   .news-thumbnail-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .news-thumbnail { display: block; width: 100%; height: auto; max-height: 140px;
     object-fit: contain; border: 1px solid var(--line); border-radius: 6px; }
@@ -410,9 +423,9 @@
   .lablinks { display: none; }
   body.home .lablinks:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
     max-width: 620px; margin: 16px auto 0; padding: 0 16px; }
-  .lablinks button { padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+  .lablinks button, .news a.news-archive-link { padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card);
     color: var(--ink); font: inherit; font-size: 0.95rem; cursor: pointer; }
-  .lablinks button:hover { border-color: var(--accent); }
+  .lablinks button:hover, .news a.news-archive-link:hover { border-color: var(--accent); }
   /* Экстренное: красные кнопки сверху на главной лаборанта, плавающая кнопка SOS на остальных страницах */
   .soslinks { display: none; }
   body.home.lab header.top { padding-top: 46px; }   /* место под ссылку «Помощник рентгенолога» в углу */
@@ -468,22 +481,12 @@
   /* «Частые вопросы о катетерах»: вопрос — отдельной строкой и другим цветом, чтобы не сливался с ответом */
   #catheter-faq .body p > b:first-child { display: block; color: var(--accent); margin-bottom: 2px; }
 
-  /* Архив новостей открывается из заголовка ленты. */
-  .news-arch { width: min(620px, calc(100vw - 24px)); max-height: min(80vh, 80dvh); padding: 0;
-    border: 1px solid var(--line); border-radius: 14px; background: var(--card); color: var(--ink); }
-  .news-arch::backdrop { background: rgba(0, 0, 0, .45); }
-  .news-arch-h { position: sticky; top: 0; display: flex; align-items: center; justify-content: space-between; gap: 12px;
-    padding: 10px 10px 10px 16px; background: var(--card); border-bottom: 1px solid var(--line); }
-  .news-arch-h b { font-size: 0.85rem; letter-spacing: .06em; text-transform: uppercase; }
-  .news-arch-x { width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px;
+  body.news-history > header.top,
+  body.news-history > main:not(.news-archive),
+  body.news-history #sosFab { display: none; }
+  #newsArchive h1 { margin: 12px 0 8px; color: var(--ink); font-size: 1.45rem; }
+  .news-image-heading button { flex: none; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px;
     background: var(--card); color: var(--ink); font-size: 1rem; cursor: pointer; }
-  .news-all { padding: 12px 16px 18px; font-size: 0.95rem; line-height: 1.45; }
-  .news-all h2 { margin: 0 0 6px; font-size: 0.85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
-  .news-all ul { margin: 0; padding-left: 1.1em; }
-  .news-all li { margin: 3px 0; }
-  .news-all ul + h2 { margin-top: 16px; }
-  .news-all a { color: var(--accent); }
-  .news-all .try { color: var(--accent); cursor: pointer; border-bottom: 1px dashed var(--accent); }
 
   .catalog { display: none; }
   body.home:not(.lab) .catalog:not([hidden]) { display: block; max-width: 620px; margin: 12px auto 0; text-align: center; }

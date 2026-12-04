@@ -69,11 +69,11 @@ test('объединённая КТА открывается по прямой �
 });
 
 test('новый шаблон виден в каталоге, поиске и новостях отдельно от КТА грудной аорты', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-03T12:00:00+03:00'));
+  await page.clock.setFixedTime(new Date('2026-12-04T12:00:00+03:00'));
   await page.goto('/');
-  const news = page.locator('#news').getByRole('listitem').filter({ has: page.locator('a[href="' + url.slice(1) + '"]') });
-  await expect(news.locator('.news-badge')).toHaveText('Новое');
-  await news.getByRole('link', { name: 'Открыть шаблон' }).click();
+  const release = page.locator('#news .news-latest');
+  await expect(release.locator('.news-badge')).toBeVisible();
+  await release.locator('a[href="./' + url.slice(1) + '"]').first().click();
   await expect(page).toHaveURL(url);
   await expect(page.locator('#study h2 .update-badge')).toHaveText('Новое');
   await page.goto('/');

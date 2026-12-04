@@ -142,14 +142,13 @@ test('будущая дата и независимый срок для внут
   await expect(badge(study(page).getByRole('tab', { name: 'Подробно', exact: true }))).toHaveCount(0);
 });
 
-test('LabHelper показывает одну и ту же метку в оглавлении и справочном разделе', async ({ page }) => {
+test('LabHelper: плашки инструмента и выпуска действуют в разные сроки', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-23T20:55:00Z') });
   await page.clock.pauseAt(new Date('2026-11-23T20:59:59.999Z'));
   await page.goto('/?lab');
   const button = page.getByRole('button', { name: 'Расчет СКФ', exact: true });
   const section = under(page, '#egfr .t', 'guide:egfr');
-  const teaser = page.locator('#news li').filter({ has: page.locator('.news-title', { hasText: /^Расчёт СКФ$/ }) });
-  const tag = teaser.locator('.news-badge');
+  const tag = page.locator('#news #release-2026-12-02 .news-badge');
   await expect(button).toBeVisible();
   await expect(section).toBeAttached();
   await expect(tag).toBeAttached();
@@ -162,14 +161,18 @@ test('LabHelper показывает одну и ту же метку в огл�
   await expect(button).toHaveAccessibleName('Расчет СКФ');
   await expect(button).toHaveAccessibleDescription('Новое');
   await expect(badge(section)).toHaveText('Новое');
+  await expect(tag).toBeHidden();
+  const day = 24 * 60 * 60 * 1000;
+  await page.clock.fastForward(8 * day);
   await expect(tag).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-  await page.clock.fastForward(14 * 24 * 60 * 60 * 1000 - 1);
+  await page.clock.fastForward(6 * day - 1);
   await expect(badge(button)).toBeVisible();
-  await expect(tag).toBeVisible();
   await page.clock.runFor(1);
   await expect(badge(button)).toHaveCount(0);
   await expect(badge(section)).toHaveCount(0);
+  await expect(tag).toBeVisible();
+  await page.clock.fastForward(day);
   await expect(tag).toBeHidden();
   await button.click();
   await expect(page).toHaveURL('/?lab#egfr');
@@ -189,9 +192,9 @@ test('опубликованные метки используют даты из
   await page.goto('/?lab');
   await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveText('Обновлено');
   await expect(badge(under(page, '.lab-workflow-entry a', 'tool:radhelper-workflow'))).toHaveText('Новое');
-  await expect(page.locator('#news')).not.toContainText('Котик в логотипе LabHelper');
-  await page.getByRole('link', { name: 'Что нового' }).click();
-  await expect(page.getByRole('dialog', { name: 'Архив новостей' })).toContainText('Котик в логотипе LabHelper');
+  await expect(page.locator('#news').getByText('Котик в логотипе LabHelper', { exact: false })).toBeHidden();
+  await page.getByRole('link', { name: 'Предыдущие обновления' }).click();
+  await expect(page.locator('#newsArchive')).toContainText('Котик в логотипе LabHelper');
 });
 
 test('самостоятельные инструменты используют те же даты и сохраняют имена заголовков', async ({ page }) => {
@@ -249,10 +252,11 @@ for (const failure of ['404', 'сетевая ошибка', 'некоррект
 test('лента и архив сохраняют новость об экспорте схемы артерий', async ({ page }) => {
   await page.goto('/');
   const news = page.locator('#news');
-  await expect(news.getByText('Схема артерий в PNG', { exact: true })).toBeVisible();
+  await expect(news.getByRole('img', { name: 'Схема артерий в PNG' })).toBeVisible();
   await expect(news.getByText('Метки новых функций', { exact: true })).toHaveCount(0);
-  await news.getByRole('link', { name: 'Что нового' }).click();
-  const archive = page.getByRole('dialog', { name: 'Архив новостей' });
-  await expect(archive).toContainText('Откроется сохранение PNG с отметками, легендой и подписью RadHelper.ru.');
-  await expect(archive.locator('.news-thumbnail')).toHaveCount(0);
+  await news.getByRole('link', { name: 'Предыдущие обновления' }).click();
+  const archive = page.locator('#newsArchive');
+  await archive.getByText('Два сустава, одна аорта и схема на вынос', { exact: true }).click();
+  await expect(archive.getByText(/Откроется сохранение PNG с отметками, легендой и подписью RadHelper.ru/)).toBeVisible();
+  await expect(archive.getByRole('img', { name: 'Схема артерий в PNG' })).toBeVisible();
 });

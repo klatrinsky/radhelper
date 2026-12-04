@@ -24,7 +24,7 @@ test('дата публикации должна существовать и б�
   assert.equal(startOf('2028-02-29'), Date.parse('2028-02-28T21:00:00Z'));
 });
 
-test('опубликованные метки и анонсы имеют даты, а ключи меток ведут к существующим инструментам', () => {
+test('опубликованные метки имеют даты и ведут к существующим инструментам', () => {
   const { existsSync } = require('node:fs');
   const { join } = require('node:path');
   const { ROOT } = require('./env');
@@ -39,11 +39,33 @@ test('опубликованные метки и анонсы имеют дат�
     if (record.type) assert.notEqual(startOf(record.date), null, key);
     for (const date of Object.values(record.elements ?? {})) assert.notEqual(startOf(date), null, key);
   }
+});
+
+test('выпуски датированы, имеют уникальные адреса и укладываются в редакционный лимит', () => {
   for (const source of ['content/news.md', 'content/news_lab.md']) {
-    let date;
-    for (const line of read(source).split(/\r?\n/)) {
-      if (line.startsWith('# ')) date = line.match(/\{date=([^{}]*)\}$/)?.[1];
-      if (line.trimStart().startsWith('> **')) assert.notEqual(startOf(date), null, source + ': ' + line);
+    const ids = new Set();
+    const releases = read(source).split(/^# /m).slice(1);
+    assert.ok(releases.length > 0, source);
+    for (const [index, release] of releases.entries()) {
+      const [heading, ...lines] = release.split(/\r?\n/);
+      const match = heading.match(/\{date=([^ ]+) week=([^ }]+)(?: id=([a-z0-9-]+))?\}$/);
+      assert.ok(match, heading);
+      const [, date, week, id = date] = match;
+      assert.notEqual(startOf(date), null, heading);
+      assert.notEqual(startOf(week), null, heading);
+      assert.equal(new Date(week).getUTCDay(), 1, heading);
+      assert.equal(ids.has(id), false, heading);
+      ids.add(id);
+      const editorial = lines.join('\n').split(/^## /m)[0].split('\n')
+        .filter(line => line.trim() && !/^(?:!\[|> |[-*] )/.test(line));
+      if (index === 0 || editorial.length) {
+        assert.ok(editorial.length, heading);
+        assert.ok(Array.from(editorial.join('\n\n')).length <= 5000, heading);
+        assert.match(editorial.join('\n'), /\]\((?:\?|\.\/)/, heading);
+      } else {
+        assert.ok(lines.some(line => /^[-*] /.test(line)), heading);
+      }
+      assert.ok(lines.filter(line => line.startsWith('![')).length <= 1, heading);
     }
   }
 });

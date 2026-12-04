@@ -41,7 +41,7 @@
     <a href="./radhelper-workflow/" data-update-item="tool:radhelper-workflow">Технологические карты КТ</a>
   </div>
   <nav class="lablinks" id="labLinks" aria-label="Разделы" hidden></nav>
-  <div class="news" id="news" hidden></div>
+  <section class="news" id="news" aria-labelledby="newsTitle" hidden></section>
 </header>
 
 <main class="wrap">
@@ -49,6 +49,12 @@
   <section class="study" id="study" hidden></section>
   <div id="list"><p class="empty">Загрузка…</p></div>
   <p class="empty" id="none" hidden>Ничего не найдено.</p>
+</main>
+
+<main class="news news-archive" id="newsArchive" hidden>
+  <a class="news-home" href="./">← На главную</a>
+  <h1>История обновлений</h1>
+  <div class="news-all" aria-live="polite">Загрузка…</div>
 </main>
 
 <footer class="wrap">
@@ -77,14 +83,9 @@
     </a>
   </nav>
 </footer>
-<dialog class="news-arch" id="newsArchive" aria-labelledby="newsArchiveTitle">
-  <div class="news-arch-h"><b id="newsArchiveTitle">Архив новостей</b>
-    <button type="button" class="news-arch-x" aria-label="Закрыть">✕</button></div>
-  <div class="news-all" id="newsArchiveBody"></div>
-</dialog>
 <dialog class="news-image" id="newsImage" aria-labelledby="newsImageTitle">
   <div class="news-image-heading"><b id="newsImageTitle">Скриншот новости</b>
-    <button class="news-arch-x" type="button" aria-label="Закрыть" autofocus>✕</button></div>
+    <button type="button" aria-label="Закрыть" autofocus>✕</button></div>
   <img alt="">
 </dialog>
 <script src="assets/js/app.js"></script>
@@ -120,10 +121,13 @@
 <script src="assets/js/clipboard.js"></script>
 <script src="assets/js/template-engine.js"></script>
 
-<script>window.RH_APP.start();</script>
 <script src="assets/js/news.js"></script>
-
-<script>window.RH_APP.bindHome();</script>
+<script>
+  if (document.getElementById("newsArchive").hidden) {
+    window.RH_APP.start();
+    window.RH_APP.bindHome();
+  }
+</script>
 
 </body>
 </html>

@@ -1,6 +1,4 @@
 const { test, expect } = require('@playwright/test');
-const { readFileSync } = require('node:fs');
-const { join } = require('node:path');
 
 const brainProtocol = '/?protocol=ct-brain-short';
 const findingsLabel = 'Дополнительные находки';
@@ -85,7 +83,7 @@ test('подвал показывает условия и четыре подп�
   const supportsHover = await page.evaluate(() => matchMedia('(hover: hover)').matches);
   for (const [url, notice] of homePages) {
     await page.goto(url);
-    await expect(page.locator('#news h2 a')).toHaveText('Что нового');
+    await expect(page.locator('#news h2')).toHaveText('Что нового');
     await expect(footer.locator('p')).toHaveText([
       notice,
       '© 2026 Е. А. Круглов · Условия использования RadHelper',
@@ -164,39 +162,26 @@ test('подвал центрирует ссылки и иконки на гла
   }
 });
 
-test('анонсы врача помещаются на экране, ведут к протоколам и сохраняют полный архив', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2027-01-01T12:00:00Z'));
-  const newsMd = readFileSync(join(__dirname, '../../content/news.md'), 'utf8');
-  const extra = '\n# 1 января 2025\n- Запись для проверки лимита.\n  > **Шестой анонс** Запись для проверки лимита.\n';
-  await page.route('**/content/news.md', route =>
-    route.fulfill({ contentType: 'text/plain; charset=utf-8', body: newsMd + extra }), { times: 1 });
-  await page.goto('/');
-  const news = page.locator('#news');
-  const items = news.getByRole('listitem');
-  await expect(items).toHaveCount(5);
-  await expect(news.locator('.news-badge:visible')).toHaveCount(0);
-  expect(await news.evaluate(box => box.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-
-  await news.getByRole('link', { name: 'Что нового' }).click();
-  const archive = page.getByRole('dialog', { name: 'Архив новостей' });
-  await expect(archive).toBeVisible();
-  await expect(archive).toContainText('Вычитание из десяти мы доверили сайту');
-  await expect(archive).toContainText('Запись для проверки лимита.');
-  await archive.getByRole('button', { name: 'Закрыть' }).click();
-  await expect(archive).toBeHidden();
-
-  const links = items.locator('a[href^="?protocol="]');
-  await expect(links).toHaveCount(5);
-  for (let i = 0; i < 5; i++) {
-    const link = links.nth(i);
-    const href = await link.getAttribute('href');
-    await link.click();
+test('ссылки из выпуска врача открывают нужные протоколы и поиск', async ({ page }) => {
+  const url = '/?updates#release-2026-12-04';
+  await page.goto(url);
+  const links = page.locator('#release-2026-12-04 a[href^="./?protocol="]');
+  await expect(links).toHaveCount(17);
+  const hrefs = await links.evaluateAll(items => [...new Set(items.map(item => item.search))]);
+  expect(hrefs.length).toBe(8);
+  for (const href of hrefs) {
+    await page.goto(url);
+    await page.locator(`#release-2026-12-04 a[href="./${href}"]`).first().click();
     await expect(page).toHaveURL('/' + href);
     const protocol = new URLSearchParams(href).get('protocol');
     await expect(page.locator('#study')).toHaveAttribute('data-src', `content/templates/${protocol}.md`);
-    await expect(news).toBeHidden();
-    await page.goBack();
+    await expect(page.locator('#news')).toBeHidden();
   }
+  await page.goto('/?updates#release-2026-11-15');
+  await page.getByRole('link', { name: '«денситометрии»', exact: true }).first().click();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('searchbox')).toHaveValue('денситометрии');
+  await expect(page.locator('#study')).toBeVisible();
 });
 
 test('каталог свёрнут, группы открываются независимо, а поиск скрывает каталог', async ({ page }) => {

@@ -2,7 +2,7 @@
   "use strict";
 
   const hour = 60 * 60 * 1000;
-  const duration = 14 * 24 * hour;
+  const day = 24 * hour;
 
   function startOf(date) {
     if (typeof date !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
@@ -11,9 +11,9 @@
     return utc - 3 * hour; // Полночь по Москве.
   }
 
-  const isActive = (start, now) => start !== null && start <= now && now < start + duration;
+  const isActive = (start, now, days = 14) => start !== null && start <= now && now < start + days * day;
 
-  function watch(starts, render) {
+  function watch(starts, render, days = 14) {
     let timer;
     function refresh() {
       clearTimeout(timer);
@@ -23,7 +23,7 @@
       for (const start of starts) {
         if (start === null) continue;
         if (start > now) next = Math.min(next, start);
-        else if (isActive(start, now)) next = Math.min(next, start + duration);
+        else if (isActive(start, now, days)) next = Math.min(next, start + days * day);
       }
       if (Number.isFinite(next)) timer = setTimeout(refresh, Math.min(next - Date.now(), 2147483647));
     }

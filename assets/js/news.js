@@ -1,79 +1,115 @@
-/* «Что нового»: content/news.md у врача, content/news_lab.md у лаборанта. «# … {date=ГГГГ-ММ-ДД}» — дата, «- …» — новость.
-   «  > **Заголовок** Описание [ссылка](?protocol=…)» — анонс под полной записью; описание до 160 знаков.
-   «  ![Подпись](assets/img/news/файл.webp)» добавляет миниатюру к анонсу.
-   После изображения можно указать {dark=assets/img/news/файл-dark.webp}.
-   [[слово]] подставляет запрос в поиск врача; [текст](?lab#раздел) открывает раздел у лаборанта.
-   Записи идут от новых к старым. В новых датах указываем год. */
 (function () {
   const box = document.getElementById("news");
-  const q = document.getElementById("q");
-  const dlg = document.getElementById("newsArchive");
-  const all = document.getElementById("newsArchiveBody");
   if (!box || location.protocol === "file:") return;
-  const { startOf, isActive, watch } = window.RH_PUBLICATION;
+
   const lab = window.RH_LAB;
-  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  const line = s => esc(s)
-    .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-    .replace(/\[\[([^\]]+)\]\]/g, '<span class="try" role="button" tabindex="0" data-q="$1">«$1»</span>')
-    .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>')
-    .replace(/\[([^\]]+)\]\(((?:\?|\.\/|\/)[^)\s]*)\)/g, '<a href="$2">$1</a>');   // ссылка внутри сайта, например ?lab
-  const list = (items, render = line) => "<ul>" + items.map(i => "<li>" + render(i) + "</li>").join("") + "</ul>";
+  const homeUrl = lab ? "./?lab" : "./";
+  const archiveUrl = lab ? "./?lab&updates" : "./?updates";
+  const params = new URLSearchParams(location.search);
+  const oldArchiveLink = location.hash === "#newsArchive";
+  const archive = oldArchiveLink || params.has("updates");
+  const historyView = document.getElementById("newsArchive");
+  const { startOf, isActive, watch } = window.RH_PUBLICATION;
+  const day = 86400000;
+  const badgeDays = 7;
+  const dateFormat = new Intl.DateTimeFormat("ru-RU", {
+    day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
+  });
+  const imagePattern = /^!\[([^\]]+)\]\((assets\/img\/news\/[a-z0-9_-]+\.(?:webp|png|jpe?g))\)(?:\s+\{dark=(assets\/img\/news\/[a-z0-9_-]+\.(?:webp|png|jpe?g))\})?$/i;
+  const esc = s => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const line = s => s.replace(
+    /\*\*([^*]+)\*\*|\[\[([^\]]+)\]\]|\[([^\]]+)\]\(((?:https?:\/\/|\?|\.\/|\/)[^)\s]*)\)|[^\[*]+|./g,
+    (token, bold, search, label, href) => {
+      if (bold) return `<strong>${esc(bold)}</strong>`;
+      if (search) return `<a href="./?news-search=${encodeURIComponent(search)}">«${esc(search)}»</a>`;
+      if (href) {
+        const external = /^https?:/.test(href) ? ' target="_blank" rel="noopener"' : "";
+        const url = href.startsWith("?") ? "./" + href : href;
+        return `<a href="${esc(url)}"${external}>${esc(label)}</a>`;
+      }
+      return esc(token);
+    }
+  );
+
   function parseNews(text) {
-    const blocks = [];
-    let item, preview;
+    const releases = [];
+    let release, section, item;
     for (const raw of text.split(/\r?\n/)) {
       const row = raw.trim();
+      const heading = row.match(/^# (.+) \{date=(\d{4}-\d{2}-\d{2}) week=(\d{4}-\d{2}-\d{2})(?: id=([a-z0-9-]+))?\}$/);
       if (row.startsWith("# ")) {
-        const [title, date] = row.slice(2).split(/\s+\{date=([^{}]*)\}$/);
-        blocks.push({ title, start: startOf(date), items: [] });
-        item = preview = null;
+        release = section = item = null;
+        if (!heading) continue;
+        const [, title, date, week, id = date] = heading;
+        const start = startOf(date);
+        const monday = Date.parse(week + "T00:00:00Z");
+        if (start === null || startOf(week) === null || new Date(monday).getUTCDay() !== 1) continue;
+        release = { title, date, start, id: "release-" + id, monday, paragraphs: [], sections: [] };
+        releases.push(release);
+      } else if (!release) {
+        continue;
+      } else if (row.startsWith("## ")) {
+        section = { title: row.slice(3).replace(/\s+\{date=[^{}]+\}$/, ""), items: [] };
+        release.sections.push(section);
+        item = null;
       } else if (/^[-*] /.test(row)) {
-        if (!blocks.length) blocks.push({ title: "", start: null, items: [] });
-        item = { text: row.slice(2), previews: [] };
-        blocks.at(-1).items.push(item);
-        preview = null;
-      } else if (item) {
-        const teaser = row.match(/^> \*\*([^*]+)\*\* (.+)$/);
-        const image = row.match(/^!\[([^\]]+)\]\((assets\/img\/news\/[a-z0-9_-]+\.(?:webp|png|jpe?g))\)(?:\s+\{dark=(assets\/img\/news\/[a-z0-9_-]+\.(?:webp|png|jpe?g))\})?$/i);
-        if (teaser) {
-          preview = { title: teaser[1], text: teaser[2], start: blocks.at(-1).start };
-          item.previews.push(preview);
-        } else if (image) {
-          const owner = preview || item;
-          owner.image ||= { alt: image[1], src: image[2], dark: image[3] };
+        if (!section) {
+          section = { items: [] };
+          release.sections.push(section);
+        }
+        item = { text: row.slice(2), notes: [] };
+        section.items.push(item);
+      } else if (row.startsWith("> ")) {
+        if (item) item.notes.push({ text: row.slice(2) });
+        else release.summary = row.slice(2);
+      } else {
+        const image = row.match(imagePattern);
+        if (image) {
+          const [, alt, src, dark] = image;
+          if (item) item.notes.push({ image: { alt, src, dark } });
+          else release.image ||= { alt, src, dark };
+        } else if (row && !section) {
+          release.paragraphs.push(row);
         }
       }
     }
-    return blocks.filter(block => block.items.length);
+    return releases.filter(release => release.paragraphs.length || release.sections.some(section => section.items.length))
+      .sort((a, b) => b.start - a.start);
   }
 
-  function legacyTeaser(item) {
-    const titled = item.text.match(/^\*\*([^*]+)\*\*[.!?]?\s+(.+)$/);
-    return titled ? { title: titled[1], text: titled[2], image: item.image } : item;
+  const images = [];
+  const thumbnail = config => config ? `<span data-news-image="${images.push(config) - 1}"></span>` : "";
+  function heading(release) {
+    return `<span class="news-title">${esc(release.title)}</span> <span class="news-badge" hidden>Новое</span>
+      <span class="news-period">${dateFormat.formatRange(release.monday, release.monday + 6 * day)}</span>`;
+  }
+  function intro(release) {
+    const [opening = release.summary || "", ...paragraphs] = release.paragraphs;
+    return `<div class="news-intro"><p class="news-summary">${line(opening)}</p>${thumbnail(release.image)}</div>` +
+      paragraphs.map(text => `<p class="news-paragraph">${line(text)}</p>`).join("");
+  }
+  function changes(release) {
+    return release.sections.map(({ title, items }) =>
+      (title ? `<p class="news-day">${esc(title)}</p>` : "") +
+      "<ul>" + items.map(({ text, notes }) =>
+        `<li>${line(text)}${notes.map(note => note.image ? thumbnail(note.image) :
+          `<p class="news-past-summary">${line(note.text)}</p>`).join("")}</li>`
+      ).join("") + "</ul>"
+    ).join("");
+  }
+  function render(release, latest) {
+    if (latest) {
+      return `<article class="news-release news-latest" id="${release.id}">
+        <h3>${heading(release)}</h3>${intro(release)}
+        ${release.paragraphs.length ? "" : changes(release)}</article>`;
+    }
+    return `<details class="news-release" id="${release.id}"><summary>${heading(release)}</summary>
+      ${intro(release)}${changes(release)}
+      <p class="news-meta"><time datetime="${release.date}">Опубликовано ${dateFormat.format(Date.parse(release.date))}</time>
+      <a href="${archiveUrl}#${release.id}">Ссылка на выпуск</a></p></details>`;
   }
 
-  function limitSummary(summary) {
-    const walker = document.createTreeWalker(summary, NodeFilter.SHOW_TEXT, {
-      acceptNode: node => node.parentElement.closest("a, .try") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT
-    });
-    const text = [];
-    while (walker.nextNode()) text.push(walker.currentNode);
-    const characters = text.map(node => Array.from(node.data));
-    if (characters.reduce((sum, chars) => sum + chars.length, 0) <= 160) return;
-    let remaining = 159;
-    characters.forEach((chars, index) => {
-      if (chars.length > remaining && remaining >= 0) {
-        text[index].data = chars.slice(0, remaining).join("").trimEnd() + "…";
-        remaining = -1;
-      } else {
-        text[index].data = remaining < 0 ? "" : text[index].data;
-        remaining -= chars.length;
-      }
-    });
-  }
-
-  function addThumbnails(recent, items) {
+  function addThumbnails(root) {
     const zoom = document.getElementById("newsImage");
     const modal = typeof zoom?.showModal === "function";
     const full = modal ? zoom.querySelector("img") : null;
@@ -81,9 +117,8 @@
     const renderImages = [];
     let zoomed;
 
-    recent.forEach(({ image: config }, index) => {
-      if (!config) return;
-      const { alt, src, dark } = config;
+    root.querySelectorAll("[data-news-image]").forEach(slot => {
+      const { alt, src, dark } = images[slot.dataset.newsImage];
       const link = document.createElement("a");
       const image = document.createElement("img");
       link.className = "news-thumbnail-link";
@@ -91,7 +126,7 @@
       image.className = "news-thumbnail";
       image.alt = alt;
       link.append(image);
-      items[index].append(link);
+      slot.replaceWith(link);
       let darkFailed = false;
 
       function render() {
@@ -125,7 +160,7 @@
       });
     });
 
-    if (recent.some(item => item.image?.dark)) {
+    if (images.some(image => image.dark)) {
       const render = () => renderImages.forEach(update => update());
       theme?.addEventListener("change", render);
       new MutationObserver(render).observe(document.documentElement, {
@@ -137,63 +172,56 @@
     zoom.addEventListener("click", event => { if (event.target === zoom) zoom.close(); });
   }
 
-  // [[слово]] — подставить в поиск (из архива — сначала закрыть окно)
-  function tryHandlers(root, before) {
-    const go = el => { if (before) before(); q.value = el.dataset.q; q.dispatchEvent(new Event("input")); q.focus(); };
-    root.addEventListener("click", e => { const el = e.target.closest(".try"); if (el) go(el); });
-    root.addEventListener("keydown", e => { const el = e.target.closest(".try"); if (el && e.key === "Enter") go(el); });
+  if (archive) {
+    const name = lab ? "LabHelper" : "RadHelper";
+    document.body.classList.remove("home");
+    document.body.classList.add("news-history");
+    document.getElementById("q").removeAttribute("autofocus");
+    document.title = "История обновлений " + name;
+    historyView.querySelector("h1").textContent = document.title;
+    historyView.querySelector(".news-home").href = homeUrl;
+    historyView.hidden = false;
+    if (oldArchiveLink) history.replaceState(null, "", archiveUrl);
+  } else if (!lab && params.has("news-search")) {
+    document.addEventListener("DOMContentLoaded", () => {
+      const q = document.getElementById("q");
+      q.value = params.get("news-search");
+      history.replaceState(null, "", homeUrl);
+      q.dispatchEvent(new Event("input"));
+    }, { once: true });
   }
-  const close = () => {
-    if (!dlg.open) return;
-    if (typeof dlg.close === "function") dlg.close();
-    else dlg.removeAttribute("open");
-  };
 
-  fetch(lab ? "content/news_lab.md" : "content/news.md", { cache: "no-cache" }).then(r => r.ok ? r.text() : "").then(t => {
-    const blocks = parseNews(t);
-    const entries = blocks.flatMap(block => block.items);
-    const teasers = entries.flatMap(item => item.previews);
-    const recent = (teasers.length ? teasers : entries.map(legacyTeaser)).slice(0, 5);
-    if (!recent.length) return;
-
-    box.innerHTML = "<h2>Что нового</h2>" + list(recent, ({ title, text, start }) =>
-      '<div class="news-copy">' +
-      (start != null ? '<span class="news-badge" hidden>Новое</span> ' : "") +
-      (title ? `<strong class="news-title">${esc(title)}</strong>` : "") +
-      `<div class="news-summary">${line(text)}</div></div>`);
-    box.querySelectorAll(".news-summary").forEach(limitSummary);
-    const items = box.querySelectorAll("li");
-    const starts = recent.map(item => item.start ?? null);
-    if (starts.some(start => start !== null)) {
-      watch(starts, now => items.forEach((item, index) => {
-        const badge = item.querySelector(".news-badge");
-        if (badge) badge.hidden = !isActive(starts[index], now);
-      }));
+  const root = archive ? historyView.querySelector(".news-all") : box;
+  const source = lab ? "content/news_lab.md" : "content/news.md";
+  fetch(source, { cache: "no-cache" }).then(response => {
+    if (!response.ok) throw new Error("Не удалось загрузить выпуски");
+    return response.text();
+  }).then(text => {
+    const releases = parseNews(text);
+    const shown = archive ? releases : releases.slice(0, 1);
+    root.innerHTML = shown.map((release, index) => render(release, !archive && index === 0)).join("");
+    if (archive) {
+      if (!shown.length) root.textContent = "Выпусков пока нет.";
+      const openLinkedRelease = () => {
+        const target = document.getElementById(location.hash.slice(1));
+        if (!target?.matches(".news-all > .news-release")) return;
+        target.open = true;
+        target.scrollIntoView();
+      };
+      openLinkedRelease();
+      window.addEventListener("hashchange", openLinkedRelease);
+    } else if (shown.length) {
+      root.insertAdjacentHTML("afterbegin", '<h2 id="newsTitle">Что нового</h2>');
+      root.insertAdjacentHTML("beforeend", `<a class="news-archive-link" href="${archiveUrl}">Предыдущие обновления</a>`);
+      root.hidden = false;
     }
-    addThumbnails(recent, items);
-    box.hidden = false;
-    tryHandlers(box);
-
-    const heading = box.querySelector("h2");
-    if (!dlg) return;
-    all.innerHTML = blocks.map(b => (b.title ? "<h2>" + line(b.title) + "</h2>" : "") + list(b.items, item => line(item.text))).join("");
-    tryHandlers(all, close);
-    all.addEventListener("click", e => {
-      if (e.target.closest('a[href^="?lab#"]')) close();
-    });
-    const link = document.createElement("a");
-    link.href = "#newsArchive";
-    link.textContent = heading.textContent;
-    link.setAttribute("aria-haspopup", "dialog");
-    heading.replaceChildren(link);
-    const openArchive = () => {
-      if (dlg.open) return;
-      if (typeof dlg.showModal === "function") dlg.showModal(); else dlg.setAttribute("open", "");
-      dlg.scrollTop = 0;
-    };
-    link.addEventListener("click", event => { event.preventDefault(); openArchive(); });
-    if (location.hash === link.hash) openArchive();
-    dlg.querySelector(".news-arch-x").addEventListener("click", close);
-    dlg.addEventListener("click", e => { if (e.target === dlg) close(); });   // клик мимо окна
-  }).catch(() => {});
+    addThumbnails(root);
+    const badges = [...root.querySelectorAll(".news-badge")];
+    const starts = shown.map(release => release.start);
+    if (starts.length) watch(starts, now => badges.forEach((badge, index) => {
+      badge.hidden = !isActive(starts[index], now, badgeDays);
+    }), badgeDays);
+  }).catch(() => {
+    if (archive) root.textContent = "Не удалось загрузить историю обновлений.";
+  });
 })();

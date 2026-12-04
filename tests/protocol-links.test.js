@@ -286,41 +286,31 @@ test("каждый вариант из каталога имеет уникал�
   assert.equal(new Set(ids).size, ids.length);
 });
 
-test("заголовок новостей открывает архив, условия использования находятся в подвале", async t => {
-  const w = await openSite();
-  t.after(() => w.close());
-  const $ = selector => w.document.querySelector(selector);
-  const link = $("#news h2 a");
-  assert.equal(link.textContent, "Что нового");
-  assert.equal(link.hash, "#newsArchive");
-  assert.equal(w.document.querySelectorAll("#news ul").length, 1);
-  const source = read("content/news.md");
-  const previews = [...w.document.querySelectorAll("#news li")];
-  const titles = [...source.matchAll(/^  > \*\*([^*]+)\*\*/gm)].slice(0, 5).map(match => match[1]);
-  assert.equal(previews.length, 5);
-  assert.deepEqual(previews.map(item => item.querySelector(".news-title").textContent), titles);
-  for (const item of previews) {
-    assert.equal(item.querySelector(".news-badge").textContent, "Новое");
-    assert.ok(item.querySelectorAll("img").length <= 1);
-    const summary = item.querySelector(".news-summary").cloneNode(true);
-    summary.querySelectorAll("a").forEach(a => a.remove());
-    const description = summary.textContent.trim();
-    assert.ok(description.length > 0 && description.length <= 160, description);
+test("история сохраняет полные записи, анонсы и иллюстрации обеих лент", async t => {
+  for (const [query, filename] of [["?updates", "news.md"], ["?lab&updates", "news_lab.md"]]) {
+    const w = await openSite({ query });
+    t.after(() => w.close());
+    const $ = selector => w.document.querySelector(selector);
+    const archive = $("#newsArchive");
+    assert.equal(archive.hidden, false);
+    assert.equal($("#news").hidden, true);
+    const source = read("content/" + filename);
+    const entries = source.split("\n").filter(line => /^[-*] /.test(line));
+    assert.equal(archive.querySelectorAll("li").length, entries.length);
+    assert.equal(archive.querySelectorAll(".news-past-summary").length, [...source.matchAll(/^  > /gm)].length);
+    const images = [...source.matchAll(/^ *!\[[^\]]+\]\(([^)]+)\)/gm)].map(match => match[1]).sort();
+    assert.deepEqual([...archive.querySelectorAll("img")].map(img => img.getAttribute("src")).sort(), images);
+    if (filename === "news.md") {
+      assert.match(archive.textContent, /Вычитание из десяти мы доверили сайту/);
+      assert.match(archive.textContent, /Внесены правки в 70 шаблонов/);
+    } else {
+      assert.match(archive.textContent, /Котик в логотипе LabHelper/);
+    }
+    assert.equal($("footer #newsArchiveBtn"), null);
+    assert.equal($("footer p:nth-child(2) a").getAttribute("href"), "pages/terms.html");
+    assert.equal($("footer #lastUpdate"), null);
   }
-  assert.equal($("footer #newsArchiveBtn"), null);
-  assert.equal($("footer p:nth-child(2) a").getAttribute("href"), "pages/terms.html");
-  assert.equal($("footer #lastUpdate"), null);
   assert.match(read("LICENSE"), /CC BY-NC 4\.0/);
-
-  link.click();
-  assert.ok($("#newsArchive").open);
-  const archive = $("#newsArchiveBody");
-  const entries = source.split("\n").filter(line => /^[-*] /.test(line));
-  assert.equal(archive.querySelectorAll("li").length, entries.length);
-  assert.match(archive.textContent, /Вычитание из десяти мы доверили сайту/);
-  assert.match(archive.textContent, /Внесены правки в 70 шаблонов/);
-  $(".news-arch-x").click();
-  assert.equal($("#newsArchive").open, false);
 });
 
 test("КТ височных костей: галерея открывает локальные снимки поверх шаблона", async t => {

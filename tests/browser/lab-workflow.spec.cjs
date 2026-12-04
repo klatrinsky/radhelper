@@ -66,7 +66,12 @@ for (const colorScheme of ['light', 'dark']) {
     await page.goto('/?lab');
     await expect(entry).toBeVisible();
     await expect(toc.getByRole('button', { name: 'Расчет СКФ' })).toBeVisible();
-    await expect(page.locator('#news')).toContainText('Доступны девять экспериментальных технологических карт КТ');
+    const news = page.locator('#news');
+    await expect(news).not.toContainText('Доступны девять экспериментальных технологических карт КТ');
+    await news.getByRole('link', { name: 'Предыдущие обновления' }).click();
+    await expect(page.locator('#newsArchive')).toContainText('Доступны девять экспериментальных технологических карт КТ');
+    await page.getByRole('link', { name: 'На главную' }).click();
+    await expect(entry).toBeVisible();
     const entryBox = await entry.boundingBox();
     const tocBox = await toc.boundingBox();
     expect(entryBox.y + entryBox.height).toBeLessThanOrEqual(tocBox.y);
