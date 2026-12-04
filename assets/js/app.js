@@ -19,6 +19,8 @@
     const { bindGuideSearch, groupStudies, queryWords, rankStudies, bestVariant, groupResults } = window.RH_SEARCH;
     const { copy, bindForm, bindTemplate } = window.RH_CLIPBOARD;
     const { RH_TEMPLATE: buildTemplate } = window;
+    const { mount, identifier } = window.RH_FREQUENT;
+    const frequent = mount(window.RH_LAB);
 
     document.addEventListener("toggle", event => {
       if (event.target instanceof HTMLDetailsElement && event.target.open) loadHintImages(event.target);
@@ -55,6 +57,7 @@
         sec.className = d.sos ? "sec sos" : "sec";
         if (!d.btn) sec.dataset.nobtn = "1";
         sec.id = f.replace(/\.md$/i, "");
+        if (window.RH_LAB) sec.dataset.historyId = identifier(d.historyId, sec.id);
         sec.dataset.words = d.words;
         sec.innerHTML = "<summary><span class=\"t\">" + inline(d.title || f) + "</span>" +
           (d.sub ? '<span class="s">' + inline(d.sub) + "</span>" : "") + "</summary>" +
@@ -94,7 +97,7 @@
       if (searchTemplates) q.addEventListener("input", searchTemplates);
       if (!studyEl.hidden) none.hidden = true;
 
-      navigation.bindLabSections(secs, q, none);
+      navigation.bindLabSections(secs, q, none, frequent);
 
       // «Распечатать на стену»: печатается только этот раздел, раскрытым и крупно
       document.querySelectorAll("details.sec.sos .print-btn").forEach(b => b.addEventListener("click", () => {
@@ -116,6 +119,7 @@
     const studyEl = document.getElementById("study");
 
     const protocolId = v => v.f.replace(/\.md$/i, "");
+    const historyId = v => identifier(v.historyId, protocolId(v));
     const updateKey = v => "protocol:" + protocolId(v);
     const studyUpdateKeys = study => study.variants.map(updateKey).join(" ");
     function protocolUrl(v) {
@@ -128,6 +132,7 @@
     function templates() {
       let studies = [];
       let catalogStarted = false;
+      let searchRequested = false;
       const hint = createHintReader(sections);
 
       // Keep the live form and its calculation state together for each variant.
@@ -149,11 +154,17 @@
             items.map(({ x, i }) => pick(x, i)).join("") + '</div></details>'
           ).join("") + "</div>";
       }
-      function show(found, words, keep) {
-        if (!found.length) { studyEl.hidden = true; studyEl.innerHTML = ""; current = null; return; }
+      function show(found, words, keep, countOpening) {
+        if (!found.length) {
+          studyEl.hidden = true;
+          studyEl.innerHTML = "";
+          current = null;
+          frequent.activate(null);
+          return;
+        }
         if (!keep || !found.includes(current)) current = found[0];
         const s = current;
-        render(found, s, bestVariant(s, words));
+        render(found, s, bestVariant(s, words), countOpening);
       }
       function renderTabs(found, s, vi) {
         const tabs = studyEl.querySelector(".tabs");
@@ -164,7 +175,7 @@
         ).join("");
         tabs.querySelectorAll(".tab").forEach((button, i) => button.onclick = () => render(found, s, i));
       }
-      function render(found, s, vi) {
+      function render(found, s, vi, countOpening = true) {
         current = s;
         const v = s.variants[vi];
         studyEl.hidden = false;
@@ -238,13 +249,14 @@
           });
           loadHintImages(box);
         });
+        frequent.activate(v.kind === "template" ? historyId(v) : null, countOpening);
       }
 
-      function search() {
+      function search(countOpening = true) {
         const words = queryWords(q.value);
         if (!words.length) { show([], words); return; }
         const found = rankStudies(studies, words);
-        show(found, words, true);
+        show(found, words, true, countOpening);
         if (found.length) none.hidden = true;
       }
 
@@ -253,6 +265,14 @@
         catalogStarted = true;
         loadVariants().then(([tl, fl]) => {
           studies = groupStudies(tl.concat(fl));
+          frequent.setEntries(studies.flatMap(study => {
+            const variants = study.variants.filter(v => v.kind === "template");
+            return variants.map(v => ({
+              id: historyId(v),
+              title: variants.length > 1 ? study.title + " · " + v.variant : study.title,
+              href: protocolUrl(v).href
+            }));
+          }));
           if (inProtocolView()) {
             if (!current) return;
             const id = new URLSearchParams(location.search).get("protocol");
@@ -261,7 +281,7 @@
               current = study;
               renderTabs([study], study, study.variants.findIndex(v => protocolId(v) === id));
             }
-          } else if (q.value) search();
+          } else if (q.value) search(frequent.countInitialOpening || searchRequested);
         }).then(() => guidesReady).then(references => {
           window.RH_RENDER_CATALOG(studies, references, protocolUrl, studyUpdateKeys);
         });
@@ -293,7 +313,7 @@
         if (!inProtocolView()) return;
         if (variant) {
           const [study] = groupStudies([variant]);
-          render([study], study, 0);
+          render([study], study, 0, frequent.countInitialOpening);
         } else {
           showStatus("Шаблон по этой ссылке не найден. Воспользуйтесь поиском.");
         }
@@ -303,6 +323,7 @@
       if (inProtocolView()) openProtocol(new URLSearchParams(location.search).get("protocol"));
       else startCatalog();
       return () => {
+        searchRequested = true;
         startCatalog();
         search();
       };

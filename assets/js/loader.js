@@ -51,6 +51,7 @@
     return {
       f, study, text, kind: page ? "page" : "template", page: page ? "pages/" + page : "",
       variant: meta["вариант"] || "Основной",
+      historyId: meta["идентификатор"],
       modality: meta["модальность"] || "",
       alert: meta["внимание"] || "",
       hints: (meta["подсказки"] || "").split(/[,\s]+/).map(s => s.replace(/\.md$/i, "")).filter(Boolean),

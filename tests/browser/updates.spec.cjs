@@ -143,6 +143,10 @@ test('будущая дата и независимый срок для внут
 });
 
 test('LabHelper: плашки инструмента и выпуска действуют в разные сроки', async ({ page }) => {
+  await page.route('**/content/news_lab.md', route => route.fulfill({
+    contentType: 'text/plain; charset=utf-8',
+    body: '# Проверка сроков {date=2026-12-02 week=2026-11-30}\n\nТестовый выпуск.'
+  }));
   await page.clock.install({ time: new Date('2026-11-23T20:55:00Z') });
   await page.clock.pauseAt(new Date('2026-11-23T20:59:59.999Z'));
   await page.goto('/?lab');

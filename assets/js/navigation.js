@@ -19,24 +19,32 @@
     }
   }
 
-  function bindLabSections(secs, q, none) {
+  function bindLabSections(secs, q, none, frequent) {
     // Лаборант: на главной — кнопки всех разделов, чтобы не набирать слова руками
     if (!window.RH_LAB) return;
 
+    const catalog = secs.filter(s => !s.classList.contains("sos") && !s.dataset.nobtn);
+    const historyIds = new Map(catalog.map(s => [s.id, s.dataset.historyId]));
+    frequent.setEntries(catalog.map(s => ({
+      id: historyIds.get(s.id), title: s.querySelector("summary .t").textContent, href: "#" + s.id
+    })));
+    q.addEventListener("input", () => frequent.activate(null));
+
     // показать только выбранные разделы, раскрытыми
-    const only = ids => {
+    const only = (ids, countOpening = true) => {
       q.value = "";
       document.body.classList.remove("home");
       secs.forEach(s => { s.hidden = !ids.includes(s.id); s.open = !s.hidden; });
       none.hidden = true;
       history.replaceState(null, "", "#" + ids[0]);
       window.scrollTo(0, 0);
+      frequent.activate(ids.length === 1 ? historyIds.get(ids[0]) ?? null : null, countOpening);
     };
     const btns = list => list.map(s => '<button type="button" data-id="' + s.id + '" data-update-item="guide:' + s.id + '">' +
       s.querySelector("summary .t").innerHTML + "</button>").join("");
     const sos = secs.filter(s => s.classList.contains("sos"));
     const nav = document.getElementById("labLinks");
-    nav.innerHTML = btns(secs.filter(s => !s.classList.contains("sos") && !s.dataset.nobtn));
+    nav.innerHTML = btns(catalog);
     nav.hidden = false;
     const sosNav = document.getElementById("sosLinks");
     sosNav.innerHTML = btns(sos);
@@ -48,13 +56,13 @@
     document.getElementById("sosFab").addEventListener("click", () => only(sos.map(s => s.id)));
 
     // Прямые ссылки из новостей и переходы по истории внутри входа лаборанта.
-    const openLinkedSection = () => {
+    const openLinkedSection = countOpening => {
       const id = location.hash.slice(1);
-      if (secs.some(s => s.id === id)) only([id]);
+      if (secs.some(s => s.id === id)) only([id], countOpening);
       else if (!id) document.getElementById("homeBtn").click();
     };
-    if (location.hash) openLinkedSection();
-    window.addEventListener("hashchange", openLinkedSection);
+    if (location.hash) openLinkedSection(frequent.countInitialOpening);
+    window.addEventListener("hashchange", () => openLinkedSection(true));
   }
 
   function bindSectionLinks(secs, q) {

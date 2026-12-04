@@ -26,6 +26,7 @@
       if (/^# /.test(t) && !out.title) { flush(); out.title = t.slice(2).trim(); continue; }
       // служебные строки раздела: на экран не выводятся
       if (/^Для:/i.test(t)) { flush(); out.who = t.replace(/^Для:\s*/i, "").trim().toLowerCase().replace(/ё/g, "е"); continue; }
+      if (/^Идентификатор:/i.test(t)) { flush(); out.historyId = t.replace(/^Идентификатор:\s*/i, ""); continue; }
       if (/^Слова:/i.test(t)) { flush(); out.words += " " + t.replace(/^Слова:\s*/i, ""); continue; }
       if (/^Каталог:\s*классификация$/i.test(t)) { flush(); out.classification = true; continue; }
       // «Срочно: да» — экстренный раздел: красная рамка, у лаборанта — красная кнопка вверху главной и кнопка SOS
