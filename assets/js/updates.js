@@ -23,9 +23,10 @@
       const item = labels.has(record.type) && start !== null ? { type: record.type, start, note: typeof record.note === "string" ? record.note.trim() : "" } : null;
       const elements = new Map();
       if (isObject(record.elements)) {
+        const type = record.elementType === "updated" ? "updated" : "new";
         for (const [id, date] of Object.entries(record.elements)) {
           const start = startOf(date);
-          if (/^(?:[a-z0-9_-]+|toggle:[\p{L}\d _–-]+)$/iu.test(id) && start !== null) elements.set(id, { type: "new", start });
+          if (/^(?:[a-z0-9_-]+|toggle:[\p{L}\d _–-]+)$/iu.test(id) && start !== null) elements.set(id, { type, start });
         }
       }
       if (item || elements.size) entries.set(key, { item, elements });

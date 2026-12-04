@@ -125,3 +125,59 @@ test("второй перелом в кратком шаблоне скрыва�
   assert.doesNotMatch(copy(), /Th11|Th12|\?перелом/);
   assert.doesNotMatch(copyConclusion(), /Th11|Th12|\?перелом/);
 });
+
+test("таз: протокол и заключение учитывают стадию каждого сустава", async t => {
+  const {form, copy, copyConclusion, input} = await protocol(t, "pelvis");
+  function choose(name, value) {
+    const field = form.querySelector(`select[aria-label="${name}"]`);
+    field.value = value;
+    field.dispatchEvent(new field.ownerDocument.defaultView.Event("change", {bubbles: true}));
+  }
+  const normal = "0 — норма";
+  const normalConclusion = "Рентгенологических признаков патологических изменений костей таза и тазобедренных суставов не выявлено.";
+  assert.equal(form.querySelector('select[aria-label="стадия справа"]').value, normal);
+  assert.equal(form.querySelector('select[aria-label="стадия слева"]').value, normal);
+  assert.equal(copy(), [
+    "Рентгенография таза выполнена в прямой проекции с включением обоих тазобедренных суставов.",
+    "",
+    "Справа суставная щель не сужена, субхондральный склероз и краевые остеофиты не выявлены.",
+    "",
+    "Слева суставная щель не сужена, субхондральный склероз и краевые остеофиты не выявлены.",
+    "",
+    "Щель лонного сочленения не расширена. Контуры суставных поверхностей ровные, чёткие.",
+    "Целостность костей таза сохранена. Травматических изменений не выявлено.",
+    "Костно-деструктивных изменений не выявлено.",
+  ].join("\n"));
+  assert.equal(copyConclusion(), normalConclusion);
+
+  choose("стадия справа", "II");
+  assert.match(copy(), /Справа суставная щель незначительно сужена, субхондральный склероз не выражен, краевые остеофиты определяются\./);
+  assert.match(copy(), /Слева суставная щель не сужена/);
+  assert.equal(copyConclusion(), "Рентгенологические признаки коксартроза справа, II стадия по Kellgren–Lawrence.");
+
+  choose("стадия слева", "IV");
+  const leftFields = [...form.querySelectorAll(".ln:not([hidden]) input")].filter(field => field.closest(".ln").textContent.startsWith("Слева"));
+  leftFields.slice(0, 3).forEach((field, index) => input(field, [
+    "резко сужена в верхнелатеральном отделе",
+    "выражен в крыше вертлужной впадины",
+    "крупные по краю вертлужной впадины",
+  ][index]));
+  const bilateral = copy();
+  assert.match(bilateral, /Справа суставная щель незначительно сужена, субхондральный склероз не выражен, краевые остеофиты определяются\./);
+  assert.match(bilateral, /Слева суставная щель резко сужена в верхнелатеральном отделе, субхондральный склероз выражен в крыше вертлужной впадины, краевые остеофиты крупные по краю вертлужной впадины\./);
+  assert.equal(copyConclusion(), "Рентгенологические признаки двустороннего коксартроза по Kellgren–Lawrence: справа — II стадия, слева — IV стадия.");
+
+  choose("стадия справа", normal);
+  assert.equal(copyConclusion(), "Рентгенологические признаки коксартроза слева, IV стадия по Kellgren–Lawrence.");
+  choose("стадия справа", "I — сомнительные изменения");
+  assert.match(copy(), /Справа суставная щель сомнительно сужена/);
+  assert.equal(copyConclusion(), [
+    "Рентгенологические признаки коксартроза слева, IV стадия по Kellgren–Lawrence.",
+    "Сомнительные рентгенологические признаки коксартроза справа (I стадия по Kellgren–Lawrence).",
+  ].join("\n"));
+
+  choose("стадия справа", normal);
+  choose("стадия слева", normal);
+  assert.doesNotMatch(copy(), /резко сужена|множественные|верхнелатеральном отделе/);
+  assert.equal(copyConclusion(), normalConclusion);
+});

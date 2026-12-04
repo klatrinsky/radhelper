@@ -202,13 +202,15 @@
     function toggle(inner, target, out, depth) {                         // {а|б|в} или {#имя: а|б|в}
       let name = null, multi = false;
       const ms = inner.match(/^\s*\*([^:|]*):\s*/);                       // {*имя: +а|б|в} — выбор нескольких
-      const explicitSelect = inner.trimStart().startsWith("!");
-      const nm = inner.match(/^\s*[#!]([^:|]+):\s*/);
+      const nm = inner.match(/^\s*(!#|[#!])([^:|]+):\s*/);
+      const requiredText = nm?.[1] === "!#";
+      const explicitSelect = !requiredText && inner.trimStart().startsWith("!");
       if (ms) { multi = true; name = ms[1].trim() || null; inner = inner.slice(ms[0].length); }
-      else if (nm) { name = nm[1].trim(); inner = inner.slice(nm[0].length); }
+      else if (nm) { name = nm[2].trim(); inner = inner.slice(nm[0].length); }
       let opts = splitTop(inner).map(x => x.trim());
       // список: 5 и больше коротких вариантов без полей и скобок (позвонки) — выпадающий список; «+» — выбран по умолчанию
-      const pick = explicitSelect || multi || (opts.length >= 5 && opts.every(o => /^\+?[^\[\]{}()]{1,8}$/.test(o)));
+      const pick = explicitSelect || multi ||
+        (!requiredText && opts.length >= 5 && opts.every(o => /^\+?[^\[\]{}()]{1,8}$/.test(o)));
       const def = pick ? opts.map((o, k) => o.startsWith("+") ? k : -1).filter(k => k >= 0) : [];
       if (pick) opts = opts.map(o => o.replace(/^\+\s*/, ""));
       // связаны переключатели с одним именем или с одинаковыми вариантами
@@ -233,16 +235,20 @@
       const views = opts.map(o => {
         const span = document.createElement("span");
         const p = [];
-        if (!o) { span.className = "opt-empty"; span.textContent = name ? "+ " + name : "—"; }
+        if (!o) {
+          span.className = "opt-empty";
+          span.textContent = requiredText ? "Выбрать: " + name : name ? "+ " + name : "—";
+        }
         else parse(o, span, p, depth + 1);
         wrap.append(span);
         return { span, p, empty: !o };
       });
       const inst = { views, update: () => {
         views.forEach((v, k) => { v.span.hidden = k !== group.i % views.length; });
+        if (requiredText && !views[group.i % views.length].empty) wrap.classList.remove("miss");
         updateVisibility();
       } };
-      views.forEach(v => { if (v.empty) PH_OF.set(v.span, { group, inst }); });
+      views.forEach(v => { if (v.empty && !requiredText) PH_OF.set(v.span, { group, inst }); });
       group.insts.push(inst);
       const show = groupShow(group);
       const next = () => {
@@ -260,6 +266,10 @@
       out.push(() => {
         if (replacedByDisc()) return EMPTY;
         const v = views[group.i % views.length];
+        if (v.empty && requiredText) {
+          missing.push({ label: name, el: wrap, required: true });
+          return "[__]";
+        }
         return v.empty ? EMPTY : v.p.map(f => f()).join("");
       });
       target.append(wrap);

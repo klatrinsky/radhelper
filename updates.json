@@ -1,4 +1,18 @@
 {
+  "protocol:xr-spine-lumbar": {
+    "elements": {
+      "toggle:стадия по зекеру": "2026-12-04"
+    }
+  },
+  "protocol:xr-spine-lumbar-short": {
+    "elements": {
+      "toggle:стадия по зекеру": "2026-12-04"
+    }
+  },
+  "protocol:xr-pelvis": {
+    "type": "new",
+    "date": "2026-12-04"
+  },
   "protocol:cta-bca-stenosis": {
     "type": "updated",
     "date": "2026-12-03",
@@ -19,18 +33,23 @@
   },
   "protocol:xr-shoulder": {
     "type": "updated",
-    "date": "2026-12-02",
-    "note": "Стандартное описание нормы с отдельной оценкой АКС и ручным заключением при патологических находках.",
+    "date": "2026-12-04",
+    "note": "Сторона и проекции выбираются нажатием на текст в описании.",
+    "elementType": "updated",
     "elements": {
-      "toggle:оценка плечевого сустава": "2026-12-02",
-      "toggle:оценка акс": "2026-12-02"
+      "toggle:сторона": "2026-12-04",
+      "toggle:проекции": "2026-12-04"
     }
   },
   "protocol:xr-shoulder-oa": {
-    "type": "new",
-    "date": "2026-12-02",
+    "type": "updated",
+    "date": "2026-12-04",
+    "note": "Степень артроза плечевого сустава по Buscayret меняет описание и автоматически попадает в заключение.",
+    "elementType": "updated",
     "elements": {
-      "toggle:локализация артроза": "2026-12-02"
+      "toggle:сторона": "2026-12-04",
+      "toggle:проекции": "2026-12-04",
+      "toggle:степень артроза": "2026-12-04"
     }
   },
   "protocol:cta-legs": {

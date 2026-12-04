@@ -57,6 +57,7 @@ xr-knee.md
 xr-knee-oa.md
 xr-knee-oa-both.md
 xr-knee-tka.md
+xr-pelvis.md
 xr-hip.md
 xr-hip-oa.md
 xr-hip-oa-both.md

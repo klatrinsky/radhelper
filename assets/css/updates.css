@@ -18,6 +18,8 @@
   color: var(--accent);
 }
 
+[data-update-target] > .update-badge--updated { display: none; }
+
 .update-highlight {
   box-shadow: 0 0 0 2px var(--warn);
 }

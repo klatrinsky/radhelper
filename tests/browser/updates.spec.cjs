@@ -15,7 +15,7 @@ async function openCatalog(page, category) {
 }
 
 test('плашки в каталоге, одиночном и групповом поиске, вкладках и инструменте', async ({ page }) => {
-  await page.clock.setFixedTime(date);
+  await page.clock.setFixedTime(new Date('2026-12-04T12:00:00Z'));
   await page.route('**/updates.json', async route => {
     const upstream = await route.fetch();
     const entries = await upstream.json();
@@ -25,7 +25,7 @@ test('плашки в каталоге, одиночном и групповом
   await page.goto('/');
   await openCatalog(page, 'Рентгенография');
   const shoulder = under(page, '#catalog a', 'protocol:xr-shoulder');
-  await expect(badge(shoulder)).toHaveText('Новое');
+  await expect(badge(shoulder)).toHaveText('Обновлено');
   await expect(shoulder).toHaveAccessibleName('Рентгенография плечевого сустава');
 
   await openCatalog(page, 'Компьютерная томография и ангиография');
@@ -40,7 +40,7 @@ test('плашки в каталоге, одиночном и групповом
 
   const search = page.getByRole('searchbox', { name: 'Поиск' });
   await search.fill('рентген плечевого сустава');
-  await expect(badge(study(page).getByRole('heading', { name: 'Рентгенография плечевого сустава', exact: true }))).toHaveText('Новое');
+  await expect(badge(study(page).getByRole('heading', { name: 'Рентгенография плечевого сустава', exact: true }))).toHaveText('Обновлено');
   await search.fill('ангиография');
   const wide = study(page).locator('.search-group', { has: under(page, '.pick', 'protocol:cta-legs') });
   await wide.locator('summary').click();
