@@ -31,6 +31,26 @@ test('страницы загружаются и работают без зап�
   expect(externalRequests).toEqual([]);
 });
 
+test('На главной RadHelper логотип крупнее и расположен над поиском', async ({ page }) => {
+  const logo = page.getByRole('link', { name: 'На главную RadHelper', exact: true });
+  const search = page.getByRole('searchbox', { name: 'Поиск' });
+  await page.goto('/#radhelper');
+  await expect(logo).toHaveCount(1);
+  const homeLogo = await logo.boundingBox();
+  const homeSearch = await search.boundingBox();
+  expect(homeLogo.y + homeLogo.height).toBeLessThan(homeSearch.y);
+  expect(homeLogo.x).toBeGreaterThanOrEqual(0);
+  expect(homeLogo.x + homeLogo.width).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await search.fill('денситометрия');
+  await expect(logo).toHaveCSS('height', '44px');
+  expect((await logo.boundingBox()).width).toBeLessThan(homeLogo.width);
+  await logo.click();
+  await expect(page).toHaveURL('/#radhelper');
+  await expect(search).toHaveValue('');
+  await expect.poll(async () => (await logo.boundingBox()).width).toBe(homeLogo.width);
+});
+
 test('Логотип LabHelper ведёт на главную из справочных и экстренных разделов', async ({ page }) => {
   const labLogo = page.getByRole('link', { name: 'LabHelper — на главную' });
   const radLogo = page.getByRole('link', { name: 'На главную RadHelper' });

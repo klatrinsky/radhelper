@@ -17,6 +17,9 @@
 .rh-home { display: none; }
 body.home.lab .lab-home { display: flex; font-size: clamp(40px, 14vw, 72px); margin: 0 auto 18px; }
 .rh-nav-logo { flex: none; height: 44px; font-size: clamp(16px, 4vw, 23px); }
+body.home:not(.lab) .bar { flex-wrap: wrap; row-gap: 18px; }
+body.home:not(.lab) #homeBtn { height: auto; font-size: clamp(40px, 14vw, 72px); margin-inline: auto; }
+body.home:not(.lab) #q { flex-basis: 100%; }
 body.lab #homeBtn,
 body.lab #newsArchive .rh-nav-logo,
 body:not(.lab) .lab-news-home { display: none; }
