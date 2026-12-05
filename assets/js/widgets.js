@@ -113,7 +113,7 @@ RH_WIDGETS["contrast-volume"] = function (el) {
   }
   const fmt = n => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");   // 4.5 → «4,5», 3 → «3,0»
 
-  let mode = "plain", conc = null, zone = null;
+  let conc = null, zone = null;
 
   const field = (id, label, ph) =>
     '<div class="w-field" data-f="' + id + '">' +
@@ -126,9 +126,9 @@ RH_WIDGETS["contrast-volume"] = function (el) {
     '<div class="picks w-conc">' +
       Object.keys(K).map(c => '<button type="button" class="pick" data-c="' + c + '" aria-pressed="false">' + c + "</button>").join("") +
     "</div>" +
-    '<div class="tabs w-mode" role="tablist">' +
-      '<button type="button" class="tab" role="tab" data-mode="plain" aria-selected="true">Не ангиография</button>' +
-      '<button type="button" class="tab" role="tab" data-mode="angio" aria-selected="false">Ангиография</button>' +
+    '<div class="tabs w-mode" role="tablist" aria-label="Режим расчёта контраста">' +
+      '<button type="button" class="tab" role="tab" data-mode="plain">Не ангиография</button>' +
+      '<button type="button" class="tab" role="tab" data-mode="angio">Ангиография</button>' +
     "</div>" +
     // --- не ангиография ---
     '<div class="w-pane" data-pane="plain">' +
@@ -233,11 +233,7 @@ RH_WIDGETS["contrast-volume"] = function (el) {
   }
 
   /* ---------- переключатели ---------- */
-  el.querySelectorAll(".w-mode .tab").forEach(b => b.addEventListener("click", () => {
-    mode = b.dataset.mode;
-    el.querySelectorAll(".w-mode .tab").forEach(x => x.setAttribute("aria-selected", x === b));
-    el.querySelectorAll(".w-pane").forEach(p => { p.hidden = p.dataset.pane !== mode; });
-  }));
+  window.RH_TABS($(".w-mode"), el.querySelectorAll(".w-pane"), "contrast-mode", 0);
   el.querySelectorAll(".w-conc .pick").forEach(b => b.addEventListener("click", () => {
     conc = b.dataset.c;
     el.querySelectorAll(".w-conc .pick").forEach(x => x.setAttribute("aria-pressed", x === b));

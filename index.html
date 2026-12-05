@@ -33,6 +33,7 @@
     <a class="rh-logo rh-nav-logo" id="homeBtn" href="./#radhelper" aria-label="На главную RadHelper"><img src="assets/img/brand-slice.png" alt=""><span class="rh-rad"></span><span class="rh-helper"></span></a>
     <a class="home-btn rh-logo" id="labHomeLink" href="./?lab" aria-label="LabHelper — на главную"><img src="assets/img/brand-cat.png" alt=""><span class="rh-lab"></span><span class="rh-helper"></span></a>
     <input id="q" type="search" placeholder="Что описываем?" autofocus autocomplete="off" enterkeyhint="search" aria-label="Поиск">
+    <button type="button" class="sos-fab" id="sosFab" aria-label="SOS — экстренные ситуации" title="Анафилаксия, экстравазация" hidden>SOS</button>
   </div>
   <section class="frequent wrap" id="frequentlyUsed" aria-labelledby="frequentTitle" hidden>
     <div class="frequent-heading">
@@ -51,6 +52,11 @@
   <nav class="lablinks" id="labLinks" aria-label="Разделы" hidden></nav>
   <section class="news" id="news" aria-labelledby="newsTitle" hidden></section>
 </header>
+
+<nav class="sos-switch wrap" id="sosSwitch" aria-label="Навигация по экстренным памяткам" hidden>
+  <a class="sos-return" hidden></a>
+  <a class="sos-next"></a>
+</nav>
 
 <main class="wrap">
   <div id="note"></div>
@@ -99,7 +105,6 @@
 </dialog>
 <script src="assets/js/app.js"></script>
 <div class="toast" id="toast" hidden></div>
-<button type="button" class="sos-fab" id="sosFab" aria-label="Экстренные ситуации" title="Анафилаксия, экстравазация">SOS</button>
 <script src="assets/js/findings.js"></script>
 <script src="assets/js/willis-classification.js"></script>
 <script src="assets/js/willis.js"></script>
@@ -116,6 +121,7 @@
 <script src="assets/js/disc-location-template.js"></script>
 <script src="assets/js/aspects.js"></script>
 <script src="assets/js/stroke-template.js"></script>
+<script src="assets/js/tabs.js"></script>
 <script src="assets/js/widgets.js"></script>
 <script src="assets/js/abdomen-guides.js"></script>
 <script src="assets/js/feedback.js"></script>

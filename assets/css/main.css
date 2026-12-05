@@ -170,15 +170,29 @@
   .tab { height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px;
     background: transparent; color: var(--muted); font-size: 0.85rem; cursor: pointer; }
   .tab[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .tab:focus-visible, [role="tabpanel"]:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .study-panel { display: flex; flex-direction: column; gap: 10px; }
   .sheet { background: var(--card); border: 1px solid var(--line); border-radius: 12px; overflow: hidden; }
   .sheet-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px;
     padding: 6px 6px 6px 14px; border-bottom: 1px solid var(--line); background: var(--head);
     font-size: 0.8rem; color: var(--muted); }
   .sheet-bar.actions { justify-content: flex-end; }
+  .reset-confirm { width: min(26rem, calc(100% - 24px)); padding: 16px; border: 1px solid var(--line); border-radius: 12px;
+    background: var(--card); color: var(--ink); }
+  .reset-confirm::backdrop { background: rgb(0 0 0 / .5); }
+  .reset-confirm h3 { margin: 0; font-size: 1.1rem; }
+  .reset-confirm form { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+  .reset-confirm button { min-height: 44px; }
+  .reset-confirm button[type="button"] { border-color: var(--err); color: var(--err); }
+  .reset-confirm button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .copy, .copy-conclusion { min-height: 38px; padding: 0 16px; border: 0; border-radius: 8px; background: var(--accent);
     color: var(--bg); font-size: 0.9rem; font-weight: 600; cursor: pointer; }
   .copy-conclusion { display: block; margin: 8px 0 0 auto; border: 1px solid var(--accent);
     background: var(--card); color: var(--accent); }
+  .conclusion-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-block-start: 8px; }
+  .conclusion-actions button { min-height: 44px; margin: 0; max-width: 100%; }
+  .conclusion-actions button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  @media (max-width: 480px) { .conclusion-actions button { flex: 1 1 11rem; } }
   .tpl { margin: 0; padding: 12px 14px; font: 0.88rem/1.75 ui-monospace, Menlo, Consolas, monospace;
     white-space: pre-wrap; word-break: break-word; }
   .tpl-conclusion { margin-block-start: 8px; padding: 10px 12px; border-radius: 8px;
@@ -197,6 +211,11 @@
     min-width: 3ch; max-width: 100%; box-sizing: content-box; }
   .fld:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
   .fld::placeholder { color: var(--muted); }
+  .tpl-field-label > span { position: absolute; width: 1px; height: 1px; overflow: hidden;
+    clip-path: inset(50%); white-space: nowrap; }
+  @media (max-width: 640px), (pointer: coarse) {
+    .tpl-field-label > .fld { box-sizing: border-box; min-width: 44px; min-height: 44px; margin: 3px 4px; }
+  }
   .additional-findings { display: grid; gap: 4px; margin: 8px 0; color: var(--muted); }
   .additional-findings textarea { box-sizing: border-box; width: 100%; padding: 6px 8px; resize: vertical; }
   /* Незаполненное при попытке скопировать */
@@ -426,7 +445,7 @@
   .lablinks button, .news a.news-archive-link, .frequent-links a { padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card);
     color: var(--ink); font: inherit; font-size: 0.95rem; cursor: pointer; }
   .lablinks button:hover, .news a.news-archive-link:hover, .frequent-links a:hover { border-color: var(--accent); }
-  /* Экстренное: красные кнопки сверху на главной лаборанта, плавающая кнопка SOS на остальных страницах */
+  /* Экстренные памятки LabHelper */
   .soslinks { display: none; }
   body.home.lab header.top { padding-top: 46px; }   /* место под ссылку «Помощник рентгенолога» в углу */
   /* Ссылка на другой вход: левый верхний угол главной, мелко и серо */
@@ -441,11 +460,24 @@
     box-shadow: 0 2px 10px rgba(192, 38, 27, .35); -webkit-tap-highlight-color: transparent; }
   .soslinks button:active { transform: scale(.98); }
   @media (max-width: 360px) { .soslinks:not([hidden]) { grid-template-columns: 1fr; } }
-  .sos-fab { display: none; }
-  body.lab:not(.home) .sos-fab { display: block; position: fixed; right: 14px; bottom: max(16px, env(safe-area-inset-bottom));
-    z-index: 50; width: 58px; height: 58px; border: 0; border-radius: 50%; background: #c0261b; color: #fff;
+  .sos-fab, .sos-switch { display: none; }
+  body.lab:not(.home) .sos-fab:not([hidden]) { display: block; flex: none; min-width: 56px; height: 44px;
+    border: 0; border-radius: 10px; background: #c0261b; color: #fff;
     font: 800 0.95rem/1 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: .04em;
-    box-shadow: 0 3px 12px rgba(0, 0, 0, .3); cursor: pointer; }
+    cursor: pointer; }
+  @media screen and (min-width: 641px) {
+    body.lab:not(.home) .sos-fab:not([hidden]) { position: fixed; right: 14px; bottom: max(16px, env(safe-area-inset-bottom));
+      width: 58px; height: 58px; border-radius: 50%; box-shadow: 0 3px 12px rgba(0, 0, 0, .3); }
+    body.lab:not(.home):has(.sos-fab:not([hidden])) main { padding-bottom: 84px; }
+  }
+  body.lab:not(.home) .sos-switch:not([hidden]) { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+  .sos-switch a:not([hidden]) { display: inline-flex; align-items: center; min-height: 44px; max-width: 100%;
+    padding: 6px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--accent);
+    font-size: .95rem; overflow-wrap: anywhere; }
+  .sos-switch a.sos-next { color: var(--err); border-color: var(--err); }
+  .sos-fab:focus-visible, .sos-switch a:focus-visible, details.sec.sos > summary:focus-visible {
+    outline: 2px solid var(--accent); outline-offset: 2px; }
+  details.sec.sos > summary:focus-visible { outline-offset: -4px; border-radius: 10px; }
   details.sec.sos { border: 2px solid #c0261b; }
   details.sec.sos > summary .t { color: #c0261b; font-size: 1.15rem; }
   @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) details.sec.sos > summary .t { color: #ff8a80; } }
@@ -456,16 +488,11 @@
   .call { display: block; margin: 12px 0 4px; padding: 14px; border-radius: 12px; background: #c0261b; color: #fff;
     text-align: center; font-size: 1.2rem; font-weight: 700; text-decoration: none; }
   .call .nw { white-space: nowrap; }
-  @media screen {
-    body.lab:not(.home) main { padding-bottom: 84px; }   /* чтобы SOS не закрывал конец текста */
-  }
-  @media screen and (max-width: 360px) {
-    body.lab:not(.home) footer.wrap { padding-bottom: calc(max(16px, env(safe-area-inset-bottom)) + 68px); }
-  }
   .print-btn { margin: 14px 0 2px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 10px;
     background: var(--card); color: var(--ink); font: inherit; font-size: 0.9rem; cursor: pointer; }
   /* Печать плаката: только выбранный экстренный раздел, крупно, без кнопок и подвала */
   @media print {
+    body.lab:not(.home) :is(.sos-fab, .sos-switch) { display: none !important; }
     body.print-sos header, body.print-sos footer, body.print-sos #note, body.print-sos #study,
     body.print-sos #none, body.print-sos .feedback-help, body.print-sos details.sec:not(.print-me),
     body.print-sos button { display: none !important; }
@@ -482,8 +509,7 @@
   #catheter-faq .body p > b:first-child { display: block; color: var(--accent); margin-bottom: 2px; }
 
   body.news-history > header.top,
-  body.news-history > main:not(.news-archive),
-  body.news-history #sosFab { display: none; }
+  body.news-history > main:not(.news-archive) { display: none; }
   body:not(.lab) #newsArchive { margin-top: var(--rh-nav-padding); padding-inline: 12px; }
   #newsArchive h1 { margin: 12px 0 8px; color: var(--ink); font-size: 1.45rem; }
   .news-image-heading button { flex: none; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px;

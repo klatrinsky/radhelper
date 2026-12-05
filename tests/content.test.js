@@ -90,11 +90,18 @@ function toggleOptions(text, name) {
   return res;
 }
 
+function calculatorFields(text) {
+  return new Set([...text.matchAll(/\[([^\[\]\n]*)\]/g)].map(([, token]) => {
+    const field = token.trim();
+    return (field.match(/^([^:]+)::\s*\S.*$/)?.[1] ?? field).trim();
+  }));
+}
+
 test("шаблоны: каждый {{КАЛЬКУЛЯТОР}} существует, его поля есть в шаблоне, переключатель — тоже и с нужным числом вариантов", () => {
   const C = W.RH_CALC;
   for (const f of order("content/templates")) {
     const text = body("content/templates/" + f);
-    const fields = new Set([...text.matchAll(/\[([^\[\]\n]*)\]/g)].map(m => m[1].trim()));
+    const fields = calculatorFields(text);
     for (const [, raw] of text.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)) {
       if (/^(ПЕРЕЧЕНЬ|ВСЕ)\s*:/.test(raw) || /^ЛЁГКИЕ БЕЗ НАХОДОК:\s+\S/.test(raw) ||
           diagramDirectives.has(raw) || discDirective.test(raw)) continue;
@@ -116,7 +123,7 @@ test("шаблоны: невидимые калькуляторы ставят �
   const C = W.RH_CALC;
   for (const f of order("content/templates")) {
     const text = body("content/templates/" + f);
-    const fields = new Set([...text.matchAll(/\[([^\[\]\n]*)\]/g)].map(m => m[1].trim()));
+    const fields = calculatorFields(text);
     for (const [name, def] of Object.entries(C)) {
       if (!def.set || !def.inputs.every(n => fields.has(n))) continue;   // сайт включает его, только если все поля на месте
       const out = def.set(def.inputs.map(() => NaN), () => 0);

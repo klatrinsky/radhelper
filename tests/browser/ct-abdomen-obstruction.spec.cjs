@@ -5,12 +5,62 @@ const obstructionUrl = '/?protocol=ct-abdomen-obstruction';
 const tabName = 'Кишечная непроходимость';
 const nativeLimit = 'Оценка ишемии ограничена нативной методикой: контрастное усиление стенки кишки не оценено.';
 const clipboard = page => page.evaluate(() => navigator.clipboard.readText());
-const report = page => page.getByRole('button', { name: 'Скопировать протокол', exact: true });
+const copyActions = page => page.getByRole('region', { name: 'Заключение' }).getByRole('group', { name: 'Копирование' });
+const report = page => page.locator('.sheet-bar').getByRole('button', { name: 'Скопировать протокол', exact: true });
+const reportAtConclusion = page => copyActions(page).getByRole('button', { name: 'Скопировать протокол', exact: true });
 const impression = page => page.getByRole('button', { name: 'Скопировать заключение', exact: true });
 const select = (page, name) => page.getByRole('combobox', { name, exact: true });
 
-test('вкладка КТ брюшной полости переносит уровень, причину и осложнения в обе копии текста', async ({ context, page }) => {
+test('клавиатура переключает варианты КТ брюшной полости и сохраняет фокус', async ({ page }) => {
+  await page.goto(obstructionUrl);
+  const tabs = page.getByRole('tablist', { name: 'Варианты исследования' });
+  const obstruction = tabs.getByRole('tab', { name: tabName, exact: true });
+  const short = tabs.getByRole('tab', { name: 'Коротко', exact: true });
+  const selectedPanel = name => page.getByRole('tabpanel', { name, exact: true });
+  const share = page.getByRole('button', { name: 'Скопировать ссылку', exact: true });
+  await expect(obstruction).toHaveAttribute('aria-selected', 'true');
+  for (const tab of await tabs.getByRole('tab').all()) {
+    const panel = page.locator('#' + await tab.getAttribute('aria-controls'));
+    await expect(panel).toHaveAttribute('role', 'tabpanel');
+    await expect(panel).toHaveAttribute('aria-labelledby', await tab.getAttribute('id'));
+    if (await tab.getAttribute('aria-selected') === 'false') await expect(panel).toBeHidden();
+  }
+  await select(page, 'Оценка непроходимости').selectOption('yes');
+
+  await share.focus();
+  await page.keyboard.press('Tab');
+  await expect(obstruction).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(short).toBeFocused();
+  await expect(obstruction).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL(obstructionUrl);
+  await page.keyboard.press('Shift+Tab');
+  await expect(share).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(obstruction).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect(short).toBeFocused();
+  await expect(short).toHaveAttribute('aria-selected', 'true');
+  await expect(page).toHaveURL('/?protocol=ct-abdomen-short');
+  await page.keyboard.press('Tab');
+  await expect(selectedPanel('Коротко')).toBeFocused();
+
+  await page.keyboard.press('Shift+Tab');
+  await expect(short).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(obstruction).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(obstruction).toBeFocused();
+  await expect(page).toHaveURL(obstructionUrl);
+  await expect(select(page, 'Оценка непроходимости')).toHaveValue('yes');
+  await page.keyboard.press('Tab');
+  await expect(selectedPanel(tabName)).toBeFocused();
+});
+
+test('вкладка КТ брюшной полости переносит уровень, причину и осложнения в обе копии текста', async ({ context, page, isMobile }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(normalUrl);
   await expect(page.getByRole('tab', { name: 'Подробно, натив', selected: true })).toBeVisible();
   await page.getByRole('tab', { name: tabName, exact: true }).click();
@@ -27,9 +77,10 @@ test('вкладка КТ брюшной полости переносит ур�
   await select(page, 'Расширенный отдел кишечника').selectOption('ileum');
   const diameter = page.getByRole('textbox', { name: /Максимальный диаметр расширенных петель/ });
   await diameter.fill('32мм');
-  await report(page).click();
+  await reportAtConclusion(page).click();
   await expect(diameter).toBeFocused();
   await expect(diameter).toHaveAttribute('aria-invalid', 'true');
+  await expect(page.locator('#toast')).toContainText('Не заполнено');
   await expect.poll(() => clipboard(page)).toBe(nativeLimit);
   await diameter.fill('32.5');
   await expect(diameter).toHaveAttribute('aria-invalid', 'false');
@@ -63,10 +114,19 @@ test('вкладка КТ брюшной полости переносит ур�
     'КТ-картина подозрительна на ишемию кишечника.',
     nativeLimit
   ];
+  await copyActions(page).evaluate(actions => actions.scrollIntoView({ block: 'center' }));
+  await expect(reportAtConclusion(page)).toBeInViewport({ ratio: 1 });
+  await expect(impression(page)).toBeInViewport({ ratio: 1 });
+  const scrollPosition = await page.evaluate(() => window.scrollY);
   await impression(page).click();
   await expect.poll(() => clipboard(page)).toBe(['КТ-признаки механической кишечной непроходимости.', ...findings].join('\n'));
+  const protocol = ['Исследование выполнено без внутривенного контрастирования.', ...findings].join('\n');
+  await reportAtConclusion(page).click();
+  await expect.poll(() => clipboard(page)).toBe(protocol);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollPosition);
+  await page.evaluate(() => navigator.clipboard.writeText(''));
   await report(page).click();
-  await expect.poll(() => clipboard(page)).toBe(['Исследование выполнено без внутривенного контрастирования.', ...findings].join('\n'));
+  await expect.poll(() => clipboard(page)).toBe(protocol);
 
   await select(page, 'Переходная зона').selectOption('one');
   await expect(page.getByLabel('Локализация второй переходной зоны')).toBeHidden();

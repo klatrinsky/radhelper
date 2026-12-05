@@ -169,11 +169,47 @@
       function renderTabs(found, s, vi) {
         const tabs = studyEl.querySelector(".tabs");
         tabs.hidden = s.variants.length < 2;
-        tabs.innerHTML = tabs.hidden ? "" : s.variants.map((v, i) =>
-          '<button type="button" class="tab" role="tab" aria-selected="' + (i === vi) +
-          '" data-update-item="' + esc(updateKey(v)) + '">' + esc(v.variant) + "</button>"
+        if (tabs.hidden) return;
+        tabs.innerHTML = s.variants.map(v =>
+          '<button type="button" class="tab" role="tab" data-update-item="' + esc(updateKey(v)) + '">' +
+          esc(v.variant) + "</button>"
         ).join("");
-        tabs.querySelectorAll(".tab").forEach((button, i) => button.onclick = () => render(found, s, i));
+        const panelGroup = studyEl.querySelector(".study-panels");
+        const activePanel = panelGroup.firstElementChild;
+        [...panelGroup.children].slice(1).forEach(panel => panel.remove());
+        const panels = s.variants.map((_, i) => {
+          if (i === vi) return activePanel;
+          const panel = document.createElement("div");
+          panelGroup.append(panel);
+          return panel;
+        });
+        window.RH_TABS(tabs, panels, "study-variant", vi, i => {
+          render(found, s, i);
+          return studyEl.querySelector('.tabs [aria-selected="true"]');
+        });
+      }
+      function bindResetConfirmation(button, hasChanges, resetForm) {
+        const dialog = document.createElement("dialog");
+        dialog.className = "reset-confirm";
+        dialog.setAttribute("aria-labelledby", "reset-confirm-title");
+        dialog.setAttribute("aria-describedby", "reset-confirm-description");
+        dialog.innerHTML = '<h3 id="reset-confirm-title">Сбросить заполненную форму?</h3>' +
+          '<p id="reset-confirm-description">Введённые данные в этом варианте будут удалены.</p>' +
+          '<form method="dialog"><button class="pick" type="submit" autofocus>Отмена</button>' +
+          '<button class="pick" type="button">Сбросить форму</button></form>';
+        studyEl.append(dialog);
+        dialog.querySelector('button[type="button"]').onclick = () => {
+          dialog.close();
+          resetForm();
+        };
+        button.onclick = () => {
+          if (!hasChanges()) {
+            resetForm();
+            return;
+          }
+          button.focus({ preventScroll: true });
+          dialog.showModal();
+        };
       }
       function render(found, s, vi, countOpening = true) {
         current = s;
@@ -195,7 +231,8 @@
             (s.modality ? "<span>" + esc(s.modality) + "</span>" : "") +
             (v.kind === "tool" ? "" : '<button type="button" class="share-protocol">Скопировать ссылку</button>') +
             "</div>" : "") + "</div>" +
-          '<div class="tabs" role="tablist" hidden></div>' +
+          '<div class="tabs" role="tablist" aria-label="Варианты исследования" hidden></div>' +
+          '<div class="study-panels"><div class="study-panel">' +
           (v.kind === "tool"
             ? '<div class="sheet finding"><div class="sheet-bar"><span>Повод задуматься · в заключение не копируется</span>' +
               '<span class="btns"><button type="button" class="reset">Сбросить</button></span></div><div class="fx"></div></div>'
@@ -207,7 +244,8 @@
               '<div class="sheet"><div class="sheet-bar actions">' +
               '<span class="btns"><button type="button" class="reset">Сбросить</button>' +
               '<button type="button" class="copy">Скопировать протокол</button></span></div><p class="update-note" hidden data-update-note></p><div class="tpl"></div></div>') +
-          (v.hints.length ? '<details class="study-hints"><summary>Подсказки</summary><div class="hints"></div></details>' : "");
+          (v.hints.length ? '<details class="study-hints"><summary>Подсказки</summary><div class="hints"></div></details>' : "") +
+          '</div></div>';
         const share = studyEl.querySelector(".share-protocol");
         if (share) share.onclick = () => copy(protocolUrl(v).href);
         if (v.kind === "tool") window.RH_FINDINGS.render(v.tool, studyEl.querySelector(".fx"));
@@ -227,11 +265,14 @@
         renderTabs(found, s, vi);
         if (tpl) bindTemplate(studyEl, tpl);
         const reset = studyEl.querySelector(".reset");
-        if (reset) reset.onclick = () => {
+        const resetForm = () => {
           if (tpl) forms.delete(source);
           if (current === s) render(found, s, vi);
           else render([current], current, current.variants.findIndex(item => item.f === v.f));
+          if (tpl?.hasChanges) studyEl.querySelector(".reset")?.focus({ preventScroll: true });
         };
+        if (reset && tpl?.hasChanges) bindResetConfirmation(reset, tpl.hasChanges, resetForm);
+        else if (reset) reset.onclick = resetForm;
         const box = studyEl.querySelector(".hints");
         if (box) Promise.all(v.hints.map(hint)).then(texts => {
           if (!box.isConnected) return;

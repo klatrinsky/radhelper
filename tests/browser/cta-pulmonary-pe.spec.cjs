@@ -3,11 +3,124 @@ const { test, expect } = require('@playwright/test');
 const normalUrl = '/?protocol=cta-pulmonary';
 const embolismUrl = '/?protocol=cta-pulmonary-pe';
 const clipboard = page => page.evaluate(() => navigator.clipboard.readText());
-const report = page => page.getByRole('button', { name: 'Скопировать протокол', exact: true });
+const copyActions = page => page.getByRole('region', { name: 'Заключение' }).getByRole('group', { name: 'Копирование' });
+const report = page => page.locator('.sheet-bar').getByRole('button', { name: 'Скопировать протокол', exact: true });
+const reportAtConclusion = page => copyActions(page).getByRole('button', { name: 'Скопировать протокол', exact: true });
 const impression = page => page.getByRole('button', { name: 'Скопировать заключение', exact: true });
+const reset = page => page.getByRole('button', { name: 'Сбросить', exact: true });
+const resetConfirmation = page => page.getByRole('dialog', { name: 'Сбросить заполненную форму?' });
 
-test('вариант ТЭЛА группируется с нормой и переносит находки по каждой локализации', async ({ context, page }) => {
+test('заполненная ТЭЛА сбрасывается только после подтверждения и сохраняет фокус', async ({ page, isMobile }) => {
+  if (!isMobile) await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto(embolismUrl);
+  const locations = page.getByRole('combobox', { name: 'Локализация', exact: true });
+  const rv = page.getByLabel('Диаметр ПЖ, мм');
+  const lv = page.getByLabel('Диаметр ЛЖ, мм');
+  const confirmation = resetConfirmation(page);
+  const cancel = confirmation.getByRole('button', { name: 'Отмена', exact: true });
+  const confirm = confirmation.getByRole('button', { name: 'Сбросить форму', exact: true });
+
+  await reset(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(reset(page)).toBeFocused();
+  await expect(confirmation).toBeHidden();
+
+  await locations.first().selectOption('в правой лёгочной артерии');
+  await page.getByRole('button', { name: 'Добавить локализацию' }).click();
+  await locations.nth(1).selectOption('в сегментарных артериях слева');
+  await rv.fill('42');
+  await lv.fill('36');
+  await expect(page.locator('.pe-ratio')).toContainText('ПЖ/ЛЖ 1,17');
+
+  await reset(page).focus();
+  await page.keyboard.press('Enter');
+  await expect(confirmation).toBeVisible();
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(reset(page)).toBeFocused();
+  await expect(locations.first()).toHaveValue('в правой лёгочной артерии');
+  await expect(locations.nth(1)).toHaveValue('в сегментарных артериях слева');
+  await expect(rv).toHaveValue('42');
+  await expect(lv).toHaveValue('36');
+
+  await page.keyboard.press('Enter');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Escape');
+  await expect(reset(page)).toBeFocused();
+  await expect(rv).toHaveValue('42');
+  await expect(lv).toHaveValue('36');
+
+  await page.keyboard.press('Enter');
+  await expect(cancel).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(confirm).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(confirmation).toBeHidden();
+  await expect(reset(page)).toBeFocused();
+  await expect(locations).toHaveCount(1);
+  await expect(locations.first()).toHaveValue('');
+  await expect(rv).toHaveValue('');
+  await expect(lv).toHaveValue('');
+  await expect(page.locator('.pe-ratio')).toBeEmpty();
+  await expect(page).toHaveURL(embolismUrl);
+});
+
+test('сброс ТЭЛА защищает отдельно введённые заметки и незаполненные локализации', async ({ page }) => {
+  await page.goto(embolismUrl);
+  const confirmation = resetConfirmation(page);
+  const confirm = confirmation.getByRole('button', { name: 'Сбросить форму', exact: true });
+  const notes = page.getByLabel('Дополнительные находки');
+  await notes.fill('Тестовая дополнительная находка');
+  await reset(page).click();
+  await expect(confirmation).toBeVisible();
+  await confirm.click();
+  await expect(notes).toHaveValue('');
+
+  await page.getByRole('button', { name: 'Добавить локализацию' }).click();
+  await reset(page).click();
+  await expect(confirmation).toBeVisible();
+  await confirm.click();
+  await expect(page.getByRole('group', { name: 'Эмбол', exact: true })).toHaveCount(1);
+});
+
+test('пустой вариант ТЭЛА сохраняет буфер при копировании сверху и рядом с заключением', async ({ context, page, isMobile }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  if (isMobile) await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto(embolismUrl);
+  const toast = page.locator('#toast');
+
+  for (const [button, message] of [
+    [reportAtConclusion(page), 'Протокол пуст. Копирование пропущено.'],
+    [impression(page), 'Заключение пустое. Копирование пропущено.'],
+    [report(page), 'Протокол пуст. Копирование пропущено.'],
+  ]) {
+    const sentinel = 'Прежнее содержимое буфера';
+    await page.evaluate(text => navigator.clipboard.writeText(text), sentinel);
+    await button.click();
+    await expect(toast).toBeVisible();
+    await expect(toast).toHaveText(message);
+    expect(await clipboard(page)).toBe(sentinel);
+  }
+});
+
+test('отрицательная находка ТЭЛА копируется в протокол, пустое заключение сохраняет буфер', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(embolismUrl);
+  const negativeFinding = 'Плеврального выпота нет.';
+  await page.getByLabel('Без плеврального выпота').check();
+
+  await report(page).click();
+  await expect(page.locator('#toast')).toHaveText('Скопировано');
+  await expect.poll(() => clipboard(page)).toBe(negativeFinding);
+
+  await impression(page).click();
+  await expect(page.locator('#toast')).toHaveText('Заключение пустое. Копирование пропущено.');
+  expect(await clipboard(page)).toBe(negativeFinding);
+});
+
+test('вариант ТЭЛА группируется с нормой и переносит находки по каждой локализации', async ({ context, page, isMobile }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
   await page.goto(normalUrl);
   await expect(page.getByRole('tab', { name: 'Норма', selected: true })).toBeVisible();
   await page.getByRole('tab', { name: 'ТЭЛА', exact: true }).click();
@@ -22,9 +135,6 @@ test('вариант ТЭЛА группируется с нормой и пер
   const boneText = 'В костях в зоне исследования свежих переломов и деструктивных изменений не выявлено.';
   await expect(normalLungs).not.toBeChecked();
   await expect(normalBones).not.toBeChecked();
-  await page.evaluate(() => navigator.clipboard.writeText('начальное содержимое'));
-  await report(page).click();
-  await expect.poll(() => clipboard(page)).toBe('');
   await confirm.click();
   await expect(normalLungs).toBeChecked();
   await expect(normalPleura).toBeChecked();
@@ -45,8 +155,10 @@ test('вариант ТЭЛА группируется с нормой и пер
   await expect(guidance).toBeVisible();
   await page.locator('.study-hints > summary').click();
   await first.getByLabel('Степень обтурации').selectOption('partial');
-  await report(page).click();
+  await reportAtConclusion(page).click();
   await expect(first.getByRole('combobox', { name: 'Локализация', exact: true })).toBeFocused();
+  await expect(page.locator('#toast')).toHaveText('Не заполнено: Локализация эмбола');
+  expect(await clipboard(page)).toBe(standard);
   await first.getByRole('combobox', { name: 'Локализация', exact: true }).selectOption('в правой лёгочной артерии');
   await first.getByLabel('Характер тромбоэмболии').selectOption('acute');
 
@@ -73,9 +185,13 @@ test('вариант ТЭЛА группируется с нормой и пер
   const acute = 'КТ-признаки острой тромбоэмболии в правой лёгочной артерии с частичной обтурацией просвета.';
   const chronic = 'КТ-признаки хронических тромбоэмболических изменений в сегментарных артериях слева (S10) с полной обтурацией просвета.';
   const findings = ['Посттромботическая окклюзия лёгочной артерии.', 'КТ-признаки инфаркта лёгкого.'];
+  await copyActions(page).evaluate(actions => actions.scrollIntoView({ block: 'center' }));
+  await expect(reportAtConclusion(page)).toBeInViewport({ ratio: 1 });
+  await expect(impression(page)).toBeInViewport({ ratio: 1 });
+  const scrollPosition = await page.evaluate(() => window.scrollY);
   await impression(page).click();
   await expect.poll(() => clipboard(page)).toBe([acute, chronic, ...findings].join('\n'));
-  await report(page).click();
+  await reportAtConclusion(page).click();
   await expect.poll(() => clipboard(page)).toContain('Дефект наполнения в правой лёгочной артерии с частичной обтурацией просвета (признаки острой тромбоэмболии).');
   const copied = await clipboard(page);
   expect(copied).toContain('в сегментарных артериях слева (S10) с полной обтурацией просвета');
@@ -84,12 +200,17 @@ test('вариант ТЭЛА группируется с нормой и пер
   expect(copied).not.toContain(lungText);
   expect(copied).not.toContain(boneText);
   expect(copied).not.toMatch(/Плевральный выпот|болюсное контрастирование|организованного тромба|PE-RADS|ЗАКЛЮЧЕНИЕ|\[__\]|×/);
+  expect(await page.evaluate(() => window.scrollY)).toBe(scrollPosition);
+  await page.evaluate(() => navigator.clipboard.writeText(''));
+  await report(page).click();
+  await expect.poll(() => clipboard(page)).toBe(copied);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 
   await second.getByRole('button', { name: 'Удалить локализацию' }).click();
   await impression(page).click();
   await expect.poll(() => clipboard(page)).toBe([acute, ...findings].join('\n'));
-  await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await reset(page).click();
+  await resetConfirmation(page).getByRole('button', { name: 'Сбросить форму', exact: true }).click();
   await expect(first.getByRole('combobox', { name: 'Локализация', exact: true })).toHaveValue('');
   await expect(page.getByLabel('Инфаркт лёгкого', { exact: true })).not.toBeChecked();
   await expect(normalLungs).toBeEnabled();

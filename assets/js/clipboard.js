@@ -36,19 +36,25 @@
   }
 
   function bindTemplate(root, template) {
-    function bindCopy(button, label, section) {
-      if (!button) return;
+    function bindCopy(buttons, label, section, emptyMessage) {
+      if (!buttons.length) return;
       let armed = 0;
-      button.textContent = label;
-      button.onclick = function onCopy() {
+      function setLabel(text) {
+        buttons.forEach(button => {
+          if (button.onclick === onCopy) button.textContent = text;
+        });
+      }
+      function onCopy() {
         const fields = template.missing(section);
         const required = fields.filter(field => field.required);
         const missing = required.length ? required : fields;
         root.querySelectorAll(".miss").forEach(field => field.classList.remove("miss"));
         if (!missing.length || (!required.length && Date.now() - armed < 8000)) {
           armed = 0;
-          button.textContent = label;
-          copy(template.text(section));
+          setLabel(label);
+          const text = template.text(section);
+          if (text.trim()) copy(text);
+          else toast(emptyMessage, 4000);
           return;
         }
         armed = Date.now();
@@ -59,18 +65,20 @@
           first.el.focus({ preventScroll: true });
           first.el.scrollIntoView({ block: "center", behavior: "smooth" });
         }
-        if (!required.length) button.textContent = "Всё равно скопировать";
+        if (!required.length) setLabel("Всё равно скопировать");
         toast("Не заполнено: " + names.slice(0, 4).join(", ") + (names.length > 4 ? " и ещё " + (names.length - 4) : ""), 4000);
         setTimeout(() => {
-          if (button.onclick === onCopy && armed && Date.now() - armed >= 8000) {
+          if (armed && Date.now() - armed >= 8000) {
             armed = 0;
-            button.textContent = label;
+            setLabel(label);
           }
         }, 8100);
-      };
+      }
+      buttons.forEach(button => { button.onclick = onCopy; });
+      setLabel(label);
     }
-    bindCopy(root.querySelector(".copy"), "Скопировать протокол", "protocol");
-    bindCopy(root.querySelector(".copy-conclusion"), "Скопировать заключение", "conclusion");
+    bindCopy(root.querySelectorAll(".copy"), "Скопировать протокол", "protocol", "Протокол пуст. Копирование пропущено.");
+    bindCopy(root.querySelectorAll(".copy-conclusion"), "Скопировать заключение", "conclusion", "Заключение пустое. Копирование пропущено.");
   }
 
   window.RH_CLIPBOARD = { copy, bindForm, bindTemplate };

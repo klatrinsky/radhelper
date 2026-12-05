@@ -177,7 +177,11 @@ test('подвал центрирует ссылки и иконки на гла
       await footer.evaluate(element => element.scrollIntoView({ block: 'end' }));
       const { x, y, width, height } = await contacts.boundingBox();
       const sos = await sosButton.boundingBox();
-      expect(x + width <= sos.x || y + height <= sos.y, url).toBe(true);
+      expect(
+        x + width <= sos.x || sos.x + sos.width <= x ||
+        y + height <= sos.y || sos.y + sos.height <= y,
+        url
+      ).toBe(true);
     }
   }
 });
@@ -377,12 +381,67 @@ test('прямая ссылка открывает выбранную вклад
   }
 });
 
+test('числовые поля краткой КТ мозга имеют подписи и отдельные области ввода', async ({ page, context, isMobile }) => {
+  if (isMobile) await page.setViewportSize({ width: 320, height: 568 });
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(brainProtocol);
+  const horns = page.getByRole('textbox', { name: 'Максимальная ширина передних рогов боковых желудочков, мм', exact: true });
+  const skull = page.getByRole('textbox', { name: 'Максимальный внутренний поперечник черепа, мм', exact: true });
+  const gca = page.getByRole('textbox', { name: 'Степень корковой атрофии по шкале GCA, 0–3 балла', exact: true });
+  const fields = [horns, skull, gca];
+  for (const [index, field] of fields.entries()) {
+    await expect(field).toHaveValue('');
+    await expect(field).toHaveAttribute('placeholder', ['Рога', 'Череп', '__'][index]);
+    expect(await field.evaluate(input => input.labels.length)).toBe(1);
+    expect(await field.evaluate(input => input.closest('[role="button"]') === null)).toBe(true);
+  }
+
+  if (isMobile) {
+    const boxes = await Promise.all(fields.map(field => field.boundingBox()));
+    for (const box of boxes) {
+      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(44);
+    }
+    const [a, b] = boxes;
+    expect(Math.max(b.x - a.x - a.width, b.y - a.y - a.height)).toBeGreaterThanOrEqual(6);
+    await horns.tap();
+    await expect(horns).toBeFocused();
+    await expect(page.getByRole('button', { name: /^Желудочки не расширены, индекс Эванса/ })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+  }
+
+  await page.getByRole('button', { name: /^Желудочки не расширены, индекс Эванса/ }).focus();
+  await page.keyboard.press('Tab');
+  await expect(horns).toBeFocused();
+  await page.keyboard.type('31');
+  await page.keyboard.press('Tab');
+  await expect(skull).toBeFocused();
+  await page.keyboard.type('100');
+  await expect(skull).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Боковые желудочки расширены, индекс Эванса 0,31.' })).toBeVisible();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Как измерить индекс Эванса?' })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(gca).toBeFocused();
+  await page.keyboard.type('2');
+
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect.poll(clipboard).toContain('Боковые желудочки расширены, индекс Эванса 0,31. Очагов ишемии');
+  const report = await clipboard();
+  expect(report).toContain('Атрофия по шкале GCA 2.');
+  expect(report).not.toMatch(/передние рога|поперечник черепа|0–3 балла|Как измерить|ЗАКЛЮЧЕНИЕ/i);
+  await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
+  await expect.poll(clipboard).toContain('Вентрикуломегалия (индекс Эванса 0,31).');
+  expect(await clipboard()).not.toContain('Атрофия по шкале GCA');
+});
+
 for (const protocol of [brainProtocol, '/?protocol=ct-brain']) {
   test(`индекс Эванса проверяет размеры и обновляет описание и заключение (${protocol})`, async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(protocol);
-    const horns = page.getByRole('textbox', { name: 'Рога', exact: true });
-    const skull = page.getByRole('textbox', { name: 'Череп', exact: true });
+    const horns = page.locator('#study input[data-name="Рога"]:visible');
+    const skull = page.locator('#study input[data-name="Череп"]:visible');
     const template = page.locator('#study .tpl');
     const conclusion = template.locator('.tpl-conclusion');
     const protocolButton = page.locator('#study .copy');
@@ -480,6 +539,69 @@ test('памятка лаборанта загружает только свои
   expect(imageRequests.every(path => path.startsWith('/assets/img/retrieve-'))).toBe(true);
 });
 
+test('SOS открывает памятки с клавиатуры и возвращает к заполненному калькулятору', async ({ page, isMobile }) => {
+  await page.goto('/?lab#contrast-volume');
+  const calculator = page.locator('#contrast-volume');
+  const weight = calculator.getByRole('textbox', { name: 'Вес пациента, кг', exact: true });
+  await calculator.getByRole('button', { name: '350', exact: true }).click();
+  await weight.fill('70');
+  const result = calculator.locator('[data-pane="plain"] .w-num');
+  await expect(result).toHaveText(/98/);
+
+  const home = page.locator('#labHomeLink');
+  const sos = page.getByRole('button', { name: /^SOS/ });
+  if (isMobile) {
+    await expect(sos).toHaveCSS('position', 'static');
+    const logoBox = await home.boundingBox();
+    const sosBox = await sos.boundingBox();
+    const mainBox = await page.locator('main.wrap').boundingBox();
+    expect(logoBox.x + logoBox.width).toBeLessThanOrEqual(sosBox.x);
+    expect(sosBox.y + sosBox.height).toBeLessThanOrEqual(mainBox.y);
+    expect(sosBox.x + sosBox.width).toBeLessThanOrEqual(page.viewportSize().width);
+  }
+  await home.focus();
+  await page.keyboard.press('Tab');
+  await expect(sos).toBeFocused();
+  await page.keyboard.press('Enter');
+
+  const anaphylaxis = page.locator('#sos-anaphylaxis > summary');
+  const extravasation = page.locator('#sos-extravasation > summary');
+  const navigation = page.getByRole('navigation', { name: 'Навигация по экстренным памяткам' });
+  await expect(anaphylaxis).toBeFocused();
+  await expect(sos).toBeHidden();
+  await expect(extravasation).toBeHidden();
+  await page.keyboard.press('Shift+Tab');
+  await expect(navigation.getByRole('link', { name: 'Экстравазация' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(extravasation).toBeFocused();
+  await expect(anaphylaxis).toBeHidden();
+  await expect(page).toHaveURL('/?lab#sos-extravasation');
+  await page.keyboard.press('Shift+Tab');
+  await expect(navigation.getByRole('link', { name: 'Реакция на контраст' })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(anaphylaxis).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(navigation.getByRole('link', { name: /Расчёт объёма контраста/ })).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/?lab#contrast-volume');
+  await expect(calculator.locator('summary')).toBeFocused();
+  await expect(weight).toHaveValue('70');
+  await expect(result).toHaveText(/98/);
+  await expect(sos).toBeVisible();
+  await expect(navigation).toBeHidden();
+
+  await page.goBack();
+  await expect(anaphylaxis).toBeFocused();
+  await page.goForward();
+  await expect(calculator.locator('summary')).toBeFocused();
+
+  await page.goto('/?lab#sos-extravasation');
+  await page.reload();
+  await expect(extravasation).toBeFocused();
+  await expect(navigation.getByRole('link')).toHaveCount(1);
+});
+
 test('на обоих входах печатается выбранная экстренная памятка', async ({ page }) => {
   let printCalls = 0;
   await page.exposeFunction('recordPrint', () => { printCalls++; });
@@ -496,6 +618,7 @@ test('на обоих входах печатается выбранная эк�
       await page.locator(`#sosLinks button[data-id="${id}"]`).click();
     }
     const guide = page.locator('#' + id);
+    if (url === '/?lab') await expect(guide.locator('summary')).toBeFocused();
     const print = guide.getByRole('button', { name: /Распечатать на стену/ });
     const anaphylaxisText = id === 'sos-anaphylaxis' ? [
       'Памятка для взрослых и детей с подозрением на анафилаксию после введения контраста.',
@@ -515,6 +638,7 @@ test('на обоих входах печатается выбранная эк�
     await expect(guide).toHaveClass(/\bprint-me\b/);
     await expect(guide.locator('.body')).toBeVisible();
     await expect(page.locator('header')).toBeHidden();
+    await expect(page.locator('#sosSwitch')).toBeHidden();
     await expect(page.locator('#list + .feedback-help')).toBeHidden();
     await expect(page.locator('details.sec.sos:not(.print-me)')).toBeHidden();
     await expect(print).toBeHidden();
@@ -524,6 +648,8 @@ test('на обоих входах печатается выбранная эк�
     await expect(page.locator('body')).not.toHaveClass(/\bprint-sos\b/);
     await expect(page.locator('.print-me')).toHaveCount(0);
     await expect(print).toBeVisible();
+    await page.emulateMedia({ media: 'screen' });
+    if (url === '/?lab') await expect(page.locator('#sosSwitch')).toBeVisible();
   }
 });
 
@@ -629,7 +755,7 @@ test('сброс очищает текущую вкладку и сохраня�
   });
   await expect(page).toHaveURL(brainProtocol);
 
-  const horns = page.getByRole('textbox', { name: 'Рога', exact: true });
+  const horns = page.locator('#study input[data-name="Рога"]:visible');
   const findings = page.getByLabel(findingsLabel);
   const short = page.getByRole('tab', { name: 'Кратко' });
   const detailed = page.getByRole('tab', { name: 'Подробно' });

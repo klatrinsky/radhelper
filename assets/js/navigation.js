@@ -24,25 +24,54 @@
     if (!window.RH_LAB) return;
 
     const catalog = secs.filter(s => !s.classList.contains("sos") && !s.dataset.nobtn);
+    const sos = secs.filter(s => s.classList.contains("sos"));
+    const sosButton = document.getElementById("sosFab");
+    const sosSwitch = document.getElementById("sosSwitch");
+    const nextGuide = sosSwitch.querySelector(".sos-next");
+    const returnLink = sosSwitch.querySelector(".sos-return");
     const historyIds = new Map(catalog.map(s => [s.id, s.dataset.historyId]));
+    const title = section => section.querySelector("summary .t").textContent;
+    let returnSection = null;
     frequent.setEntries(catalog.map(s => ({
-      id: historyIds.get(s.id), title: s.querySelector("summary .t").textContent, href: "#" + s.id
+      id: historyIds.get(s.id), title: title(s), href: "#" + s.id
     })));
-    q.addEventListener("input", () => frequent.activate(null));
+    q.addEventListener("input", () => {
+      returnSection = null;
+      sosSwitch.hidden = true;
+      frequent.activate(null);
+    });
 
-    // показать только выбранные разделы, раскрытыми
-    const only = (ids, countOpening = true) => {
+    const only = (section, countOpening = true) => {
+      const emergency = sos.includes(section);
+      const focusHeading = emergency || !sosSwitch.hidden;
+      sosButton.hidden = emergency || !sos.length;
+      sosSwitch.hidden = !emergency;
+      if (emergency) {
+        const other = sos.find(s => s !== section);
+        nextGuide.hidden = !other;
+        if (other) {
+          nextGuide.href = "#" + other.id;
+          nextGuide.textContent = title(other);
+        }
+        returnLink.hidden = !returnSection;
+        if (returnSection) {
+          returnLink.href = "#" + returnSection.id;
+          returnLink.textContent = "← " + title(returnSection);
+        }
+      } else {
+        returnSection = section;
+      }
       q.value = "";
       document.body.classList.remove("home");
-      secs.forEach(s => { s.hidden = !ids.includes(s.id); s.open = !s.hidden; });
+      secs.forEach(s => { s.hidden = s !== section; s.open = !s.hidden; });
       none.hidden = true;
-      history.replaceState(null, "", "#" + ids[0]);
+      history.replaceState(null, "", "#" + section.id);
       window.scrollTo(0, 0);
-      frequent.activate(ids.length === 1 ? historyIds.get(ids[0]) ?? null : null, countOpening);
+      if (focusHeading) section.querySelector("summary").focus({ preventScroll: true });
+      frequent.activate(historyIds.get(section.id) ?? null, countOpening);
     };
     const btns = list => list.map(s => '<button type="button" data-id="' + s.id + '" data-update-item="guide:' + s.id + '">' +
       s.querySelector("summary .t").innerHTML + "</button>").join("");
-    const sos = secs.filter(s => s.classList.contains("sos"));
     const nav = document.getElementById("labLinks");
     nav.innerHTML = btns(catalog);
     nav.hidden = false;
@@ -50,16 +79,16 @@
     sosNav.innerHTML = btns(sos);
     sosNav.hidden = !sos.length;
     [nav, sosNav].forEach(n => n.addEventListener("click", e => {
-      const b = e.target.closest("button"); if (b) only([b.dataset.id]);
+      const b = e.target.closest("button");
+      if (b) only(secs.find(s => s.id === b.dataset.id));
     }));
-    // SOS в углу на всех страницах, кроме главной: сразу все экстренные разделы
-    document.getElementById("sosFab").addEventListener("click", () => only(sos.map(s => s.id)));
+    if (sos.length) sosButton.addEventListener("click", () => { location.hash = sos[0].id; });
 
     // Прямые ссылки из новостей и переходы по истории внутри входа лаборанта.
     const openLinkedSection = countOpening => {
-      const id = location.hash.slice(1);
-      if (secs.some(s => s.id === id)) only([id], countOpening);
-      else if (!id) document.getElementById("homeBtn").click();
+      const section = secs.find(s => "#" + s.id === location.hash);
+      if (section) only(section, countOpening);
+      else if (!location.hash) document.getElementById("homeBtn").click();
     };
     if (location.hash) openLinkedSection(frequent.countInitialOpening);
     window.addEventListener("hashchange", () => openLinkedSection(true));

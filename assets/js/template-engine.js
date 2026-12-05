@@ -12,6 +12,7 @@
        [__]                        — пустое поле
        [правой]                    — поле с текстом по умолчанию
        [Dмин]                      — поле для калькулятора (имя из списка CALC в assets/js/calculators.js)
+       [Dмин::подпись]              — поле с постоянной HTML-подписью, скрытой визуально
        {{NASCET}}                  — посчитанное значение; можно и внутри переключателя:
                                      {норма|расширена, КТИ {{КТИ}}%}
        {{ПЕРЕЧЕНЬ: L4–L5, L5–S1 | 2 | Протрузия диска *. | Протрузии дисков *.}}
@@ -43,7 +44,7 @@
     let strokeMissing;
     const embolismFields = new Map();
     let embolismReport;
-    let embolismMissing;
+    let embolism;
     const obstructionFields = [];
     let obstructionReport;
     let obstructionMissing;
@@ -161,6 +162,8 @@
 
     function field(inner, target, out, before) {                  // [поле]
       inner = inner.trim();
+      const annotated = inner.match(/^([^:]+)::\s*(\S.*)$/);
+      if (annotated) inner = annotated[1].trim();
       if (inner.startsWith("@")) {
         const label = inner.slice(1).trim();
         const input = addTextArea(label, target);
@@ -191,6 +194,7 @@
         f.addEventListener("input", () => linked[k].forEach(o => { if (o !== f) { o.value = f.value; sizeField(o); } }));
       } else if (!inner || /^_+$/.test(inner)) {
         f.placeholder = "__";
+        if (annotated) f.inputMode = "numeric";
       } else {
         f.value = inner;
       }
@@ -202,7 +206,16 @@
         missing.push({ label, el: f });
         return "[__]";
       });
-      target.append(f);
+      if (!annotated) {
+        target.append(f);
+        return;
+      }
+      const fieldLabel = document.createElement("label");
+      fieldLabel.className = "tpl-field-label";
+      const caption = document.createElement("span");
+      caption.textContent = annotated[2];
+      fieldLabel.append(caption, f);
+      target.append(fieldLabel);
     }
 
     function toggle(inner, target, out, depth) {                         // {а|б|в} или {#имя: а|б|в}
@@ -604,7 +617,7 @@
       } else if (line.trim() === "> {{ТЭЛА}}") {
         const panel = document.createElement("div");
         reportSection.append(panel);
-        embolismMissing = window.createPulmonaryEmbolismTemplate(panel, report => {
+        embolism = window.createPulmonaryEmbolismTemplate(panel, report => {
           embolismReport = report;
           for (const [key, span] of embolismFields) span.textContent = report[key];
           tidy();
@@ -732,7 +745,15 @@
       button.type = "button";
       button.className = "copy-conclusion";
       button.textContent = "Скопировать заключение";
-      conclusionSection.append(button);
+      if (embolism || obstructionMissing) {
+        const actions = document.createElement("div");
+        actions.className = "conclusion-actions";
+        actions.setAttribute("role", "group");
+        actions.setAttribute("aria-label", "Копирование");
+        actions.innerHTML = '<button type="button" class="copy">Скопировать протокол</button>';
+        actions.append(button);
+        conclusionSection.append(actions);
+      } else conclusionSection.append(button);
     } else addAdditionalFindings();
     if (window.RH_ABDOMEN_GUIDES) window.RH_ABDOMEN_GUIDES.add(text, el);
     if (named["Рога"] && named["Череп"]) addEvansGuide(named["Рога"]);
@@ -753,11 +774,12 @@
         const invalidDisc = section === "protocol" ? discScheme?.firstInvalid() : undefined;
         if (invalidDisc) missing.unshift(invalidDisc);
         if (strokeMissing) missing.push(...strokeMissing());
-        if (embolismMissing) missing.push(...embolismMissing());
+        if (embolism) missing.push(...embolism.missing());
         if (obstructionMissing) missing.push(...obstructionMissing());
         const seen = new Set(), m = missing.filter(x => !seen.has(x.el) && seen.add(x.el));   // поле и его калькулятор — один раз
         missing = []; return m;
       },
+      hasChanges: embolism && (() => embolism.hasChanges() || Boolean(textAreas.get("дополнительные находки")?.value)),
       text: section => copyParts(section).map(p => p()).join("")
         .split("\n").filter(l => !(l.includes(EMPTY) && !l.replace(/\u0000/g, "").trim())).join("\n")
         .replace(/\u0000/g, "")

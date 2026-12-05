@@ -205,6 +205,11 @@
     root.addEventListener("input", refresh);
     addEmbolus();
     refresh();
-    return () => missing;
+    return {
+      missing: () => missing,
+      hasChanges: () => emboli.childElementCount !== 1 ||
+        [...root.querySelectorAll("input, select")].some(field =>
+          field.type === "checkbox" ? field.checked : field.value !== "")
+    };
   };
 })();

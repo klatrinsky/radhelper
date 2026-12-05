@@ -1,5 +1,52 @@
 const { expect, test } = require('@playwright/test');
 
+test('клавиатура переключает режимы контраста и ведёт в выбранную панель', async ({ page }) => {
+  await page.goto('/?lab#contrast-volume');
+  const calculator = page.locator('#contrast-volume');
+  const modes = calculator.getByRole('tablist', { name: 'Режим расчёта контраста' });
+  const plain = modes.getByRole('tab', { name: 'Не ангиография', exact: true });
+  const angio = modes.getByRole('tab', { name: 'Ангиография', exact: true });
+  const plainPanel = calculator.getByRole('tabpanel', { name: 'Не ангиография', exact: true });
+  const angioPanel = calculator.getByRole('tabpanel', { name: 'Ангиография', exact: true });
+
+  await expect(plain).toHaveAttribute('aria-selected', 'true');
+  await expect(plain).toHaveAttribute('aria-controls', await plainPanel.getAttribute('id'));
+  await expect(plainPanel).toHaveAttribute('aria-labelledby', await plain.getAttribute('id'));
+  await plainPanel.getByRole('textbox', { name: 'Вес пациента, кг' }).fill('70');
+  const concentration = calculator.getByRole('button', { name: '400', exact: true });
+  await concentration.focus();
+  await page.keyboard.press('Tab');
+  await expect(plain).toBeFocused();
+  await page.keyboard.press('ArrowRight');
+  await expect(angio).toBeFocused();
+  await expect(plain).toHaveAttribute('aria-selected', 'true');
+  await expect(angioPanel).toBeHidden();
+  await page.keyboard.press('Tab');
+  await expect(plainPanel).toBeFocused();
+  await page.keyboard.press('Shift+Tab');
+  await expect(plain).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await expect(angio).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(angio).toBeFocused();
+  await expect(angio).toHaveAttribute('aria-selected', 'true');
+  await expect(angio).toHaveAttribute('aria-controls', await angioPanel.getAttribute('id'));
+  await expect(angioPanel).toHaveAttribute('aria-labelledby', await angio.getAttribute('id'));
+  await expect(plainPanel).toBeHidden();
+  await page.keyboard.press('Tab');
+  await expect(angioPanel).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(angioPanel.getByRole('button', { name: 'БЦА', exact: true })).toBeFocused();
+
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Shift+Tab');
+  await expect(angio).toBeFocused();
+  await page.keyboard.press('ArrowLeft');
+  await page.keyboard.press('Enter');
+  await expect(plain).toBeFocused();
+  await expect(plainPanel.getByRole('textbox', { name: 'Вес пациента, кг' })).toHaveValue('70');
+});
+
 test('LabHelper показывает скорость рядом с объёмом во вкладке «Не ангиография»', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-02T12:00:00+03:00'));
   await page.goto('/?lab#contrast-volume');

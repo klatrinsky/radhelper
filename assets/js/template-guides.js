@@ -89,7 +89,7 @@
 
   function addEvansGuide(fields) {
     // Кнопка стоит снаружи переключателя «Желудочки».
-    const control = fields[0].closest(".tg");
+    const control = fields[0].closest(".tg") || fields[0].closest(".hid");
     const line = control?.closest(".ln");
     if (!line) return;
 

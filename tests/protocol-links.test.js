@@ -365,6 +365,8 @@ test("КТ височных костей: описание хирургичес�
   copyConclusion.click();
   assert.equal(clipboard, normal);
   find("Наружный слуховой проход свободен").click();
+  clipboard = "Прежнее содержимое буфера";
   copyConclusion.click();
-  assert.equal(clipboard, "");
+  assert.equal(clipboard, "Прежнее содержимое буфера");
+  assert.equal($("#toast").textContent, "Заключение пустое. Копирование пропущено.");
 });

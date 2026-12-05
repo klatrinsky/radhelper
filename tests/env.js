@@ -51,9 +51,10 @@ async function openSite({ lab = false, query = "" } = {}) {
   return w;
 }
 
-/* Виджет отдельно, без всего сайта: пустая страница + assets/js/widgets.js */
+/* Виджет отдельно, без всего сайта */
 function widget(name) {
   const dom = new JSDOM("<!doctype html><div id=w></div>", { runScripts: "outside-only", url: BASE });
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/js/tabs.js"), "utf8"));
   dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/js/widgets.js"), "utf8"));
   const el = dom.window.document.getElementById("w");
   dom.window.RH_WIDGETS[name](el);
