@@ -1,0 +1,41 @@
+.pulmonary-embolism {
+  margin-bottom: 16px;
+  font: .9rem/1.45 system-ui, sans-serif;
+  white-space: normal;
+}
+
+.pulmonary-embolism fieldset {
+  min-width: 0;
+  margin: 0 0 10px;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.pulmonary-embolism legend { font-weight: 650; }
+.pulmonary-embolism label { min-width: 0; }
+.pulmonary-embolism input[type="checkbox"] { accent-color: var(--accent); }
+.pulmonary-embolism .pe-checks label { display: block; padding-block: 4px; }
+.pe-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 8px 12px;
+}
+.pe-fields[hidden], .pe-field[hidden] { display: none; }
+.pe-fields label, .pe-field { display: grid; gap: 4px; }
+.pulmonary-embolism .fld { box-sizing: border-box; width: 100%; min-height: 36px; padding: 4px 6px; }
+.pulmonary-embolism button {
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--card);
+  color: var(--accent);
+  font: inherit;
+  cursor: pointer;
+}
+.pe-add { margin-bottom: 10px; }
+.pe-remove { margin-top: 8px; }
+.pe-clot-age, .pe-confirm { margin-block: 4px; }
+.pulmonary-embolism .pe-checks label:has(input:disabled) { color: var(--muted); }
+.pe-ratio:not(:empty) { display: block; margin-top: 6px; }

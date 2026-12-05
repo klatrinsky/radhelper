@@ -1,0 +1,157 @@
+const { test, expect } = require('@playwright/test');
+
+const normalUrl = '/?protocol=cta-pulmonary';
+const embolismUrl = '/?protocol=cta-pulmonary-pe';
+const clipboard = page => page.evaluate(() => navigator.clipboard.readText());
+const report = page => page.getByRole('button', { name: 'Скопировать протокол', exact: true });
+const impression = page => page.getByRole('button', { name: 'Скопировать заключение', exact: true });
+
+test('вариант ТЭЛА группируется с нормой и переносит находки по каждой локализации', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(normalUrl);
+  await expect(page.getByRole('tab', { name: 'Норма', selected: true })).toBeVisible();
+  await page.getByRole('tab', { name: 'ТЭЛА', exact: true }).click();
+  await expect(page).toHaveURL(embolismUrl);
+  await expect(page.getByRole('group', { name: 'Эмбол', exact: true })).toHaveCount(1);
+  const normalLungs = page.getByLabel('Лёгкие без свежих очагов и инфильтратов');
+  const normalPleura = page.getByLabel('Без плеврального выпота');
+  const normalBones = page.getByLabel('Без свежих переломов и костной деструкции');
+  const confirm = page.getByRole('button', { name: 'Подтвердить нормальные находки' });
+  const lungText = 'Свежих очаговых и инфильтративных изменений в лёгких не выявлено.';
+  const pleuraText = 'Плеврального выпота нет.';
+  const boneText = 'В костях в зоне исследования свежих переломов и деструктивных изменений не выявлено.';
+  await expect(normalLungs).not.toBeChecked();
+  await expect(normalBones).not.toBeChecked();
+  await page.evaluate(() => navigator.clipboard.writeText('начальное содержимое'));
+  await report(page).click();
+  await expect.poll(() => clipboard(page)).toBe('');
+  await confirm.click();
+  await expect(normalLungs).toBeChecked();
+  await expect(normalPleura).toBeChecked();
+  await expect(normalBones).toBeChecked();
+  await report(page).click();
+  await expect.poll(() => clipboard(page)).toContain(lungText);
+  const standard = await clipboard(page);
+  for (const text of [pleuraText, boneText, 'Трахея и главные бронхи проходимы.',
+    'Увеличенных внутригрудных лимфатических узлов не выявлено.', 'в полости перикарда не выявлено.']) {
+    expect(standard).toContain(text);
+  }
+  expect(standard).not.toContain('болюсное контрастирование');
+
+  const first = page.getByRole('group', { name: 'Эмбол', exact: true }).first();
+  const guidance = page.getByText('В пользу организованного тромба.', { exact: true });
+  await expect(guidance).toBeHidden();
+  await first.getByRole('button', { name: 'Как оценить давность?' }).click();
+  await expect(guidance).toBeVisible();
+  await page.locator('.study-hints > summary').click();
+  await first.getByLabel('Степень обтурации').selectOption('partial');
+  await report(page).click();
+  await expect(first.getByRole('combobox', { name: 'Локализация', exact: true })).toBeFocused();
+  await first.getByRole('combobox', { name: 'Локализация', exact: true }).selectOption('в правой лёгочной артерии');
+  await first.getByLabel('Характер тромбоэмболии').selectOption('acute');
+
+  await page.getByRole('button', { name: 'Добавить локализацию' }).click();
+  const second = page.getByRole('group', { name: 'Эмбол', exact: true }).nth(1);
+  await second.getByRole('combobox', { name: 'Локализация', exact: true }).selectOption('в сегментарных артериях слева');
+  await second.getByLabel('Уточнение локализации').fill('S10');
+  await second.getByLabel('Степень обтурации').selectOption('complete');
+  await second.getByLabel('Характер тромбоэмболии').selectOption('chronic');
+  await page.getByLabel('Посттромботическая окклюзия', { exact: true }).check();
+  await page.getByLabel('Инфаркт лёгкого', { exact: true }).check();
+  await page.getByLabel('Плевральный выпот', { exact: true }).check();
+  await expect(normalLungs).toBeDisabled();
+  await expect(normalPleura).toBeDisabled();
+  await confirm.click();
+  await expect(normalLungs).not.toBeChecked();
+  await expect(normalPleura).not.toBeChecked();
+  await page.getByLabel('Плевральный выпот', { exact: true }).uncheck();
+  await expect(normalPleura).toBeEnabled();
+  await expect(normalPleura).not.toBeChecked();
+  await normalPleura.check();
+  await normalBones.uncheck();
+
+  const acute = 'КТ-признаки острой тромбоэмболии в правой лёгочной артерии с частичной обтурацией просвета.';
+  const chronic = 'КТ-признаки хронических тромбоэмболических изменений в сегментарных артериях слева (S10) с полной обтурацией просвета.';
+  const findings = ['Посттромботическая окклюзия лёгочной артерии.', 'КТ-признаки инфаркта лёгкого.'];
+  await impression(page).click();
+  await expect.poll(() => clipboard(page)).toBe([acute, chronic, ...findings].join('\n'));
+  await report(page).click();
+  await expect.poll(() => clipboard(page)).toContain('Дефект наполнения в правой лёгочной артерии с частичной обтурацией просвета (признаки острой тромбоэмболии).');
+  const copied = await clipboard(page);
+  expect(copied).toContain('в сегментарных артериях слева (S10) с полной обтурацией просвета');
+  for (const finding of findings) expect(copied).toContain(finding);
+  expect(copied).toContain(pleuraText);
+  expect(copied).not.toContain(lungText);
+  expect(copied).not.toContain(boneText);
+  expect(copied).not.toMatch(/Плевральный выпот|болюсное контрастирование|организованного тромба|PE-RADS|ЗАКЛЮЧЕНИЕ|\[__\]|×/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await second.getByRole('button', { name: 'Удалить локализацию' }).click();
+  await impression(page).click();
+  await expect.poll(() => clipboard(page)).toBe([acute, ...findings].join('\n'));
+  await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(first.getByRole('combobox', { name: 'Локализация', exact: true })).toHaveValue('');
+  await expect(page.getByLabel('Инфаркт лёгкого', { exact: true })).not.toBeChecked();
+  await expect(normalLungs).toBeEnabled();
+  await expect(normalPleura).not.toBeChecked();
+
+  await page.goto('/');
+  await page.getByRole('searchbox').fill('ТЭЛА');
+  await expect(page.getByRole('tab', { name: 'ТЭЛА', selected: true })).toBeVisible();
+});
+
+test('калькулятор ПЖ/ЛЖ применяет порог до округления и позволяет указать ограничение', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(embolismUrl);
+  await expect(page.getByRole('tab', { name: 'ТЭЛА', selected: true })).toBeVisible();
+  const rv = page.getByLabel('Диаметр ПЖ, мм');
+  const lv = page.getByLabel('Диаметр ЛЖ, мм');
+  const limited = page.getByLabel('Оценка ПЖ/ЛЖ ограничена', { exact: true });
+  const reason = page.getByLabel('Причина ограничения (необязательно)');
+  const output = page.locator('.pe-ratio');
+  const conclusion = page.getByRole('region', { name: 'Заключение' });
+  await expect(output).toBeEmpty();
+  await expect(reason).toBeHidden();
+  await rv.fill('39,99');
+  await lv.fill('40');
+  await expect(output).toHaveText('ПЖ/ЛЖ <1,00 (ориентир ≥1,0)');
+  await impression(page).click();
+  await expect.poll(() => clipboard(page)).toBe('ПЖ/ЛЖ <1,00.');
+  await rv.fill('40');
+  await expect(conclusion).toContainText('Увеличение правого желудочка (ПЖ/ЛЖ 1,00).');
+  await rv.fill('44.5');
+  await report(page).click();
+  await expect.poll(() => clipboard(page)).toContain('Увеличение правого желудочка (ПЖ/ЛЖ 1,11).');
+  await lv.fill('40 мм');
+  await expect(output).toHaveText('Введите два корректных положительных диаметра.');
+  await lv.fill('0');
+  await expect(conclusion).not.toContainText('Увеличение правого желудочка');
+  await impression(page).click();
+  await expect(lv).toBeFocused();
+  await lv.fill('40');
+  await limited.check();
+  await expect(rv).toBeHidden();
+  await expect(lv).toBeHidden();
+  await expect(reason).toBeVisible();
+  await reason.fill('двигательные артефакты');
+  const limitation = 'Оценка отношения ПЖ/ЛЖ ограничена (двигательные артефакты).';
+  await impression(page).click();
+  await expect.poll(() => clipboard(page)).toBe(limitation);
+  await report(page).click();
+  await expect.poll(() => clipboard(page)).toContain(limitation);
+  expect(await clipboard(page)).not.toContain('1,11');
+  await limited.uncheck();
+  await expect(rv).toHaveValue('44.5');
+  await expect(conclusion).toContainText('Увеличение правого желудочка (ПЖ/ЛЖ 1,11).');
+  await expect(conclusion).not.toContainText(limitation);
+
+  const hints = page.locator('details.study-hints');
+  const source = hints.getByRole('link', { name: 'Официальная страница ACR с лексиконом' });
+  await expect(source).toBeHidden();
+  await hints.getByText('Подсказки', { exact: true }).click();
+  await hints.getByText('PE-RADS™ v2026 и измерение ПЖ/ЛЖ', { exact: true }).click();
+  await expect(source).toBeVisible();
+  await expect(source).toHaveAttribute('href', /^https:\/\/www\.acr\.org\/.*\/PE-RADS$/);
+  await expect(hints.getByRole('link', { name: /Таблица категорий ACR/ })).toHaveAttribute('href', /PE-RADS-Assessment-Categories\.pdf$/);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});

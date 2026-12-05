@@ -15,12 +15,14 @@ ct-chest.md
 ct-chest-short.md
 ct-chest-ldct.md
 cta-pulmonary.md
+cta-pulmonary-pe.md
 cta-thoracic-aorta.md
 cta-thoracoabdominal-aorta.md
 ct-coronary-calcium.md
 ct-abdomen.md
 ct-abdomen-contrast.md
 ct-abdomen-short.md
+ct-abdomen-obstruction.md
 ct-kidneys.md
 ct-kidneys-contrast.md
 ct-kidneys-short.md

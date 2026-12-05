@@ -41,6 +41,12 @@
     const strokeFields = [];
     let strokeReport;
     let strokeMissing;
+    const embolismFields = new Map();
+    let embolismReport;
+    let embolismMissing;
+    const obstructionFields = [];
+    let obstructionReport;
+    let obstructionMissing;
     const textAreas = new Map();
     const watchedTextAreas = new Set();
     let refreshArteries;
@@ -440,6 +446,21 @@
           update();
           target.append(span);
           out.push(() => read() || EMPTY);
+        } else if (calc === "НЕПРОХОДИМОСТЬ ОПИСАНИЕ" || calc === "НЕПРОХОДИМОСТЬ ЗАКЛЮЧЕНИЕ") {
+          const span = document.createElement("span");
+          const key = calc === "НЕПРОХОДИМОСТЬ ОПИСАНИЕ" ? "description" : "conclusion";
+          const update = () => { span.textContent = obstructionReport?.[key] || ""; };
+          obstructionFields.push(update);
+          update();
+          target.append(span);
+          out.push(() => span.textContent || EMPTY);
+        } else if (calc === "ТЭЛА ОПИСАНИЕ" || calc === "ТЭЛА ЗАКЛЮЧЕНИЕ") {
+          const span = document.createElement("span");
+          const key = calc === "ТЭЛА ОПИСАНИЕ" ? "description" : "conclusion";
+          embolismFields.set(key, span);
+          span.textContent = embolismReport?.[key] || "";
+          target.append(span);
+          out.push(() => span.textContent || EMPTY);
         } else if (calc === "ОНМК ОПИСАНИЕ" || calc === "ОНМК ЗАКЛЮЧЕНИЕ" || calc === "ОНМК РЕКОМЕНДАЦИИ") {
           const span = document.createElement("span");
           const key = { "ОНМК ОПИСАНИЕ": "description", "ОНМК ЗАКЛЮЧЕНИЕ": "conclusion",
@@ -570,6 +591,22 @@
         discScheme = window.createDiscLocationTemplate(details, disc[1], () => {
           discFields.forEach(update => update());
           lists.forEach(update => update());
+          tidy();
+        });
+      } else if (line.trim() === "> {{КИШЕЧНАЯ НЕПРОХОДИМОСТЬ}}") {
+        const panel = document.createElement("div");
+        reportSection.append(panel);
+        obstructionMissing = window.createBowelObstructionTemplate(panel, report => {
+          obstructionReport = report;
+          obstructionFields.forEach(update => update());
+          tidy();
+        });
+      } else if (line.trim() === "> {{ТЭЛА}}") {
+        const panel = document.createElement("div");
+        reportSection.append(panel);
+        embolismMissing = window.createPulmonaryEmbolismTemplate(panel, report => {
+          embolismReport = report;
+          for (const [key, span] of embolismFields) span.textContent = report[key];
           tidy();
         });
       } else if (line.trim() === "> {{ОНМК}}") {
@@ -716,6 +753,8 @@
         const invalidDisc = section === "protocol" ? discScheme?.firstInvalid() : undefined;
         if (invalidDisc) missing.unshift(invalidDisc);
         if (strokeMissing) missing.push(...strokeMissing());
+        if (embolismMissing) missing.push(...embolismMissing());
+        if (obstructionMissing) missing.push(...obstructionMissing());
         const seen = new Set(), m = missing.filter(x => !seen.has(x.el) && seen.add(x.el));   // поле и его калькулятор — один раз
         missing = []; return m;
       },

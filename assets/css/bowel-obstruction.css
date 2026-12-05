@@ -1,0 +1,26 @@
+.bowel-obstruction {
+  margin-bottom: 16px;
+  font: .9rem/1.45 system-ui, sans-serif;
+  white-space: normal;
+}
+
+.bowel-obstruction fieldset {
+  min-width: 0;
+  margin: 10px 0 0;
+  padding: 8px 10px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+.bowel-obstruction legend { font-weight: 650; }
+.bowel-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  gap: 8px 12px;
+}
+.bowel-fields label { display: grid; gap: 4px; min-width: 0; }
+.bowel-fields label[hidden] { display: none; }
+.bowel-fields .fld { box-sizing: border-box; width: 100%; min-height: 36px; padding: 4px 6px; }
+.bowel-fields [data-diameter-error] { color: var(--err); }
+.bowel-checks label { display: block; padding-block: 4px; }
+.bowel-checks input { accent-color: var(--accent); }

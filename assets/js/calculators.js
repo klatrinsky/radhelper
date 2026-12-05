@@ -314,5 +314,5 @@
     return where + " точки терапевтического вмешательства для возраста " + ages;
   }
 
-  window.RH_CALCULATORS = { CALC, DXA, PH, num, fmt, tpsStenosis };
+  window.RH_CALCULATORS = { CALC, DXA, PH, num, fmt, parsePositiveLength, tpsStenosis };
 })();
