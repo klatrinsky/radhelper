@@ -28,7 +28,7 @@ test('ОНМК открывается по ссылке и копирует на
   await expect(page.locator('[data-aspects-mode]')).toBeHidden();
   await expect(page.getByText(/КТ-ангиография головы и шеи/)).toHaveCount(0);
 
-  await expect(page.locator('.tpl')).toContainText('Срединные структуры не смещены.');
+  await expect(page.locator('.tpl')).not.toContainText('Срединные структуры не смещены.');
   await expect(page.getByRole('checkbox')).toHaveCount(0);
   await quick(page).click();
   await expect(ischemia).toHaveValue('no');
@@ -70,6 +70,63 @@ test('ОНМК открывается по ссылке и копирует на
   await bleeding.selectOption('yes');
   await ischemia.selectOption('no');
   expect(await copyText(page, 'Скопировать заключение')).toBe(hematoma + '\n' + noIschemia);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
+test('структуры оцениваются независимо, а норму можно подтвердить повторно', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(protocol);
+  const assessment = label => page.getByRole('combobox', { name: label, exact: true });
+  const mass = assessment('Масс-эффект');
+  const midline = assessment('Срединные структуры');
+  const ventricles = assessment('Желудочковая система');
+  const cisterns = assessment('Базальные цистерны');
+  const distance = page.getByLabel('Величина смещения, мм');
+  for (const select of [mass, midline, ventricles, cisterns]) await expect(select).toHaveValue('');
+  await expect(distance).toBeHidden();
+  const conclusion = page.getByRole('region', { name: 'Заключение' });
+  await mass.selectOption('present');
+  await expect(conclusion).toContainText('Выявлен масс-эффект.');
+  await expect(midline).toHaveValue('');
+  await expect(ventricles).toHaveValue('');
+  await expect(cisterns).toHaveValue('');
+  await quick(page).click();
+  await ventricles.selectOption('compressed');
+  const compression = await copyText(page, 'Скопировать протокол');
+  expect(compression).toContain('Срединные структуры не смещены.');
+  expect(compression).not.toContain('масс-эффекта не выявлено');
+  expect(await copyText(page, 'Скопировать заключение')).toBe(negative + '\nЖелудочковая система сдавлена.');
+  await ventricles.selectOption('normal');
+  await midline.selectOption('left');
+  await distance.fill('4.5');
+  const shift = 'Срединные структуры смещены влево на 4,5 мм.';
+  const mixed = await copyText(page, 'Скопировать протокол');
+  expect(mixed).toContain(shift);
+  expect(mixed).toContain('Желудочковая система не расширена.');
+  expect(mixed).not.toMatch(/не смещены|масс-эффекта не выявлено/);
+  expect(await copyText(page, 'Скопировать заключение')).toBe(negative + '\n' + shift);
+
+  await mass.selectOption('present');
+  await ventricles.selectOption('compressed');
+  await cisterns.selectOption('effaced');
+  const findings = ['Выявлен масс-эффект.', shift, 'Желудочковая система сдавлена.', 'Базальные цистерны не прослеживаются.'];
+  const description = await copyText(page, 'Скопировать протокол');
+  for (const finding of findings) expect(description).toContain(finding);
+  expect(description).not.toMatch(/не смещены|масс-эффекта не выявлено|не расширена|не сдавлены/);
+  expect(await copyText(page, 'Скопировать заключение')).toBe([negative, ...findings].join('\n'));
+
+  await midline.selectOption('normal');
+  await expect(distance).toBeHidden();
+  await ventricles.selectOption('dilated');
+  await cisterns.selectOption('compressed');
+  expect(await copyText(page, 'Скопировать заключение')).toBe([negative, findings[0],
+    'Желудочковая система расширена.', 'Базальные цистерны сдавлены.'].join('\n'));
+  await quick(page).click();
+  for (const select of [mass, midline, ventricles, cisterns]) await expect(select).toHaveValue('normal');
+  expect(await copyText(page, 'Скопировать заключение')).toBe(negative);
+  await midline.selectOption('right');
+  await expect(distance).toHaveValue('');
+  expect(await copyText(page, 'Скопировать заключение')).toBe(negative + '\nСрединные структуры смещены вправо.');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
 

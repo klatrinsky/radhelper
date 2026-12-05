@@ -15,7 +15,7 @@ async function openCatalog(page, category) {
 }
 
 test('плашки в каталоге, одиночном и групповом поиске, вкладках и инструменте', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-04T12:00:00Z'));
+  await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
   await page.route('**/updates.json', async route => {
     const upstream = await route.fetch();
     const entries = await upstream.json();
@@ -30,7 +30,7 @@ test('плашки в каталоге, одиночном и групповом
 
   await openCatalog(page, 'Компьютерная томография и ангиография');
   await expect(badge(under(page, '#catalog a', 'protocol:cta-legs'))).toHaveText('Обновлено');
-  await expect(badge(under(page, '#catalog a', 'protocol:ct-brain-stroke'))).toHaveText('Новое');
+  await expect(badge(under(page, '#catalog a', 'protocol:ct-brain-stroke'))).toHaveText('Обновлено');
   await expect(badge(under(page, '#catalog a', 'protocol:ct-coronary-calcium'))).toHaveText('Новое');
   await expect(badge(under(page, '#catalog a', 'protocol:ct-kidneys-short'))).toHaveText('Новое');
 
@@ -55,8 +55,8 @@ test('плашки в каталоге, одиночном и групповом
 
   await search.fill('онмк');
   const tab = study(page).getByRole('tab', { name: 'ОНМК', exact: true });
-  await expect(badge(tab)).toHaveText('Новое');
-  await expect(tab).toHaveAccessibleDescription('Новое');
+  await expect(badge(tab)).toHaveText('Обновлено');
+  await expect(tab).toHaveAccessibleDescription('Обновлено');
 
   await page.clock.setFixedTime(new Date('2026-12-09T12:00:00Z'));
   await page.goto('/?protocol=cta-legs-short');

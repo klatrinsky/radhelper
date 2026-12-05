@@ -89,8 +89,10 @@ for (const lab of [false, true]) {
     await page.reload();
     await expect(archive.getByText('Четвёртая запись.')).toBeVisible();
     expect(await archive.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-    await archive.getByRole('link', { name: 'На главную' }).click();
-    await expect(page).toHaveURL(home);
+    const back = archive.getByRole('link', { name: lab ? '← На главную' : 'На главную RadHelper', exact: true });
+    if (!lab) await expect(back.locator('img')).toHaveAttribute('src', 'assets/img/brand-slice.png');
+    await back.click();
+    await expect(page).toHaveURL(lab ? home : '/#radhelper');
     await expect(news).toBeVisible();
   });
 

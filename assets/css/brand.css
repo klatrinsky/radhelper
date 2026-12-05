@@ -1,3 +1,5 @@
+:root { --rh-nav-padding: 8px; }
+
 .rh-logo {
   --letter: #000;
   --teal: #007a80;
@@ -13,11 +15,13 @@
 .rh-lab { width: 1.61em; background: var(--letter); mask-image: url("../img/brand-lab.png"); }
 .rh-helper { width: 2.54em; background: var(--teal); mask-image: url("../img/brand-helper.png"); }
 .rh-home { display: none; }
-body.home:not(.lab) .rh-home:not(.lab-home),
 body.home.lab .lab-home { display: flex; font-size: clamp(40px, 14vw, 72px); margin: 0 auto 18px; }
+.rh-nav-logo { flex: none; height: 44px; font-size: clamp(16px, 4vw, 23px); }
+body.lab #homeBtn,
+body.lab #newsArchive .rh-nav-logo,
+body:not(.lab) .lab-news-home { display: none; }
 .home-btn { flex: none; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; font-size: clamp(16px, 4vw, 23px); }
 body.home .home-btn,
-body.lab #homeBtn,
 body:not(.lab) #labHomeLink { display: none; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .rh-logo { --letter: #f4f6f7; --teal: #4dd5ce; }

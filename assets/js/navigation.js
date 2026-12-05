@@ -5,7 +5,7 @@
   if (window.RH_LAB) document.body.classList.add("lab");
   const hasProtocol = !window.RH_LAB && new URLSearchParams(location.search).has("protocol");
   if (hasProtocol) document.body.classList.add("protocol-view");
-  else if (!location.hash) document.body.classList.add("home");
+  else if (!location.hash || (!window.RH_LAB && location.hash === "#radhelper")) document.body.classList.add("home");
 
   function configureEntry() {
     if (window.RH_LAB) {
@@ -82,7 +82,7 @@
       openLinkedSection();
       window.addEventListener("hashchange", e => {
         if (findSection(location.hash)) openLinkedSection();
-        else if (!location.hash && !q.value && findSection(new URL(e.oldURL).hash)) {
+        else if (location.hash === "#radhelper" || (!location.hash && !q.value && findSection(new URL(e.oldURL).hash))) {
           document.getElementById("homeBtn").click();
         }
       });
@@ -101,15 +101,19 @@
     const q = document.getElementById("q");
     const fine = window.matchMedia && matchMedia("(pointer: fine)").matches;   // мышь, а не палец: ставить курсор в поиск
 
-    function home() {
+    function home(hash = "") {
       q.value = "";
       q.dispatchEvent(new Event("input"));
       document.body.classList.add("home");
-      history.replaceState(null, "", location.pathname + location.search);  // убрать #раздел, ?lab оставить
+      history.replaceState(null, "", location.pathname + location.search + hash);
       window.scrollTo(0, 0);
       if (fine && !window.RH_LAB) q.focus();
     }
-    document.getElementById("homeBtn").addEventListener("click", home);
+    document.getElementById("homeBtn").addEventListener("click", e => {
+      if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      e.preventDefault();
+      home(window.RH_LAB ? "" : e.currentTarget.hash);
+    });
     document.getElementById("labHomeLink").addEventListener("click", e => {
       if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
       e.preventDefault();

@@ -33,7 +33,7 @@ test('страницы загружаются и работают без зап�
 
 test('Логотип LabHelper ведёт на главную из справочных и экстренных разделов', async ({ page }) => {
   const labLogo = page.getByRole('link', { name: 'LabHelper — на главную' });
-  const radLogo = page.getByRole('link', { name: 'RadHelper — на главную' });
+  const radLogo = page.getByRole('link', { name: 'На главную RadHelper' });
 
   await page.goto('/');
   await expect(radLogo).toBeVisible();
@@ -237,7 +237,8 @@ test('каталог ведёт прямо к справочным раздел�
   await page.reload();
   await expect(page.locator('#bosniak .body')).toBeVisible();
 
-  await page.getByRole('button', { name: 'На главную', exact: true }).click();
+  await page.getByRole('link', { name: 'На главную RadHelper', exact: true }).click();
+  await expect(page).toHaveURL('/#radhelper');
   await catalog.getByText('Все инструменты', { exact: true }).click();
   await catalog.getByText('Интерактивные конструкторы', { exact: true }).click();
   await catalog.getByRole('link', { name: 'Образование печени', exact: true }).click();
@@ -262,8 +263,21 @@ test('отдельные страницы открываются напряму�
   for (const [slug, title] of Object.entries(pages)) {
     await page.goto('/pages/' + slug + '.html');
     await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
-    await page.locator('a[href="../"]').first().click();
-    await expect(page).toHaveURL('/');
+    const logo = page.getByRole('link', { name: 'На главную RadHelper', exact: true });
+    await expect(logo).toHaveCount(1);
+    await expect(logo).toHaveJSProperty('href', new URL('/#radhelper', page.url()).href);
+    await expect(logo).toHaveCSS('height', '44px');
+    await expect(logo.locator('img')).toHaveAttribute('src', '../assets/img/brand-slice.png');
+    for (const [theme, color] of [['light', 'rgb(0, 0, 0)'], ['dark', 'rgb(244, 246, 247)']]) {
+      await page.emulateMedia({ colorScheme: theme });
+      await expect(logo.locator('.rh-rad')).toHaveCSS('background-color', color);
+      const { x, width } = await logo.boundingBox();
+      expect(x).toBeGreaterThanOrEqual(0);
+      expect(x + width).toBeLessThanOrEqual(page.viewportSize().width);
+    }
+    await logo.press('Enter');
+    await expect(page).toHaveURL('/#radhelper');
+    await expect(page.locator('#catalog')).toBeVisible();
   }
 });
 

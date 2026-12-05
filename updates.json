@@ -77,10 +77,12 @@
     "date": "2026-11-29"
   },
   "protocol:ct-brain-stroke": {
-    "type": "new",
-    "date": "2026-11-28",
+    "type": "updated",
+    "date": "2026-12-05",
+    "note": "Масс-эффект, срединные структуры, желудочки и базальные цистерны оцениваются отдельно. Патологические изменения включаются в заключение.",
     "elements": {
-      "stroke-confirm-normal": "2026-11-28"
+      "stroke-confirm-normal": "2026-11-28",
+      "stroke-structures": "2026-12-05"
     }
   },
   "protocol:dxa": {

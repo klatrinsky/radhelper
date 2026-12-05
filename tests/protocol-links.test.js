@@ -34,6 +34,7 @@ test("прямая ссылка выбирает вкладку, а кнопка
   assert.equal(w.location.search, "");
   assert.equal($("#study").dataset.src, "content/templates/dxa.md");
   $("#homeBtn").click();
+  assert.equal(w.location.hash, "#radhelper");
   assert.equal($("#study").hidden, true);
   assert.ok(w.document.body.classList.contains("home"));
 });
@@ -299,7 +300,7 @@ test("история сохраняет полные записи, анонсы 
     assert.equal(archive.querySelectorAll("li").length, entries.length);
     assert.equal(archive.querySelectorAll(".news-past-summary").length, [...source.matchAll(/^  > /gm)].length);
     const images = [...source.matchAll(/^ *!\[[^\]]+\]\(([^)]+)\)/gm)].map(match => match[1]).sort();
-    assert.deepEqual([...archive.querySelectorAll("img")].map(img => img.getAttribute("src")).sort(), images);
+    assert.deepEqual([...archive.querySelectorAll(".news-all img")].map(img => img.getAttribute("src")).sort(), images);
     if (filename === "news.md") {
       assert.match(archive.textContent, /Вычитание из десяти мы доверили сайту/);
       assert.match(archive.textContent, /Внесены правки в 70 шаблонов/);

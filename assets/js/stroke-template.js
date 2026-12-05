@@ -7,6 +7,16 @@
   const negativeConclusion = "Внутричерепное кровоизлияние и ранние КТ-признаки ишемии " + mcaTerritories + " не выявлены.";
   const sideOptions = '<option value="">Выберите сторону</option><option>справа</option><option>слева</option><option>с обеих сторон</option>';
 
+  const structureFields = ["mass-effect", "midline", "ventricles", "cisterns"];
+  const ventricularFindings = {
+    dilated: "Желудочковая система расширена.",
+    compressed: "Желудочковая система сдавлена."
+  };
+  const cisternFindings = {
+    compressed: "Базальные цистерны сдавлены.",
+    effaced: "Базальные цистерны не прослеживаются."
+  };
+
   window.createStrokeTemplate = function (root, onChange) {
     root.className = "stroke-template";
     root.innerHTML = `
@@ -76,6 +86,37 @@
           <option value="сглаженность борозд"></option>
         </datalist>
       </fieldset>
+      <fieldset>
+        <legend data-update-target="stroke-structures">Масс-эффект и внутричерепные структуры</legend>
+        <div class="stroke-fields">
+          <label>Масс-эффект
+            <select class="fld" name="mass-effect">
+              <option value="">Не оценено</option><option value="normal">Не выявлен</option><option value="present">Выявлен</option>
+            </select>
+          </label>
+          <label>Срединные структуры
+            <select class="fld" name="midline">
+              <option value="">Не оценено</option><option value="normal">Не смещены</option>
+              <option value="right">Смещены вправо</option><option value="left">Смещены влево</option>
+            </select>
+          </label>
+          <label data-shift-distance hidden>Величина смещения, мм
+            <input name="shift-mm" type="number" min="0" step="any" inputmode="decimal">
+          </label>
+          <label>Желудочковая система
+            <select class="fld" name="ventricles">
+              <option value="">Не оценено</option><option value="normal">Не расширена</option>
+              <option value="dilated">Расширена</option><option value="compressed">Сдавлена</option>
+            </select>
+          </label>
+          <label>Базальные цистерны
+            <select class="fld" name="cisterns">
+              <option value="">Не оценено</option><option value="normal">Не сдавлены</option>
+              <option value="compressed">Сдавлены</option><option value="effaced">Не прослеживаются</option>
+            </select>
+          </label>
+        </div>
+      </fieldset>
       <details></details>`;
 
     const field = name => root.querySelector('[name="' + name + '"]');
@@ -84,6 +125,7 @@
     const ischemia = field("ischemia");
     const bleedingFields = root.querySelector("[data-bleeding]");
     const ischemiaFields = root.querySelector("[data-ischemia]");
+    let normalStudyConfirmed = false;
 
     const aspects = window.createAspectsPicker(root.querySelector("details"), mark => {
       if (ischemia.value === "no" && (mark === "affected" || mark === "doubtful")) ischemia.value = "";
@@ -93,6 +135,41 @@
     function location(kind) {
       const side = value(kind + "-side");
       return [value(kind + "-location"), side === "midline" ? "" : side].filter(Boolean).join(" ");
+    }
+
+    function appendStructures(description, conclusion) {
+      const midline = value("midline");
+      const shifted = midline === "right" || midline === "left";
+      root.querySelector("[data-shift-distance]").hidden = !shifted;
+      const ventricles = value("ventricles");
+      const cisterns = value("cisterns");
+      if (normalStudyConfirmed && bleeding.value === "no" && ischemia.value === "no" &&
+          structureFields.every(name => value(name) === "normal")) {
+        description.push("Срединные структуры не смещены. КТ-признаков объёмного образования и масс-эффекта не выявлено.",
+          "Желудочковая система не расширена. Базальные цистерны прослеживаются, не сдавлены.");
+        return;
+      }
+
+      const findings = [];
+      if (value("mass-effect") === "present") findings.push("Выявлен масс-эффект.");
+      if (shifted) {
+        const direction = midline === "right" ? "вправо" : "влево";
+        const mm = value("shift-mm");
+        const distance = Number(mm) > 0 ? " на " + mm.replace(".", ",") + " мм" : "";
+        findings.push("Срединные структуры смещены " + direction + distance + ".");
+      }
+      if (ventricularFindings[ventricles]) findings.push(ventricularFindings[ventricles]);
+      if (cisternFindings[cisterns]) findings.push(cisternFindings[cisterns]);
+      description.push(...findings);
+      conclusion.push(...findings);
+
+      if (midline === "normal") description.push("Срединные структуры не смещены.");
+      const compression = ventricles === "compressed" || Boolean(cisternFindings[cisterns]);
+      if (value("mass-effect") === "normal" && !shifted && !compression) {
+        description.push("КТ-признаков масс-эффекта не выявлено.");
+      }
+      if (ventricles === "normal") description.push("Желудочковая система не расширена.");
+      if (cisterns === "normal") description.push("Базальные цистерны прослеживаются, не сдавлены.");
     }
 
     function refresh() {
@@ -126,6 +203,8 @@
       if (bleeding.value === "no") conclusion.push(noBleeding);
       if (bleeding.value === "no" && ischemia.value === "no") conclusion.splice(0, conclusion.length, negativeConclusion);
 
+      appendStructures(description, conclusion);
+
       for (const { side, score, affected } of aspects.scores()) {
         const unit = score === 1 ? "балл" : score >= 2 && score <= 4 ? "балла" : "баллов";
         const line = `ASPECTS ${side} — ${score} ${unit}`;
@@ -146,9 +225,13 @@
     }
 
     root.querySelector(".stroke-quick").addEventListener("click", () => {
+      normalStudyConfirmed = true;
       bleeding.value = "no";
       setNegativeIschemia();
-      for (const select of [bleeding, ischemia]) select.classList.remove("miss");
+      const structures = structureFields.map(field);
+      for (const select of structures) select.value = "normal";
+      field("shift-mm").value = "";
+      for (const select of [bleeding, ischemia, ...structures]) select.classList.remove("miss");
       refresh();
     });
     root.addEventListener("input", event => {
@@ -158,7 +241,7 @@
     refresh();
 
     return () => {
-      const required = ["bleeding", "ischemia"];
+      const required = ["bleeding", "ischemia", ...structureFields];
       if (!bleedingFields.hidden) required.push("type", "bleeding-side", "bleeding-location");
       if (!ischemiaFields.hidden) required.push("ischemia-side", "ischemia-location");
       return required.filter(name => !value(name)).map(name => {

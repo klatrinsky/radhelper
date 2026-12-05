@@ -32,7 +32,7 @@
   font: 16px/1.5 system-ui, sans-serif;
 }
 .lung-demo-shell { width: min(100%, 960px); margin-inline: auto; padding-inline: clamp(12px, 4vw, 32px); }
-.lung-demo-bar { padding-block: 13px; background: var(--lung-card); border-bottom: 1px solid var(--lung-border); }
+.lung-demo-bar { padding-block: var(--rh-nav-padding, 8px); background: var(--lung-card); border-bottom: 1px solid var(--lung-border); }
 .lung-demo-bar .lung-demo-shell { display: flex; }
 .lung-demo main { padding-block: clamp(20px, 5vw, 42px) 36px; }
 .lung-demo h1 { margin: 0; font-size: clamp(1.65rem, 4vw, 2.45rem); letter-spacing: -.025em; line-height: 1.15; }

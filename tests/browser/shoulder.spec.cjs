@@ -232,3 +232,51 @@ test('Артроз открывается напрямую и выводит т�
   expect(await copy(page, 'заключение')).toBe('Дегенеративные изменения левого плечевого сустава и АКС.');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
+
+test('выбор АКС без дегенеративных признаков не формирует заключение об артрозе', async ({ page }) => {
+  await open(page, arthrosis, 'Артроз');
+  await toggle(page, 'сторона').click();
+  await toggle(page, 'проекции').click();
+  const site = select(page, 'область оценки');
+  const acSpace = select(page, 'суставная щель акс');
+  const conclusion = page.getByRole('region', { name: 'Заключение' });
+  const acArthrosis = 'Рентгенологические признаки остеоартроза правого акромиально-ключичного сочленения.';
+  const shoulderArthrosis = 'Рентгенологические признаки остеоартроза правого плечевого сустава 1-й степени по Buscayret.';
+
+  await site.selectOption('АКС');
+  await expect(acSpace).toHaveValue('не оценена');
+  await expect(conclusion).not.toContainText(acArthrosis, { useInnerText: true });
+  await acSpace.selectOption('не сужена');
+  await expect(conclusion).not.toContainText(acArthrosis, { useInnerText: true });
+  expect(await copy(page, 'протокол')).toContain('Суставная щель акромиально-ключичного сочленения не сужена.');
+
+  await site.selectOption('Плечевой сустав и АКС');
+  await toggle(page, 'степень артроза').click();
+  expect(await copy(page, 'заключение')).toBe(shoulderArthrosis);
+  const osteophytes = toggle(page, 'краевые костные разрастания АКС');
+  await osteophytes.press('Enter');
+  expect(await copy(page, 'заключение')).toBe([shoulderArthrosis, acArthrosis].join('\n'));
+  await osteophytes.press('Enter');
+  await osteophytes.press('Enter');
+  expect(await copy(page, 'заключение')).toBe(shoulderArthrosis);
+
+  const sclerosis = toggle(page, 'субхондральный склероз АКС');
+  await sclerosis.press('Enter');
+  expect(await copy(page, 'заключение')).toBe([shoulderArthrosis, acArthrosis].join('\n'));
+  await sclerosis.press('Enter');
+  await sclerosis.press('Enter');
+  const cysts = toggle(page, 'субхондральные кисты АКС');
+  await cysts.press('Enter');
+  await page.locator('.ln input:visible').fill('до 3 мм');
+  expect(await copy(page, 'заключение')).toBe([shoulderArthrosis, acArthrosis].join('\n'));
+  await cysts.press('Enter');
+  expect(await copy(page, 'заключение')).toBe(shoulderArthrosis);
+
+  await site.selectOption('АКС');
+  await expect(conclusion).not.toContainText(shoulderArthrosis, { useInnerText: true });
+  await expect(conclusion).not.toContainText(acArthrosis, { useInnerText: true });
+  await button(page, 'Автоматически').click();
+  await page.getByLabel('Текст заключения').fill('Суставная щель АКС сохранена.');
+  expect(await copy(page, 'заключение')).toBe('Суставная щель АКС сохранена.');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});

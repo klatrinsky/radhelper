@@ -179,7 +179,6 @@
     document.getElementById("q").removeAttribute("autofocus");
     document.title = "История обновлений " + name;
     historyView.querySelector("h1").textContent = document.title;
-    historyView.querySelector(".news-home").href = homeUrl;
     historyView.hidden = false;
     if (oldArchiveLink) history.replaceState(null, "", archiveUrl);
   } else if (!lab && params.has("news-search")) {
