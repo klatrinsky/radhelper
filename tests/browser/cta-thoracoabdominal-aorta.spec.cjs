@@ -70,8 +70,8 @@ test('объединённая КТА открывается по прямой �
 
 test('новый шаблон виден в каталоге, поиске и новостях отдельно от КТА грудной аорты', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-04T12:00:00+03:00'));
-  await page.goto('/');
-  const release = page.locator('#news .news-latest');
+  await page.goto('/?updates#release-2026-12-04');
+  const release = page.locator('#newsArchive #release-2026-12-04');
   await expect(release.locator('.news-badge')).toBeVisible();
   await release.locator('a[href="./' + url.slice(1) + '"]').first().click();
   await expect(page).toHaveURL(url);

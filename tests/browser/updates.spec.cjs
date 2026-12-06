@@ -256,10 +256,11 @@ for (const failure of ['404', 'сетевая ошибка', 'некоррект
 test('лента и архив сохраняют новость об экспорте схемы артерий', async ({ page }) => {
   await page.goto('/');
   const news = page.locator('#news');
-  await expect(news.getByRole('img', { name: 'Схема артерий в PNG' })).toBeVisible();
+  await expect(news.getByRole('img', { name: 'Схема артерий в PNG' })).toHaveCount(0);
   await expect(news.getByText('Метки новых функций', { exact: true })).toHaveCount(0);
   await news.getByRole('link', { name: 'Предыдущие обновления' }).click();
   const archive = page.locator('#newsArchive');
+  await expect(archive.locator('#release-2026-12-06')).toContainText('схему с отметками можно сохранить в PNG');
   await archive.getByText('Два сустава, одна аорта и схема на вынос', { exact: true }).click();
   await expect(archive.getByText(/Откроется сохранение PNG с отметками, легендой и подписью RadHelper.ru/)).toBeVisible();
   await expect(archive.getByRole('img', { name: 'Схема артерий в PNG' })).toBeVisible();

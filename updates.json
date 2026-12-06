@@ -1,4 +1,12 @@
 {
+  "protocol:cta-pulmonary-pe": {
+    "type": "new",
+    "date": "2026-12-05"
+  },
+  "protocol:ct-abdomen-obstruction": {
+    "type": "new",
+    "date": "2026-12-05"
+  },
   "protocol:xr-spine-lumbar": {
     "elements": {
       "toggle:стадия по зекеру": "2026-12-04"
