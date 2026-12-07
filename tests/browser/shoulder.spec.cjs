@@ -34,7 +34,7 @@ test('Норма открывается по исходной ссылке и с
   await expect(select(page, 'сторона')).toHaveCount(0);
   await expect(select(page, 'проекции')).toHaveCount(0);
   await expect(page.locator('.tpl').getByText(/^(Норма по шаблону|Вручную|Новое)$/)).toHaveCount(0);
-  await expect(select(page, 'оценка акс')).toHaveValue('Не описывать');
+  await expect(select(page, 'оценка акс')).toBeHidden();
   await page.evaluate(() => navigator.clipboard.writeText('исходный буфер'));
   await copyProtocol.click();
   await copyProtocol.click();
@@ -57,6 +57,7 @@ test('Норма открывается по исходной ссылке и с
     await projections.click();
     await expect(projections).toHaveAccessibleName(projection);
   }
+  await page.locator('summary[data-update-target="details:Дополнить описание АКС"]').click();
   await select(page, 'оценка акс').selectOption('Норма');
   const description = await copy(page, 'протокол');
   expect(description).toBe([
@@ -84,6 +85,7 @@ test('Норма позволяет описать ограничение и з�
   await open(page, normal, 'Норма');
   await toggle(page, 'сторона').click();
   await toggle(page, 'проекции').click();
+  await page.locator('summary[data-update-target="details:Дополнить описание АКС"]').click();
   const ac = select(page, 'оценка акс');
   await ac.selectOption('Оценка ограничена');
   const limitation = page.getByRole('button', { name: 'Оценка акромиально-ключичного сочленения ограничена.', exact: true });
@@ -109,19 +111,19 @@ test('Норма позволяет описать ограничение и з�
   await findings.clear();
   await expect(conclusion).toBeHidden();
 
-  await button(page, '+ изменения плечевого сустава').click();
+  await page.getByRole('button', { name: /^Суставные поверхности конгруэнтны\. Суставная щель/ }).click();
   await page.getByLabel('Описание плечевого сустава').fill('Конгруэнтность суставных поверхностей нарушена.');
   const description = await copy(page, 'протокол');
   expect(description).toContain('Конгруэнтность суставных поверхностей нарушена.');
   expect(description).not.toContain('Суставные поверхности конгруэнтны.');
   await expect(conclusion).toBeVisible();
-  await button(page, 'Изменения плечевого сустава').click();
+  await button(page, 'Вернуть нормальное описание плеча').click();
   await expect(conclusion).toBeHidden();
   expect(await copy(page, 'протокол')).toContain('Суставные поверхности конгруэнтны.');
 });
 
 test('Степени 0–4 по Buscayret синхронизируют описание и заключение', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-04T12:00:00Z'));
+  await page.clock.setFixedTime(new Date('2026-12-07T12:00:00Z'));
   await open(page, arthrosis, 'Артроз');
   const grade = toggle(page, 'степень артроза');
   await expect(grade).toHaveClass(/update-highlight/);
@@ -152,8 +154,8 @@ test('Степени 0–4 по Buscayret синхронизируют опис�
     'Суставная щель плечевого сустава полностью облитерирована.',
   ];
   for (const [degree, finding] of findings.entries()) {
-    if (degree) await grade.click();
-    await expect(grade).toHaveAccessibleName(degree ? `${degree}-я степень` : '0 — без артроза');
+    if (degree) await grade.press('Enter');
+    await expect(grade).toContainText(finding, { useInnerText: true });
     const report = await copy(page, 'протокол');
     expect(report).toContain('Рентгенограммы левого плечевого сустава выполнены в мультипозиционных проекциях.');
     expect(report).toContain(finding);
@@ -169,14 +171,14 @@ test('Степени 0–4 по Buscayret синхронизируют опис�
   expect(await copy(page, 'заключение')).toContain('4-й степени');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 
-  await grade.click();
+  await grade.press('Enter');
   expect(await copy(page, 'протокол')).not.toContain('облитерирована');
-  await expect(grade).toHaveAccessibleName('0 — без артроза');
+  await expect(grade).toHaveAccessibleName(/^Суставная щель плечевого сустава не сужена/);
   await button(page, 'Сбросить').click();
   await expect(page).toHaveURL(arthrosis);
   await expect(side).toHaveAccessibleName('Выбрать: сторона');
   await expect(projections).toHaveAccessibleName('Выбрать: проекции');
-  await expect(grade).toHaveAccessibleName('0 — без артроза');
+  await expect(grade).toHaveAccessibleName(/^Суставная щель плечевого сустава не сужена/);
 });
 
 test('Артроз открывается напрямую и выводит только выбранные локализации', async ({ page }) => {
@@ -189,9 +191,9 @@ test('Артроз открывается напрямую и выводит т�
   const acSpace = select(page, 'суставная щель акс');
   await expect(site).toHaveValue('Плечевой сустав');
   await expect(acSpace).toBeHidden();
-  await grade.click();
-  await grade.click();
-  await grade.click();
+  await grade.press('Enter');
+  await grade.press('Enter');
+  await grade.press('Enter');
   await button(page, 'По нижнему краю головки плечевой кости').click();
   await page.getByRole('button', { name: '+ субхондральные кисты', exact: true }).click();
   await page.getByRole('button', { name: '+ деформация суставных поверхностей', exact: true }).click();
@@ -218,16 +220,16 @@ test('Артроз открывается напрямую и выводит т�
   expect(await copy(page, 'заключение')).toBe(acConclusion);
 
   await site.selectOption('Плечевой сустав и АКС');
-  await expect(grade).toHaveAccessibleName('3-я степень');
+  await expect(grade).toHaveAccessibleName(/Максимальный размер более 7 мм/);
   await expect(acSpace).toHaveValue('умеренно сужена');
   expect(await copy(page, 'заключение')).toBe([shoulderConclusion, acConclusion].join('\n'));
-  await grade.click();
-  await grade.click();
+  await grade.press('Enter');
+  await grade.press('Enter');
   expect(await copy(page, 'заключение')).toBe([
     'Рентгенологических признаков остеоартроза левого плечевого сустава не выявлено.',
     acConclusion,
   ].join('\n'));
-  await button(page, 'Автоматически').click();
+  await button(page, 'Редактировать заключение').click();
   await page.getByLabel('Текст заключения').fill('Дегенеративные изменения левого плечевого сустава и АКС.');
   expect(await copy(page, 'заключение')).toBe('Дегенеративные изменения левого плечевого сустава и АКС.');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
@@ -275,7 +277,7 @@ test('выбор АКС без дегенеративных признаков �
   await site.selectOption('АКС');
   await expect(conclusion).not.toContainText(shoulderArthrosis, { useInnerText: true });
   await expect(conclusion).not.toContainText(acArthrosis, { useInnerText: true });
-  await button(page, 'Автоматически').click();
+  await button(page, 'Редактировать заключение').click();
   await page.getByLabel('Текст заключения').fill('Суставная щель АКС сохранена.');
   expect(await copy(page, 'заключение')).toBe('Суставная щель АКС сохранена.');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);

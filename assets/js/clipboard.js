@@ -62,6 +62,9 @@
         missing.forEach(field => field.el.classList.add("miss"));
         const first = required[0] || missing.find(field => field.el.tagName === "INPUT");
         if (first) {
+          for (let parent = first.el.parentElement; parent && parent !== root; parent = parent.parentElement) {
+            if (parent.matches("details.tpl-extra")) parent.open = true;
+          }
           first.el.focus({ preventScroll: true });
           first.el.scrollIntoView({ block: "center", behavior: "smooth" });
         }

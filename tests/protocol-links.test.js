@@ -36,7 +36,7 @@ test("прямая ссылка выбирает вкладку, а кнопка
   const $ = selector => w.document.querySelector(selector);
   assert.deepEqual(w.__errors, []);
   assert.equal($("#study").dataset.src, "content/templates/ct-brain-short.md");
-  assert.equal($(".tab[aria-selected=true]").textContent, "Кратко");
+  assert.equal($(".tab[aria-selected=true]").firstChild.textContent, "Кратко");
   assert.ok($(".hints details"));
 
   let clipboard;
@@ -197,7 +197,7 @@ test("КТ почек: можно вернуться к автоматическ
     const w = await openSite({ query: "?protocol=" + id });
     t.after(() => w.close());
     const $ = selector => w.document.querySelector(selector);
-    const mode = $(".tpl-conclusion select");
+    const mode = $(".tpl-conclusion .tpl-extra .tg");
     const field = $(".tpl-conclusion input");
     const conclusion = $(".copy-conclusion");
     let clipboard;
@@ -205,12 +205,8 @@ test("КТ почек: можно вернуться к автоматическ
       clipboard = $("textarea[readonly]").value;
       return true;
     };
-    const choose = index => {
-      mode.selectedIndex = index;
-      mode.dispatchEvent(new w.Event("change", { bubbles: true }));
-    };
     assert.equal($("#study").dataset.src, "content/templates/" + id + ".md");
-    assert.equal(mode.selectedIndex, 0);
+    assert.equal(mode.querySelector("span:not([hidden])").textContent, "Редактировать заключение");
     assert.ok(field.closest(".ln").hidden);
     conclusion.click();
     assert.equal(clipboard, normal);
@@ -229,7 +225,7 @@ test("КТ почек: можно вернуться к автоматическ
     $(".copy").click();
     assert.match(clipboard, /Мочевой пузырь наполнен удовлетворительно\. Стенка не утолщена, объёмные образования и конкременты не определяются\./);
 
-    choose(1);
+    mode.click();
     assert.equal(field.closest(".ln").hidden, false);
     conclusion.click();
     assert.equal(conclusion.textContent, "Всё равно скопировать");
@@ -238,10 +234,10 @@ test("КТ почек: можно вернуться к автоматическ
     conclusion.click();
     assert.equal(clipboard, field.value);
 
-    choose(0);
+    mode.click();
     conclusion.click();
     assert.equal(clipboard, normal);
-    choose(1);
+    mode.click();
     conclusion.click();
     assert.equal(clipboard, "Текст заключения врача.");
     $(".copy").click();
@@ -250,13 +246,13 @@ test("КТ почек: можно вернуться к автоматическ
       : /^Применено внутривенное болюсное контрастирование \(нативная, кортикомедуллярная, нефрографическая и экскреторная фазы\)\./);
     assert.doesNotMatch(clipboard, /заключение|вручную/i);
 
-    choose(0);
+    mode.click();
     const kidneys = [...w.document.querySelectorAll(".tpl .tg")]
       .find(toggle => toggle.firstElementChild?.textContent.startsWith("Почки обычных размеров"));
     kidneys.click();
     conclusion.click();
     assert.equal(clipboard, normal);
-    choose(1);
+    mode.click();
     conclusion.click();
     assert.equal(clipboard, "Текст заключения врача.");
   }

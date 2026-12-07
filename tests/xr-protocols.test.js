@@ -28,7 +28,7 @@ async function protocol(t, id) {
 test("стопа: сочетаемые операции и их параметры попадают в копию только при выборе", async t => {
   const {form, copy, copyConclusion, input} = await protocol(t, "foot-postop");
   input(form.querySelector('input[placeholder="дд.мм.гггг"]'), "11.11.2026");
-  const choices = form.querySelectorAll(".ctl .ms-chip");
+  const choices = form.querySelectorAll(".tpl-extra .ms-chip");
   choices[1].click();
   choices[2].click();
   const description = copy();
@@ -44,8 +44,8 @@ test("стопа: сочетаемые операции и их параметр
 
 test("рентгеноскопия желудка копирует описание и заключение для каждого типа ГПОД", async t => {
   const {form, copy, copyConclusion, input} = await protocol(t, "stomach");
-  const select = form.querySelector('select[aria-label="гпод"]');
-  const w = select.ownerDocument.defaultView;
+  const hernia = form.querySelector('[data-update-target="toggle:ГПОД"]');
+  const w = hernia.ownerDocument.defaultView;
   const cases = [
     [/грыжевого выпячивания .* не выявлено/i, /признаков грыжи .* не выявлено/i],
     [/Аксиальная кардиальная грыжа размерами 24 x 18 мм\./, /^Рентгенологические признаки аксиальной кардиальной грыжи .*\(тип I\)/],
@@ -53,11 +53,8 @@ test("рентгеноскопия желудка копирует описан�
     [/Смешанная грыжа .* размерами 24 x 18 мм\./, /^Рентгенологические признаки смешанной грыжи .*\(тип III\)/],
     [/размерами 24 x 18 мм\. .* в грудную полость смещены часть желудка и поперечная ободочная кишка/, /^Рентгенологические признаки грыжи .* перемещением желудка и дополнительного органа \(тип IV\)/],
   ];
-  assert.equal(select.selectedIndex, 0);
-  assert.equal(select.options.length, cases.length);
   cases.forEach(([description, conclusion], i) => {
-    select.selectedIndex = i;
-    select.dispatchEvent(new w.Event("change", {bubbles: true}));
+    if (i) hernia.click();
     const fields = [...form.querySelectorAll('input[placeholder="__"]')].filter(field => !field.closest("[hidden]"));
     const values = i === 0 ? [] : ["24", "18"];
     if (i === 4) values.push("поперечная ободочная кишка");
@@ -68,8 +65,7 @@ test("рентгеноскопия желудка копирует описан�
     assert.match(copyConclusion(), conclusion);
     assert.doesNotMatch(report, /заключение:|Тип грыжи пищеводного отверстия|\[__\]/i);
   });
-  select.selectedIndex = 0;
-  select.dispatchEvent(new w.Event("change", {bubbles: true}));
+  hernia.click();
   assert.doesNotMatch(copy(), /24 x 18 мм|поперечная ободочная кишка/);
   const normal = copy();
   assert.match(normal, /^Исследование выполнено при приёме контрастного препарата\./);
@@ -129,11 +125,11 @@ test("второй перелом в кратком шаблоне скрыва�
 test("двусторонний коксартроз: методика меняет только начало протокола и возвращается при сбросе", async t => {
   const {form, copy, copyConclusion} = await protocol(t, "hip-oa-both");
   const document = form.ownerDocument;
-  const technique = () => document.querySelector('select[aria-label="методика исследования"]');
+  const technique = () => document.querySelector('[data-update-target="toggle:методика исследования"]');
   const direct = "На рентгенограмме костей таза и тазобедренных суставов, выполненной в прямой проекции:";
   const withAbduction = "На рентгенограммах костей таза и тазобедренных суставов, выполненных в прямой проекции и с отведением:";
 
-  assert.equal(technique().value, "Прямая проекция");
+  assert.equal(technique().querySelector("span:not([hidden])").textContent, direct);
   const initialReport = copy();
   assert.equal(initialReport.split("\n")[0], direct);
   assert.match(initialReport, /Справа: суставная щель/);
@@ -141,13 +137,12 @@ test("двусторонний коксартроз: методика меняе
   const conclusion = copyConclusion();
   assert.match(conclusion, /справа — II стадия, слева — II стадия\./);
 
-  technique().value = "Прямая проекция и с отведением";
-  technique().dispatchEvent(new document.defaultView.Event("change", {bubbles: true}));
+  technique().click();
   assert.equal(copy(), initialReport.replace(direct, withAbduction));
   assert.equal(copyConclusion(), conclusion);
 
   document.querySelector("button.reset").click();
-  assert.equal(technique().value, "Прямая проекция");
+  assert.equal(technique().querySelector("span:not([hidden])").textContent, direct);
   assert.equal(copy(), initialReport);
 });
 

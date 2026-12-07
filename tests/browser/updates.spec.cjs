@@ -15,7 +15,7 @@ async function openCatalog(page, category) {
 }
 
 test('плашки в каталоге, одиночном и групповом поиске, вкладках и инструменте', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
+  await page.clock.setFixedTime(new Date('2026-12-07T12:00:00Z'));
   await page.route('**/updates.json', async route => {
     const upstream = await route.fetch();
     const entries = await upstream.json();
@@ -31,8 +31,8 @@ test('плашки в каталоге, одиночном и групповом
   await openCatalog(page, 'Компьютерная томография и ангиография');
   await expect(badge(under(page, '#catalog a', 'protocol:cta-legs'))).toHaveText('Обновлено');
   await expect(badge(under(page, '#catalog a', 'protocol:ct-brain-stroke'))).toHaveText('Обновлено');
-  await expect(badge(under(page, '#catalog a', 'protocol:ct-coronary-calcium'))).toHaveText('Новое');
-  await expect(badge(under(page, '#catalog a', 'protocol:ct-kidneys-short'))).toHaveText('Новое');
+  await expect(badge(under(page, '#catalog a', 'protocol:ct-coronary-calcium'))).toHaveText('Обновлено');
+  await expect(badge(under(page, '#catalog a', 'protocol:ct-kidneys-short'))).toHaveText('Обновлено');
 
   const references = await openCatalog(page, 'Справочники и памятки');
   await expect(badge(under(page, '#catalog a', 'guide:knee-jsw'))).toHaveText('Новое');
@@ -103,7 +103,7 @@ test('выделение ленивого элемента в обеих тем�
   await expect(badge(heading)).toHaveText('Обновлено');
   await expect(mark).toHaveCount(0);
   await expect(note).toBeVisible();
-  await expect(renal).toHaveClass(/update-highlight/);
+  await expect(renal).not.toHaveClass(/update-highlight/);
   await expect(summary).not.toHaveClass(/update-highlight/);
   for (const switcher of await switchers.all()) await expect(switcher).not.toHaveClass(/update-highlight/);
   await expect(control).toBeVisible();
@@ -265,3 +265,38 @@ test('лента и архив сохраняют новость об экспо
   await expect(archive.getByText(/Откроется сохранение PNG с отметками, легендой и подписью RadHelper.ru/)).toBeVisible();
   await expect(archive.getByRole('img', { name: 'Схема артерий в PNG' })).toBeVisible();
 });
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`подсветка протокола исчезает через пять секунд в теме ${colorScheme}`, async ({ page, context }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.clock.install({ time: new Date('2026-12-07T12:00:00Z') });
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.clock.pauseAt(new Date('2026-12-07T12:00:00Z'));
+    await page.goto('/?protocol=xr-pelvis');
+    const template = study(page).locator('.tpl');
+    const phrase = template.locator('[data-update-target="toggle:стадия справа"]');
+    await expect(phrase).toHaveClass(/update-highlight/);
+    const field = phrase.getByRole('textbox').first();
+    const copy = async section => {
+      await page.evaluate(() => navigator.clipboard.writeText(''));
+      await study(page).getByRole('button', { name: 'Скопировать ' + section, exact: true }).click();
+      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).not.toBe('');
+      return page.evaluate(() => navigator.clipboard.readText());
+    };
+    await phrase.press('Enter');
+    await field.fill('сомнительно сужена в верхнем отделе');
+    const protocol = await copy('протокол');
+    const conclusion = await copy('заключение');
+    await page.clock.runFor(4999);
+    await expect(phrase).toHaveClass(/update-highlight/);
+    await page.clock.runFor(1);
+    await expect(template.locator('.update-highlight')).toHaveCount(0);
+    await expect(field).toHaveValue('сомнительно сужена в верхнем отделе');
+    expect(await copy('протокол')).toBe(protocol);
+    expect(await copy('заключение')).toBe(conclusion);
+    await phrase.press('Enter');
+    await expect(phrase).not.toHaveClass(/update-highlight/);
+    await expect(badge(study(page).locator('h2[data-update-item]'))).toHaveText('Обновлено');
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+  });
+}

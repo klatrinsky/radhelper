@@ -285,7 +285,7 @@
 
       const wrap = document.createElement("span");
       wrap.className = "tg"; wrap.tabIndex = 0; wrap.setAttribute("role", "button");
-      if (name && !conclusionSection) wrap.dataset.updateTarget = "toggle:" + name;
+      if (name && (!conclusionSection || target.closest(".tpl-extra"))) wrap.dataset.updateTarget = "toggle:" + name;
       const replacedByDisc = () => discScheme?.replaces(name);
       const updateVisibility = () => {
         wrap.hidden = replacedByDisc() || Boolean(wrap.dataset.autoHideEmpty && group.i % views.length === 0);
@@ -607,6 +607,7 @@
     // строка «> …» — пульт: поля и переключатели для расчётов (пол, возраст…); видна, но в копируемый текст не попадает
     const lines = text.split("\n");
     let reportSection = el;
+    let disclosure;
     let conclusionSection, conclusionHeading, conclusionStart, conclusionEnd;
     lines.forEach((line, i) => {
       const conclusionTitle = line.match(/^Заключение:[ \t]*/i)?.[0];
@@ -625,6 +626,23 @@
       const condition = line.match(/^\?([^>]+=.*?)>\s*/);
       const active = condition && conditionReader(condition[1]);
       if (condition) line = line.slice(condition[0].length);
+      // «>> [Заголовок]» … «<<» сворачивает медицинские строки без изменения их вывода.
+      if (line === "<<" && disclosure) {
+        disclosure = undefined;
+        return;
+      }
+      const compact = line.match(/^>>\s+(.*)$/);
+      const disclosureTitle = compact?.[1].match(/^\[([^\]]+)\]$/);
+      if (disclosureTitle) {
+        disclosure = document.createElement("details");
+        disclosure.className = "tpl-extra";
+        const summary = document.createElement("summary");
+        summary.textContent = disclosureTitle[1];
+        summary.dataset.updateTarget = "details:" + disclosureTitle[1];
+        disclosure.append(summary);
+        reportSection.append(disclosure);
+        return;
+      }
       const ctl = line.match(/^>\s?(.*)$/);
       const folded = ctl?.[1].match(/^\[([^\]]+)\]\s+(.*)$/);
       const [guide, targets, mapping] = ctl?.[1].split("|").map(part => part.trim()) || [];
@@ -743,22 +761,24 @@
           el.addEventListener("input", event => { if (!panel.contains(event.target)) refreshArteries(); });
         };
         details.addEventListener("toggle", mount);
-      } else if (ctl) {
-        const box = document.createElement(folded ? "details" : "div");
-        box.className = "ctl";
-        if (folded) {
+      } else if (ctl || compact) {
+        const expandable = folded || compact?.[1].match(/^\[([^\]]+)\]\s+(.*)$/);
+        const box = document.createElement(expandable ? "details" : "div");
+        box.className = compact ? "tpl-extra" : "ctl";
+        if (expandable) {
           const summary = document.createElement("summary");
-          summary.textContent = folded[1];
+          summary.textContent = expandable[1];
+          if (compact) summary.dataset.updateTarget = "details:" + expandable[1];
           box.append(summary);
         }
-        parse(folded ? folded[2] : ctl[1], box, [], 0);
+        parse(expandable ? expandable[2] : (compact || ctl)[1], box, [], 0);
         const select = box.querySelector("select.sel[aria-label]");
-        if (select && !conclusionSection) box.dataset.updateTarget = "toggle:" + select.getAttribute("aria-label");
+        if (select && (!conclusionSection || compact)) box.dataset.updateTarget = "toggle:" + select.getAttribute("aria-label");
         if (condition) {
           visibleWhen.set(box, active);
           lineEls.push(box);
         }
-        reportSection.append(box);
+        (disclosure || reportSection).append(box);
       } else {
         const ln = document.createElement("span");
         ln.className = "ln";
@@ -778,7 +798,7 @@
           }
         }
         parse(line + (i < lines.length - 1 ? "\n" : ""), ln, output, 0);
-        reportSection.append(ln);
+        (disclosure || reportSection).append(ln);
         lineEls.push(ln);
       }
       if (connectAtlas) atlases.push({ connectAtlas, targets });

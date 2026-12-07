@@ -229,7 +229,8 @@
     // Кнопка стоит снаружи переключателя «Желудочки».
     const control = fields[0].closest(".tg") || fields[0].closest(".hid");
     const line = control?.closest(".ln");
-    if (!line) return;
+    const disclosure = fields[0].closest("details.tpl-extra");
+    if (!line && !disclosure) return;
 
     const button = document.createElement("button");
     button.type = "button";
@@ -238,7 +239,8 @@
     button.setAttribute("aria-label", "Как измерить индекс Эванса?");
     button.setAttribute("aria-expanded", "false");
     button.setAttribute("aria-controls", "evans-guide");
-    control.after(button);
+    if (disclosure) disclosure.append(" ", button);
+    else control.after(button);
 
     const panel = document.createElement("div");
     panel.id = "evans-guide";
@@ -249,7 +251,8 @@
       '<p><b>A</b> — максимальная ширина передних рогов боковых желудочков.</p>' +
       '<p><b>B</b> — максимальный внутренний поперечник черепа на том же аксиальном срезе.</p>' +
       '<p><a href="https://doi.org/10.2176/nmc.st.2020-0292">Источник методики</a></p></div>';
-    line.after(panel);
+    if (disclosure) disclosure.append(panel);
+    else line.after(panel);
     button.addEventListener("click", () => {
       panel.hidden = !panel.hidden;
       button.setAttribute("aria-expanded", String(!panel.hidden));

@@ -229,6 +229,8 @@
     font-size: 0.85rem; line-height: 1.9; }
   .ctl .calc { color: var(--warn); }
   .ctl summary { cursor: pointer; }
+  .tpl-extra { margin: 2px 0 4px; }
+  .tpl-extra > summary { width: fit-content; max-width: 100%; cursor: pointer; color: var(--accent); }
   /* ((…)) внутри фразы: поля для расчёта, на экране есть, в копию не идут */
   .hid { padding: 1px 5px; border-radius: 4px; background: var(--warn-bg); color: var(--warn);
     font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; font-size: 0.82rem; }

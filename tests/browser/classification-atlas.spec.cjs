@@ -88,6 +88,7 @@ test('Панели GCA обновляют поле и копируемый пр�
   await expect(grade(3)).toHaveAttribute('aria-pressed', 'true');
   await input.fill('0');
   await expect(grade(0)).toHaveAttribute('aria-pressed', 'true');
+  await page.locator('summary[data-update-target="details:Измерения для индекса Эванса"]').click();
   await page.getByRole('textbox', { name: /Максимальная ширина передних рогов/ }).fill('25');
   await page.getByRole('textbox', { name: /Максимальный внутренний поперечник черепа/ }).fill('100');
   expect(await copy(page, 'протокол')).toContain('Атрофия по шкале GCA 0.');

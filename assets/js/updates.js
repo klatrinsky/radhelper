@@ -10,6 +10,7 @@
   const roots = document.querySelectorAll("#catalog, #study, #list, #labLinks, #sosLinks, [data-update-item]");
   if (!roots.length) return;
   const badges = new WeakMap();
+  const templateHighlights = new WeakMap();
   let config = new Map();
   let nextId = 0;
 
@@ -26,7 +27,7 @@
         const type = record.elementType === "updated" ? "updated" : "new";
         for (const [id, date] of Object.entries(record.elements)) {
           const start = startOf(date);
-          if (/^(?:[a-z0-9_-]+|toggle:[\p{L}\d _–-]+)$/iu.test(id) && start !== null) elements.set(id, { type, start });
+          if (/^(?:[a-z0-9_-]+|toggle:[\p{L}\d _–-]+|details:[\p{L}\d ()·–-]+)$/iu.test(id) && start !== null) elements.set(id, { type, start });
         }
       }
       if (item || elements.size) entries.set(key, { item, elements });
@@ -82,7 +83,17 @@
     badge.setAttribute("aria-hidden", "true");
     const describedBy = host.getAttribute("aria-describedby");
     host.setAttribute("aria-describedby", describedBy ? describedBy + " " + badge.id : badge.id);
-    if (host.hasAttribute("data-update-target")) host.classList.add("update-highlight");
+    if (host.hasAttribute("data-update-target")) {
+      const template = host.closest("#study .tpl");
+      if (template && !templateHighlights.has(template)) {
+        templateHighlights.set(template, true);
+        setTimeout(() => {
+          templateHighlights.set(template, false);
+          template.querySelectorAll(".update-highlight").forEach(element => element.classList.remove("update-highlight"));
+        }, 5000);
+      }
+      if (!template || templateHighlights.get(template)) host.classList.add("update-highlight");
+    }
     host.append(badge);
     badges.set(host, badge);
   }

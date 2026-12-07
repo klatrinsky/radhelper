@@ -25,8 +25,8 @@ for (const [id, variant, description, conclusion] of hipVariants) {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(hipUrl);
     await expect(page.getByRole('tab', { name: variant, exact: true })).toHaveAttribute('aria-selected', 'true');
-    const technique = select(page, 'методика исследования');
-    await expect(technique).toHaveValue('Прямая проекция');
+    const technique = page.locator('[data-update-target="toggle:методика исследования"]');
+    await expect(technique).toHaveAccessibleName(direct);
     await expect(page.getByText(direct, { exact: true })).toBeVisible();
     const initialProtocol = await copy(page, 'протокол');
     const initialConclusion = await copy(page, 'заключение');
@@ -34,7 +34,7 @@ for (const [id, variant, description, conclusion] of hipVariants) {
     expect(initialProtocol).toContain(description);
     expect(initialConclusion).toContain(conclusion);
 
-    await technique.selectOption('Прямая проекция и с отведением');
+    await technique.click();
     await expect(page.getByText(withAbduction, { exact: true })).toBeVisible();
     await expect(page.getByText(direct, { exact: true })).toBeHidden();
     expect(await copy(page, 'протокол')).toBe(initialProtocol.replace(direct, withAbduction));
@@ -43,7 +43,7 @@ for (const [id, variant, description, conclusion] of hipVariants) {
 
     await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
     await expect(page).toHaveURL(hipUrl);
-    await expect(technique).toHaveValue('Прямая проекция');
+    await expect(technique).toHaveAccessibleName(direct);
     await expect(page.getByText(direct, { exact: true })).toBeVisible();
     expect(await copy(page, 'протокол')).toBe(initialProtocol);
   });

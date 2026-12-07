@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const brainProtocol = '/?protocol=ct-brain-short';
 const findingsLabel = 'Дополнительные находки';
+const evansMeasurements = page => page.locator('summary[data-update-target="details:Измерения для индекса Эванса"]');
 
 test('страницы загружаются и работают без запросов к сторонним доменам', async ({ page, context, baseURL }) => {
   const siteOrigin = new URL(baseURL).origin;
@@ -407,6 +408,8 @@ test('числовые поля краткой КТ мозга имеют под
   const skull = page.getByRole('textbox', { name: 'Максимальный внутренний поперечник черепа, мм', exact: true });
   const gca = page.getByRole('textbox', { name: 'Степень корковой атрофии по шкале GCA, 0–3 балла', exact: true });
   const fields = [horns, skull, gca];
+  await expect(horns).toBeHidden();
+  await evansMeasurements(page).click();
   for (const [index, field] of fields.entries()) {
     await expect(field).toHaveValue('');
     await expect(field).toHaveAttribute('placeholder', ['Рога', 'Череп', '__'][index]);
@@ -428,7 +431,7 @@ test('числовые поля краткой КТ мозга имеют под
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 
-  await page.getByRole('button', { name: /^Желудочки не расширены, индекс Эванса/ }).focus();
+  await evansMeasurements(page).focus();
   await page.keyboard.press('Tab');
   await expect(horns).toBeFocused();
   await page.keyboard.type('31');
@@ -439,8 +442,7 @@ test('числовые поля краткой КТ мозга имеют под
   await expect(page.getByRole('button', { name: 'Боковые желудочки расширены, индекс Эванса 0,31.' })).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('button', { name: 'Как измерить индекс Эванса?' })).toBeFocused();
-  await page.keyboard.press('Tab');
-  await expect(gca).toBeFocused();
+  await gca.focus();
   await page.keyboard.type('2');
 
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
@@ -458,6 +460,7 @@ for (const protocol of [brainProtocol, '/?protocol=ct-brain']) {
   test(`индекс Эванса проверяет размеры и обновляет описание и заключение (${protocol})`, async ({ page, context }) => {
     await context.grantPermissions(['clipboard-read', 'clipboard-write']);
     await page.goto(protocol);
+    await evansMeasurements(page).click();
     const horns = page.locator('#study input[data-name="Рога"]:visible');
     const skull = page.locator('#study input[data-name="Череп"]:visible');
     const template = page.locator('#study .tpl');
@@ -531,6 +534,7 @@ test('атлас GCA и схема Эванса загружаются при о
   await summary.click();
   await expect(atlas).toBeVisible();
 
+  await evansMeasurements(page).click();
   await page.getByRole('button', { name: 'Как измерить индекс Эванса?' }).click();
   await expect.poll(() => evans.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
   expect(imageRequests).toEqual(['/assets/img/gca-ct.webp', '/assets/img/evans-index.svg']);
@@ -799,9 +803,11 @@ test('сброс очищает текущую вкладку и сохраня�
   const short = page.getByRole('tab', { name: 'Кратко' });
   const detailed = page.getByRole('tab', { name: 'Подробно' });
 
+  await evansMeasurements(page).click();
   await horns.fill('23');
   await findings.fill('Ввод в кратком варианте.');
   await detailed.click();
+  await evansMeasurements(page).click();
   await horns.fill('28');
   await findings.fill('Ввод в подробном варианте.');
   await short.click();
@@ -809,6 +815,8 @@ test('сброс очищает текущую вкладку и сохраня�
   await expect(horns).toHaveValue('23');
   await expect(findings).toHaveValue('Ввод в кратком варианте.');
   await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(evansMeasurements(page).locator('..')).toHaveJSProperty('open', false);
+  await evansMeasurements(page).click();
   await expect(horns).toHaveValue('');
   await expect(findings).toHaveValue('');
   await expect(page).toHaveURL(/\?protocol=ct-brain-short$/);

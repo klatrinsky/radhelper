@@ -236,9 +236,8 @@ test("КТ почек: нативные находки, Bosniak и фазова�
   assert.match(contrastProtocol(), /Контрастное вещество появляется в ЧЛС своевременно/);
   assert.match(contrastProtocol(), /На отсроченных изображениях вымывание контрастного вещества симметричное/);
   assert.doesNotMatch(contrastProtocol(), /в артериальную фазу/i);
-  const arterial = contrast.el.querySelector('select[aria-label="артериальная фаза"]');
-  arterial.selectedIndex = 1;
-  arterial.dispatchEvent(new W.Event("change"));
+  const arterial = contrast.el.querySelector('[data-update-target="toggle:артериальная фаза"]');
+  arterial.click();
   assert.match(contrastProtocol(), /В артериальную фазу дефектов накопления контрастного вещества не выявлено/);
 
   const cyst = templateToggle(contrast.el, "Сложные кисты почек");
@@ -343,7 +342,7 @@ test("шаблоны КТА БЦА: схема Виллизиева круга �
     if (file === "cta-bca-stenosis.md") {
       const panel = segment.closest("section");
       assert.ok(panel.hidden);
-      [...el.querySelectorAll(".ctl .tg")].find(node =>
+      [...el.querySelectorAll(".tpl-extra .tg")].find(node =>
         node.firstElementChild.textContent === "+ Интракраниальный сегмент").click();
       assert.equal(panel.hidden, false);
     }
