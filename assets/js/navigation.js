@@ -65,10 +65,16 @@
       document.body.classList.remove("home");
       secs.forEach(s => { s.hidden = s !== section; s.open = !s.hidden; });
       none.hidden = true;
-      history.replaceState(null, "", "#" + section.id);
+      if (location.hash !== "#" + section.id) history.replaceState(null, "", "#" + section.id);
       window.scrollTo(0, 0);
       if (focusHeading) section.querySelector("summary").focus({ preventScroll: true });
       frequent.activate(historyIds.get(section.id) ?? null, countOpening);
+    };
+    const navigateTo = section => {
+      const hash = "#" + section.id;
+      // Меняем адрес и открываем раздел за один обработчик, чтобы старый toggle не перезаписал адрес.
+      if (location.hash !== hash) history.pushState(null, "", hash);
+      only(section);
     };
     const btns = list => list.map(s => '<button type="button" data-id="' + s.id + '" data-update-item="guide:' + s.id + '">' +
       s.querySelector("summary .t").innerHTML + "</button>").join("");
@@ -82,7 +88,15 @@
       const b = e.target.closest("button");
       if (b) only(secs.find(s => s.id === b.dataset.id));
     }));
-    if (sos.length) sosButton.addEventListener("click", () => { location.hash = sos[0].id; });
+    if (sos.length) sosButton.addEventListener("click", () => navigateTo(sos[0]));
+    sosSwitch.addEventListener("click", e => {
+      const link = e.target.closest("a[href]");
+      if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      const section = secs.find(s => "#" + s.id === link.hash);
+      if (!section) return;
+      e.preventDefault();
+      navigateTo(section);
+    });
 
     // Прямые ссылки из новостей и переходы по истории внутри входа лаборанта.
     const openLinkedSection = countOpening => {

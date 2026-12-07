@@ -26,17 +26,17 @@ for (const colorScheme of ['light', 'dark']) {
     const left = guide.getByRole('button', { name: /^Слева/ });
     const grade = value => guide.getByRole('button', { name: 'Степень ' + value, exact: true });
     const activeGrade = guide.locator('.classification-choice[aria-pressed="true"]');
-    const rightSelect = page.getByRole('combobox', { name: 'стадия справа', exact: true });
-    const leftSelect = page.getByRole('combobox', { name: 'стадия слева', exact: true });
+    const rightPhrase = page.getByRole('button', { name: /^Справа суставная щель/ });
+    const leftPhrase = page.getByRole('button', { name: /^Слева суставная щель/ });
     await expect(grade(3)).toBeDisabled();
-    await expect(rightSelect).toHaveValue('0 — норма');
-    await expect(leftSelect).toHaveValue('0 — норма');
+    await expect(rightPhrase).toContainText('не сужена');
+    await expect(leftPhrase).toContainText('не сужена');
     await right.click();
     if (isMobile) await grade(3).locator('img').tap();
     else await grade(3).press('Enter');
     await expect(grade(3)).toHaveAttribute('aria-pressed', 'true');
-    await expect(rightSelect).toHaveValue('III');
-    await expect(leftSelect).toHaveValue('0 — норма');
+    await expect(rightPhrase.getByRole('textbox').first()).toHaveValue('неравномерно сужена');
+    await expect(leftPhrase).toContainText('не сужена');
 
     const outline = await grade(3).evaluate(button => {
       const marker = getComputedStyle(button, '::after');
@@ -45,7 +45,9 @@ for (const colorScheme of ['light', 'dark']) {
     expect(outline).toEqual({ width: '3px', color: colorScheme === 'light' ? 'rgb(29, 95, 168)' : 'rgb(127, 178, 238)' });
     await left.click();
     await expect(activeGrade).toHaveCount(0);
-    await leftSelect.selectOption('II');
+    await leftPhrase.click();
+    await expect(grade(1)).toHaveAttribute('aria-pressed', 'true');
+    await leftPhrase.press('Enter');
     await expect(grade(2)).toHaveAttribute('aria-pressed', 'true');
     await expect(right).toHaveText('Справа · Степень 3');
     await expect(left).toHaveText('Слева · Степень 2');
@@ -69,8 +71,8 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(grade(3)).toBeDisabled();
     await expect(right).toHaveText('Справа');
     await expect(left).toHaveText('Слева');
-    await expect(rightSelect).toHaveValue('0 — норма');
-    await expect(leftSelect).toHaveValue('0 — норма');
+    await expect(rightPhrase).toContainText('не сужена');
+    await expect(leftPhrase).toContainText('не сужена');
   });
 }
 

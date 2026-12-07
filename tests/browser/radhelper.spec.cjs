@@ -585,6 +585,7 @@ test('SOS открывает памятки с клавиатуры и возв�
   const anaphylaxis = page.locator('#sos-anaphylaxis > summary');
   const extravasation = page.locator('#sos-extravasation > summary');
   const navigation = page.getByRole('navigation', { name: 'Навигация по экстренным памяткам' });
+  await expect(page).toHaveURL('/?lab#sos-anaphylaxis');
   await expect(anaphylaxis).toBeFocused();
   await expect(sos).toBeHidden();
   await expect(extravasation).toBeHidden();
@@ -596,9 +597,19 @@ test('SOS открывает памятки с клавиатуры и возв�
   await expect(page).toHaveURL('/?lab#sos-extravasation');
   await page.keyboard.press('Shift+Tab');
   await expect(navigation.getByRole('link', { name: 'Реакция на контраст' })).toBeFocused();
+  // Воспроизводим запоздалый toggle прежней памятки между сменой якоря и hashchange.
+  await page.evaluate(() => {
+    const previousGuide = document.getElementById('sos-extravasation');
+    window.addEventListener('popstate', () => {
+      if (previousGuide.open) previousGuide.dispatchEvent(new Event('toggle'));
+    }, { once: true });
+  });
   await page.keyboard.press('Enter');
+  await expect(page).toHaveURL('/?lab#sos-anaphylaxis');
   await expect(anaphylaxis).toBeFocused();
+  await expect(extravasation).toBeHidden();
   await page.keyboard.press('Shift+Tab');
+  await expect(navigation.getByRole('link', { name: 'Экстравазация' })).toBeFocused();
   await page.keyboard.press('Shift+Tab');
   await expect(navigation.getByRole('link', { name: /Расчёт объёма контраста/ })).toBeFocused();
   await page.keyboard.press('Enter');
@@ -610,8 +621,10 @@ test('SOS открывает памятки с клавиатуры и возв�
   await expect(navigation).toBeHidden();
 
   await page.goBack();
+  await expect(page).toHaveURL('/?lab#sos-anaphylaxis');
   await expect(anaphylaxis).toBeFocused();
   await page.goForward();
+  await expect(page).toHaveURL('/?lab#contrast-volume');
   await expect(calculator.locator('summary')).toBeFocused();
 
   await page.goto('/?lab#sos-extravasation');

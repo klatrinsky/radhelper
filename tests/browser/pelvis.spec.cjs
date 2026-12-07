@@ -54,24 +54,32 @@ test('Рентгенография таза открывается напрям�
   await page.goto(url);
   await expect(page.getByRole('heading', { name: 'Рентгенография таза', exact: true })).toBeVisible();
   await expect(page.locator('.study-hints')).toHaveJSProperty('open', false);
-  const right = select(page, 'стадия справа');
-  const left = select(page, 'стадия слева');
-  await expect(right).toHaveValue('0 — норма');
-  await expect(left).toHaveValue('0 — норма');
+  const protocolBody = page.locator('.tpl');
+  const right = protocolBody.getByRole('button', { name: /^Справа суставная щель/ });
+  const left = protocolBody.getByRole('button', { name: /^Слева суставная щель/ });
+  const symphysis = protocolBody.getByRole('button', { name: /^Щель лонного сочленения не расширена/ });
+  await expect(protocolBody.locator('.ctl')).toHaveCount(0);
+  await expect(right).toContainText('не сужена');
+  await expect(left).toContainText('не сужена');
+  await expect(page.getByLabel('Описание изменений лонного сочленения')).toBeHidden();
   const normalProtocol = await copy(page, 'протокол');
   const normalConclusion = await copy(page, 'заключение');
   expect(normalProtocol).toContain('Целостность костей таза сохранена.');
   expect(normalConclusion).toContain('патологических изменений костей таза и тазобедренных суставов не выявлено');
 
-  await right.selectOption('III');
+  await right.click();
+  expect(await copy(page, 'заключение')).toBe('Сомнительные рентгенологические признаки коксартроза справа (I стадия по Kellgren–Lawrence).');
+  await right.press('Enter');
+  await right.press('Enter');
   expect(await copy(page, 'заключение')).toBe('Рентгенологические признаки коксартроза справа, III стадия по Kellgren–Lawrence.');
-  await left.selectOption('II');
+  await left.click();
+  await left.press('Space');
   const bilateral = 'Рентгенологические признаки двустороннего коксартроза по Kellgren–Lawrence: справа — III стадия, слева — II стадия.';
   expect(await copy(page, 'заключение')).toBe(bilateral);
 
-  await select(page, 'лонное сочленение').selectOption('Изменения');
-  await select(page, 'травматические изменения').selectOption('Изменения');
-  await select(page, 'деструктивные изменения').selectOption('Есть');
+  await symphysis.click();
+  await protocolBody.getByRole('button', { name: /^Целостность костей таза сохранена/ }).click();
+  await protocolBody.getByRole('button', { name: /^Костно-деструктивных изменений не выявлено/ }).click();
   await page.getByLabel('Описание изменений лонного сочленения').fill('Щель лонного сочленения расширена.');
   await page.getByLabel('Описание травматических изменений костей таза').fill('Перелом верхней ветви правой лобковой кости.');
   await page.getByLabel('Описание деструктивных изменений костей таза').fill('Очаг костной деструкции в левой подвздошной кости, 12 × 8 мм.');
@@ -81,7 +89,7 @@ test('Рентгенография таза открывается напрям�
   expect(protocol).toContain('Щель лонного сочленения расширена.');
   expect(protocol).toContain('Перелом верхней ветви правой лобковой кости.');
   expect(protocol).toContain('Очаг костной деструкции в левой подвздошной кости, 12 x 8 мм.');
-  expect(protocol).not.toMatch(/Целостность костей таза сохранена|Костно-деструктивных изменений не выявлено|Щель лонного сочленения не расширена/);
+  expect(protocol).not.toMatch(/Целостность костей таза сохранена|Костно-деструктивных изменений не выявлено|Щель лонного сочленения не расширена|Вернуть норму/);
   expect(await copy(page, 'заключение')).toBe([
     bilateral,
     'Рентгенологические признаки изменений лонного сочленения.',
@@ -90,8 +98,18 @@ test('Рентгенография таза открывается напрям�
   ].join('\n'));
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 
+  await protocolBody.getByRole('button', { name: 'Вернуть норму · лонное сочленение', exact: true }).click();
+  await expect(symphysis).toBeVisible();
+  await expect(page.getByLabel('Описание изменений лонного сочленения')).toBeHidden();
+  expect(await copy(page, 'протокол')).toContain('Щель лонного сочленения не расширена.');
+  expect(await copy(page, 'заключение')).not.toContain('изменений лонного сочленения');
+  await symphysis.click();
+  await expect(page.getByLabel('Описание изменений лонного сочленения')).toHaveValue('Щель лонного сочленения расширена.');
+
   await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
   await expect(page).toHaveURL(url);
   expect(await copy(page, 'протокол')).toBe(normalProtocol);
   expect(await copy(page, 'заключение')).toBe(normalConclusion);
+  await symphysis.click();
+  await expect(page.getByLabel('Описание изменений лонного сочленения')).toHaveValue('');
 });
