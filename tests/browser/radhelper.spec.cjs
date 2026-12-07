@@ -620,12 +620,20 @@ test('SOS открывает памятки с клавиатуры и возв�
   await expect(sos).toBeVisible();
   await expect(navigation).toBeHidden();
 
+  // При переходе назад запоздалый toggle калькулятора не должен перезаписать адрес памятки.
+  await calculator.evaluate(section => {
+    window.addEventListener('popstate', () => {
+      if (section.open) section.dispatchEvent(new Event('toggle'));
+    }, { once: true });
+  });
   await page.goBack();
   await expect(page).toHaveURL('/?lab#sos-anaphylaxis');
   await expect(anaphylaxis).toBeFocused();
   await page.goForward();
   await expect(page).toHaveURL('/?lab#contrast-volume');
   await expect(calculator.locator('summary')).toBeFocused();
+  await expect(weight).toHaveValue('70');
+  await expect(result).toHaveText(/98/);
 
   await page.goto('/?lab#sos-extravasation');
   await page.reload();

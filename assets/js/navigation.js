@@ -109,11 +109,12 @@
   }
 
   function bindSectionLinks(secs, q) {
-    // открытый раздел попадает в адрес — ссылкой можно поделиться
-    secs.forEach(s => s.addEventListener("toggle", () => {
-      if (s.open && !q.value) history.replaceState(null, "", "#" + s.id);
-    }));
+    // В LabHelper адресом управляет bindLabSections: отложенный toggle может затереть адрес при переходе по истории.
     if (!window.RH_LAB) {
+      // открытый раздел попадает в адрес — ссылкой можно поделиться
+      secs.forEach(s => s.addEventListener("toggle", () => {
+        if (s.open && !q.value) history.replaceState(null, "", "#" + s.id);
+      }));
       const findSection = hash => secs.find(s => "#" + s.id === hash);
       const openLinkedSection = () => {
         const target = findSection(location.hash);
