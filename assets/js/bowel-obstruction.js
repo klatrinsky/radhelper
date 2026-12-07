@@ -24,6 +24,7 @@
   ];
   const presence = [["", "Не оценено"], ["no", "Не выявлено"], ["yes", "Выявлено"]];
   const nativeLimitation = "Оценка ишемии ограничена нативной методикой: контрастное усиление стенки кишки не оценено.";
+  const nativeSuspicion = "КТ-картина подозрительна на ишемию кишечника по нативным признакам. Контрастное усиление стенки кишки не оценено.";
 
   function select(label, name, options) {
     return '<label>' + label + '<select class="fld" name="' + name + '">' +
@@ -92,10 +93,19 @@
           ${finding("Повышенная плотность стенки на нативных изображениях", "Повышенная плотность стенки кишки на нативных изображениях.")}
           ${finding("Газ в портомезентериальных венах", "Газ в портомезентериальных венах.")}
         </div>
+      </fieldset>
+      <fieldset class="bowel-checks" data-bowel-review data-update-target="findings-review" hidden>
+        <legend>Проверка сочетаний перед копированием</legend>
+        <ul id="bowel-review-warnings" aria-live="polite"></ul>
+        <label><input type="checkbox" aria-describedby="bowel-review-warnings"> Подтверждаю выбранные сочетания</label>
       </fieldset>`;
     const fields = Object.fromEntries([...root.querySelectorAll("[name]")].map(input => [input.name, input]));
     const read = name => fields[name].value.trim();
     const diameterError = root.querySelector("[data-diameter-error]");
+    const review = root.querySelector("[data-bowel-review]");
+    const warningList = review.querySelector("ul");
+    const confirmed = review.querySelector("input");
+    let previousWarnings = "";
     let missing = [];
 
     function showField(name, visible) {
@@ -103,11 +113,32 @@
       fields[name].disabled = !visible;
     }
 
+    function reviewFindings(warnings) {
+      const currentWarnings = warnings.join("\n");
+      if (currentWarnings !== previousWarnings) {
+        previousWarnings = currentWarnings;
+        confirmed.checked = false;
+        confirmed.classList.remove("miss");
+        review.hidden = !warnings.length;
+        warningList.replaceChildren(...warnings.map(text => {
+          const item = document.createElement("li");
+          item.textContent = text;
+          return item;
+        }));
+      }
+      if (warnings.length && !confirmed.checked) {
+        missing.push({ label: "Подтверждение выбранных сочетаний", el: confirmed, required: true });
+      }
+    }
+
     function refresh() {
       missing = [];
       const native = read("method") === "native";
+      const diagnosis = read("diagnosis");
       const transition = read("transition");
       const cause = read("cause");
+      const enhancement = native ? "" : read("enhancement");
+      const ischemia = read("ischemia");
       showField("enhancement", !native);
       showField("first-transition", transition === "one" || transition === "two");
       showField("second-transition", transition === "two");
@@ -122,7 +153,6 @@
         description.push(text);
         conclusion.push(text);
       };
-      const diagnosis = read("diagnosis");
       if (diagnosis === "yes") conclusion.push("КТ-признаки механической кишечной непроходимости.");
       if (diagnosis === "suspected") conclusion.push("КТ-картина подозрительна на механическую кишечную непроходимость.");
 
@@ -158,12 +188,9 @@
       }
 
       root.querySelectorAll("[data-bowel-finding]:checked").forEach(input => both(input.dataset.bowelFinding));
-      const enhancement = read("enhancement");
-      if (!native) {
-        if (enhancement === "normal") description.push("Контрастное усиление стенки кишки сохранено.");
-        if (enhancement === "reduced") both("Снижено контрастное усиление стенки кишки.");
-        if (enhancement === "absent") both("Отсутствует контрастное усиление стенки кишки.");
-      }
+      if (enhancement === "normal") description.push("Контрастное усиление стенки кишки сохранено.");
+      if (enhancement === "reduced") both("Снижено контрастное усиление стенки кишки.");
+      if (enhancement === "absent") both("Отсутствует контрастное усиление стенки кишки.");
       for (const [name, positive, negative] of [
         ["pneumatosis", "Пневматоз кишечника", "Пневматоза кишечника не выявлено."],
         ["gas", "Свободный газ", "Свободного газа не выявлено."],
@@ -175,9 +202,24 @@
           both(positive + (detail ? " (" + detail + ")" : "") + ".");
         }
       }
-      if (read("ischemia") === "suspected") both("КТ-картина подозрительна на ишемию кишечника.");
-      if (native) both(nativeLimitation);
-      else if (read("ischemia") === "limited") both("Оценка ишемии кишечника ограничена.");
+      if (native) both(ischemia === "suspected" ? nativeSuspicion : nativeLimitation);
+      else if (ischemia === "suspected") both("КТ-картина подозрительна на ишемию кишечника.");
+      else if (ischemia === "limited") both("Оценка ишемии кишечника ограничена.");
+
+      const warnings = [];
+      if (diagnosis === "yes" && transition === "none") {
+        warnings.push("Выбрана механическая непроходимость, переходная зона не определяется. Проверьте основания для заключения.");
+      }
+      if (enhancement === "normal" && ischemia === "suspected") {
+        warnings.push("Усиление стенки сохранено. Проверьте, какие другие признаки обосновывают подозрение на ишемию.");
+      }
+      if (enhancement === "normal" && ischemia === "limited") {
+        warnings.push("Усиление стенки сохранено. Проверьте основания для ограничения оценки ишемии.");
+      }
+      if (native && ischemia === "suspected") {
+        warnings.push("Выбрано подозрение на ишемию при нативной КТ. Проверьте признаки, на которых основано подозрение.");
+      }
+      reviewFindings(warnings);
       onChange({ description: description.join("\n"), conclusion: conclusion.join("\n") });
     }
 

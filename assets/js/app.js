@@ -239,7 +239,7 @@
             : v.kind === "page"
             ? '<div class="sheet"><div class="sheet-bar"><span>Интерактивный конструктор · отдельная страница Radhelper</span></div>' +
               '<p class="update-note" hidden data-update-note></p><div class="app-entry"><p>' + inline(v.text) + '</p><a href="' +
-              esc(v.page) + '">Открыть конструктор переломов →</a></div></div>'
+              esc(v.page) + '">' + esc(v.pageButtonLabel || "Открыть инструмент →") + '</a></div></div>'
             : (v.alert ? '<div class="alert">' + esc(v.alert) + '</div>' : "") +
               '<div class="sheet"><div class="sheet-bar actions">' +
               '<span class="btns"><button type="button" class="reset">Сбросить</button>' +

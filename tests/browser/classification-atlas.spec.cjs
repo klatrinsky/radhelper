@@ -17,7 +17,11 @@ for (const colorScheme of ['light', 'dark']) {
     const guide = page.locator('.classification-guide');
     const summary = guide.locator('summary');
     await expect(guide).toHaveJSProperty('open', false);
+    const credits = guide.locator('.kl-source');
+    await expect(credits).toBeHidden();
     await summary.click();
+    await expect(credits.getByRole('link', { name: 'CC BY 4.0', exact: true })).toHaveCount(5);
+    await expect(credits.getByRole('link', { name: /рис\. 2, степень 4/ })).toBeVisible();
     const right = guide.getByRole('button', { name: /^Справа/ });
     const left = guide.getByRole('button', { name: /^Слева/ });
     const grade = value => guide.getByRole('button', { name: 'Степень ' + value, exact: true });
@@ -52,7 +56,9 @@ for (const colorScheme of ['light', 'dark']) {
     await expect.poll(() => dialog.locator('img').evaluate(img => img.naturalWidth)).toBeGreaterThan(0);
     await dialog.getByRole('button', { name: 'Закрыть' }).click();
     await expect(grade(2)).toHaveAttribute('aria-pressed', 'true');
-    expect(await copy(page, 'протокол')).toContain('Справа суставная щель неравномерно сужена');
+    const protocol = await copy(page, 'протокол');
+    expect(protocol).toContain('Справа суставная щель неравномерно сужена');
+    expect(protocol).not.toContain('CC BY');
     expect(await copy(page, 'заключение')).toContain('справа — III стадия, слева — II стадия');
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 

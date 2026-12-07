@@ -25,3 +25,5 @@
 **5.** Исследование появится в **Local Data**.
 
 ![Вкладка Local Data в Patient Browser](assets/img/retrieve-5.jpg)
+
+Источник: снимки интерфейса КТ-станции подготовил Е. А. Круглов. Идентификаторы пациентов скрыты. Условия дальнейшего использования изображений интерфейса не подтверждены. Команды DICOM Q/R описаны в [руководстве Siemens Healthineers](https://doclib.siemens-healthineers.com/rest/v1/view?document-id=1072107#page=118).

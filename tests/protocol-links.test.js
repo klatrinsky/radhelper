@@ -8,6 +8,28 @@ function search(w, text) {
   q.dispatchEvent(new w.Event("input"));
 }
 
+test("индекс шаблонов одинаково обрабатывает регистр, е/ё и ъ/ь", async t => {
+  const w = await openSite();
+  t.after(() => w.close());
+  const { groupStudies, queryWords, rankStudies, bestVariant } = w.RH_SEARCH;
+  const studies = groupStudies([
+    { study: "Обзор", variant: "Подробно", searchText: "объёмный обзор" },
+    { study: "Расчёт объёма", variant: "Кратко", searchText: "объёмный расчёт" },
+    { study: "Расчёт объёма", variant: "Подробно", searchText: "ОБЪЁМ, дозировка, подьём" }
+  ]);
+
+  for (const query of ["объем", "объём", "обьем", "обьём", "ОБЪЁМ"]) {
+    const words = queryWords(query);
+    const ranked = rankStudies(studies, words);
+    assert.deepEqual(Array.from(ranked, study => study.title), ["Расчёт объёма", "Обзор"], query);
+    assert.equal(ranked[0].variants[bestVariant(ranked[0], words)].variant, "Подробно", query);
+  }
+  for (const query of ["КТ ДОЗИРОВКА", "подъём"]) {
+    assert.equal(rankStudies(studies, queryWords(query))[0].title, "Расчёт объёма", query);
+  }
+  assert.deepEqual(Array.from(rankStudies(studies, queryWords("ОБЬ")), study => study.title), ["Обзор", "Расчёт объёма"]);
+});
+
 test("прямая ссылка выбирает вкладку, а кнопка копирует адрес активного варианта", async t => {
   const w = await openSite({ query: "?protocol=ct-brain-short" });
   t.after(() => w.close());
@@ -46,6 +68,7 @@ test("неизвестная ссылка оставляет доступ к п�
   assert.match($("#study [role=status]").textContent, /не найден/);
   search(w, "переломы");
   const app = $("#study .app-entry a");
+  assert.equal(app.textContent, "Открыть конструктор переломов →");
   assert.equal(app.getAttribute("href"), "pages/fractures.html");
   w.document.execCommand = () => {
     assert.equal($("textarea[readonly]").value, app.href);

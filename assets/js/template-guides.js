@@ -1,7 +1,22 @@
 (function () {
   const { esc, loadHintImages } = window.RH_MARKDOWN;
+  const ccBy4 = { name: "CC BY 4.0", url: "https://creativecommons.org/licenses/by/4.0/" };
 
-  function addClassificationGuide(el, title, items, source, options) {
+  function creditLink(label, href) {
+    return '<a href="' + esc(href) + '" target="_blank" rel="noopener">' + esc(label) + '</a>';
+  }
+
+  function imageCredits(items) {
+    const credits = new Map(items.map(({ src, credit }) => [src, credit]));
+    return [...credits].map(([src, { author, citation, url, license, changes }]) => {
+      const licenseText = license ? creditLink(license.name, license.url) : "Лицензия не подтверждена";
+      return '<span data-image-credit="' + esc(src) + '">' + esc(author) + ' · ' +
+        creditLink(citation, url) + ' · ' + licenseText +
+        (changes ? ' · ' + esc(changes) : '') + '</span>';
+    }).join(' · ');
+  }
+
+  function addClassificationGuide(el, title, items, options) {
     const { values, imageLabel, imageClass = "", wholeImage } = options;
     const figures = items.map(({ src, alt, label, caption = label }, index) => {
       const image = '<img data-hint-src="' + esc(src) + '" loading="lazy" alt="' + esc(alt) + '">';
@@ -16,7 +31,7 @@
       return '<figure class="' + imageClass + '">' + select +
         '<figcaption>' + esc(caption) + '</figcaption>' + zoom + '</figure>';
     }).join("");
-    const guide = addImageGuide(el, title, figures, source, imageLabel, wholeImage);
+    const guide = addImageGuide(el, title, figures, items, imageLabel, wholeImage);
     guide.classList.add("classification-guide");
     const choices = [...guide.querySelectorAll(".classification-choice")];
     return controls => {
@@ -64,66 +79,102 @@
     const knee = joint === "колено";
     const folder = knee ? "kellgren-knee" : "kellgren-hip";
     const anatomy = knee ? "коленного сустава" : "тазобедренного сустава";
-    const source = knee
-      ? 'D. J. Solomon, P. McLoughlin. <a href="https://assets.cureus.com/uploads/original_article/pdf/420801/20251029-207681-fherkc.pdf#page=3" target="_blank" rel="noopener">Cureus, 2025, рис. 1–5</a> · Размер снимков уменьшен.'
-      : 'R. M. Huzum и соавт. <a href="https://mdpi-res.com/d_attachment/diagnostics/diagnostics-15-01932/article_deploy/diagnostics-15-01932.pdf?version=1753970717#page=5" target="_blank" rel="noopener">Diagnostics, 2025, рис. 2</a> · Панели разделены на отдельные снимки.';
     const items = Array.from({ length: 5 }, (_, grade) => ({
       src: "assets/img/" + folder + "/kl-" + grade + ".jpg",
       alt: "Рентгенограмма " + anatomy + ", степень " + grade,
-      label: "Степень " + grade
+      label: "Степень " + grade,
+      credit: knee ? {
+        author: "© 2025 D. J. Solomon, P. McLoughlin",
+        citation: "Cureus, рис. " + (grade + 1),
+        url: "https://www.cureus.com/articles/420801-radiographic-severity-and-clinical-implications-of-knee-osteoarthritis-in-adults-under-55-incidence-and-insight-into-potential-candidates-for-geniculate-artery-embolisation.pdf#page=" + (grade + 3),
+        license: ccBy4,
+        changes: "Снимок уменьшен."
+      } : {
+        author: "© 2025 R. M. Huzum и соавт.",
+        citation: "Diagnostics, рис. 2, степень " + grade,
+        url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC12345908/#diagnostics-15-01932-f002",
+        license: ccBy4,
+        changes: "Панель выделена из общего рисунка."
+      }
     }));
-    return addClassificationGuide(el, "Сравнить степени Келлгрена — Лоуренса", items, source, { values });
+    return addClassificationGuide(el, "Сравнить степени Келлгрена — Лоуренса", items, { values });
   }
 
   function addPostopGuide(el, hip, values) {
     const images = hip ? [
-      ["hip-7.jpg", "Цементная чашка. Треугольные метки указывают на цементную мантию вокруг вертлужного компонента."],
-      ["hip-4.jpg", "Бесцементная чашка (press-fit). Металлическая оболочка прилежит к ложу без цементной мантии."],
-      ["hip-6.jpg", "Бесцементная чашка с винтом. Винт проходит из чашки в подвздошную кость. Цемент вокруг ножки относится к бедренному компоненту."]
+      ["hip-7.jpg", "Цементная чашка. Треугольные метки указывают на цементную мантию вокруг вертлужного компонента.", "7"],
+      ["hip-4.jpg", "Бесцементная чашка (press-fit). Металлическая оболочка прилежит к ложу без цементной мантии.", "4"],
+      ["hip-6.jpg", "Бесцементная чашка с винтом. Винт проходит из чашки в подвздошную кость. Цемент вокруг ножки относится к бедренному компоненту.", "6"]
     ] : [
-      ["scarf-akin.jpg", "Scarf и Akin на одном снимке. Чёрные стрелки указывают на фиксацию I плюсневой кости после Scarf, белая — на остеотомию проксимальной фаланги I пальца по Akin."],
-      ["weil.jpg", "Пример подголовчатой остеотомии по Weil. Чёрные стрелки указывают на винты в дистальном отделе II плюсневой кости. Белая стрелка отмечает отдельное вмешательство на пальце."]
+      ["scarf-akin.jpg", "Scarf и Akin на одном снимке. Чёрные стрелки указывают на фиксацию I плюсневой кости после Scarf, белая — на остеотомию проксимальной фаланги I пальца по Akin.", "3"],
+      ["weil.jpg", "Пример подголовчатой остеотомии по Weil. Чёрные стрелки указывают на винты в дистальном отделе II плюсневой кости. Белая стрелка отмечает отдельное вмешательство на пальце.", "4"]
     ];
-    const source = hip
-      ? 'J. Vanrusselt и соавт. <a href="https://doi.org/10.1007/s13244-015-0438-5" target="_blank" rel="noopener">Insights into Imaging, 2015, рис. 7, 4 и 6</a>.'
-      : 'M. Soltanolkotabi и соавт. <a href="https://doi.org/10.3390/diagnostics12051090" target="_blank" rel="noopener">Diagnostics, 2022, рис. 3B и 4B</a>. Панели выделены и уменьшены.';
+    const items = images.map(([file, caption, figure]) => ({
+      src: "assets/img/postop/" + file, caption,
+      credit: hip ? {
+        author: "J. Vanrusselt и соавт., 2015",
+        citation: "Insights into Imaging, рис. " + figure,
+        url: "https://link.springer.com/article/10.1007/s13244-015-0438-5#Fig" + figure,
+        license: ccBy4,
+        changes: "Перекодировано в JPEG."
+      } : {
+        author: "© 2022 M. Soltanolkotabi и соавт.",
+        citation: "Diagnostics, рис. " + figure + "B",
+        url: "https://pmc.ncbi.nlm.nih.gov/articles/PMC9139293/#diagnostics-12-01090-f00" + figure,
+        license: ccBy4,
+        changes: "Панель выделена и уменьшена."
+      }
+    }));
     if (hip && values.length) {
       const labels = ["Цементная чашка", "Бесцементная чашка (press-fit)", "Бесцементная чашка с винтом"];
-      const items = images.map(([file, alt], index) => ({
-        src: "assets/img/postop/" + file, alt, label: labels[index], caption: alt
-      }));
-      return addClassificationGuide(el, "Как различить фиксацию чашки?", items, source, { values });
+      const choices = items.map((item, index) => ({ ...item, alt: item.caption, label: labels[index] }));
+      return addClassificationGuide(el, "Как различить фиксацию чашки?", choices, { values });
     }
-    const figures = images.map(([file, caption]) =>
-      '<figure><button type="button" class="kl-zoom" aria-haspopup="dialog" aria-label="Увеличить: ' +
-      caption + '"><img data-hint-src="assets/img/postop/' + file + '" loading="lazy" alt="' + caption +
-      '"></button><figcaption>' + caption + '</figcaption></figure>').join("");
-    addImageGuide(el, hip ? "Как различить фиксацию чашки?" : "Как выглядят остеотомии?", figures, source);
+    addImageGuide(el, hip ? "Как различить фиксацию чашки?" : "Как выглядят остеотомии?", zoomableFigures(items), items);
   }
 
   function addTemporalGuide(el) {
-    const images = [
-      ["middle-ear.png", "Среднее ухо. A–C: сохранная шпора, воздушный эпитимпанум и сочленение наковальни со стременем. D–I: примеры холестеатомы и хронического отита."],
-      ["inner-ear.jpg", "Внутреннее ухо и канал лицевого нерва. На аксиальных срезах отмечены улитка, преддверие, полукружные каналы, внутренний слуховой проход (IAC) и сегменты канала VII нерва."],
-      ["tegmen-labyrinth.png", "Эрозии при холестеатоме. A–B: латеральный полукружный канал, C: крыша барабанной полости, D: базальный завиток улитки."]
+    const touska = "https://link.springer.com/article/10.1007/s00330-024-11021-x";
+    const items = [
+      {
+        src: "assets/img/temporal/middle-ear.png",
+        caption: "Среднее ухо. A–C: сохранная шпора, воздушный эпитимпанум и сочленение наковальни со стременем. D–I: примеры холестеатомы и хронического отита.",
+        credit: { author: "P. Touska, S. E. J. Connor, 2025", citation: "European Radiology, рис. 1", url: touska + "#Fig1", license: ccBy4 }
+      },
+      {
+        src: "assets/img/temporal/inner-ear.jpg",
+        caption: "Внутреннее ухо и канал лицевого нерва. На аксиальных срезах отмечены улитка, преддверие, полукружные каналы, внутренний слуховой проход (IAC) и сегменты канала VII нерва.",
+        credit: {
+          author: "P. Feraco, S. Piccinini, C. Gagliardo, 2021",
+          citation: "La Radiologia Medica, рис. 3",
+          url: "https://link.springer.com/article/10.1007/s11547-021-01387-z#Fig3",
+          license: ccBy4
+        }
+      },
+      {
+        src: "assets/img/temporal/tegmen-labyrinth.png",
+        caption: "Эрозии при холестеатоме. A–B: латеральный полукружный канал, C: крыша барабанной полости, D: базальный завиток улитки.",
+        credit: { author: "P. Touska, S. E. J. Connor, 2025", citation: "European Radiology, рис. 3", url: touska + "#Fig3", license: ccBy4 }
+      }
     ];
-    const figures = images.map(([file, caption]) =>
-      '<figure><button type="button" class="kl-zoom" aria-haspopup="dialog" aria-label="Увеличить: ' +
-      caption + '"><img data-hint-src="assets/img/temporal/' + file + '" loading="lazy" alt="' + caption +
-      '"></button><figcaption>' + caption + '</figcaption></figure>').join("");
-    const source = 'P. Touska, S. E. J. Connor. <a href="https://link.springer.com/article/10.1007/s00330-024-11021-x#Fig1" target="_blank" rel="noopener">European Radiology, 2025, рис. 1</a> и <a href="https://link.springer.com/article/10.1007/s00330-024-11021-x#Fig3" target="_blank" rel="noopener">рис. 3</a>. ' +
-      'P. Feraco, S. Piccinini, C. Gagliardo. <a href="https://link.springer.com/article/10.1007/s11547-021-01387-z#Fig3" target="_blank" rel="noopener">La Radiologia Medica, 2021, рис. 3</a>.';
-    addImageGuide(el, "Ориентиры на КТ височных костей", figures, source, "Увеличенный снимок КТ");
+    addImageGuide(el, "Ориентиры на КТ височных костей", zoomableFigures(items), items, "Увеличенный снимок КТ");
   }
 
-  function addImageGuide(el, title, figures, source, imageLabel = "Увеличенная рентгенограмма", wholeImage) {
+  function zoomableFigures(items) {
+    return items.map(({ src, caption }) =>
+      '<figure><button type="button" class="kl-zoom" aria-haspopup="dialog" aria-label="Увеличить: ' +
+      esc(caption) + '"><img data-hint-src="' + esc(src) + '" loading="lazy" alt="' + esc(caption) +
+      '"></button><figcaption>' + esc(caption) + '</figcaption></figure>').join("");
+  }
+
+  function addImageGuide(el, title, figures, items, imageLabel = "Увеличенная рентгенограмма", wholeImage) {
     const guide = document.createElement("details");
     guide.className = "kl-guide";
     guide.innerHTML = '<summary class="measure-help-toggle">' + title + '</summary>' +
       '<div class="kl-panel"><div class="kl-images">' + figures + '</div>' + (wholeImage
         ? '<button type="button" class="measure-help-toggle kl-zoom" aria-haspopup="dialog">' +
           esc(wholeImage.label) + '</button>' : '') +
-      '<p class="kl-source">' + source + ' <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a></p></div>' +
+      '<p class="kl-source">' + imageCredits(items) + '</p></div>' +
       '<dialog class="kl-viewer" aria-label="' + imageLabel + '">' +
       '<div class="kl-viewer-bar"><strong></strong><button type="button" class="measure-help-toggle" autofocus>Закрыть</button></div><img alt=""></dialog>';
     const dialog = guide.querySelector("dialog");
@@ -152,21 +203,26 @@
     const src = "assets/img/gca-ct.webp";
     const title = "Степени атрофии по GCA на КТ";
     const imageLabel = "Увеличенный рисунок GCA на КТ";
-    const source = '© 2023 Brugnara и соавт. <a href="https://link.springer.com/article/10.1007/s00330-023-10107-2#Fig1" ' +
-      'target="_blank" rel="noopener">European Radiology, рис. 1</a>. Показан верхний ряд оригинала.';
+    const credit = {
+      author: "© 2023 G. Brugnara и соавт.",
+      citation: "European Radiology, 2024, рис. 1",
+      url: "https://link.springer.com/article/10.1007/s00330-023-10107-2#Fig1",
+      license: ccBy4,
+      changes: "Выделен верхний ряд. Изображение сохранено в WebP."
+    };
     if (interactive) {
       const values = ["0", "1", "2", "3"];
       const items = values.map(value => ({
-        src, label: "Степень " + value, alt: "Корковая атрофия, степень " + value + " по GCA на КТ"
+        src, credit, label: "Степень " + value, alt: "Корковая атрофия, степень " + value + " по GCA на КТ"
       }));
-      return addClassificationGuide(el, title, items, source, {
+      return addClassificationGuide(el, title, items, {
         values, imageClass: "gca-panel", imageLabel, wholeImage: { label: "Увеличить рисунок GCA", caption }
       });
     }
     const figure = '<figure class="gca-figure"><button type="button" class="kl-zoom" aria-haspopup="dialog" aria-label="Увеличить рисунок GCA">' +
       '<img data-hint-src="' + src + '" width="1773" height="691" loading="lazy" alt="' + caption + '"></button>' +
       '<figcaption>' + caption + '</figcaption></figure>';
-    addImageGuide(el, title, figure, source, imageLabel);
+    addImageGuide(el, title, figure, [{ src, credit }], imageLabel);
   }
 
   function addEvansGuide(fields) {

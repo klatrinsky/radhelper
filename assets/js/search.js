@@ -1,8 +1,8 @@
 (function () {
   "use strict";
 
-  const lower = s => s.toLowerCase().replace(/ё/g, "е");
-  const tokens = s => lower(s).replace(/[^a-zа-я0-9]+/g, " ").split(" ").filter(Boolean);
+  const normalizeSearchText = text => text.toLowerCase().replace(/ё/g, "е").replace(/ъ/g, "ь");
+  const tokens = text => normalizeSearchText(text).replace(/[^a-zа-я0-9]+/g, " ").split(" ").filter(Boolean);
   // слова, без которых запрос не меняется: «кт органов грудной клетки» = «грудной клетки»
   const STOP = new Set(["кт", "мскт", "органов", "орган", "органы", "исследование", "описание", "и", "с", "без"]);
   const stem = w => w.length > 4 ? w.slice(0, w.length - 2) : w;
@@ -10,15 +10,13 @@
   const queryWords = query => tokens(query).filter(w => !STOP.has(w));
 
   function bindGuideSearch(secs, q, none) {
-    // ё = е, ъ = ь: «обьем» найдёт «объём» (твёрдый знак на клавиатуре никто не помнит)
-    const norm = s => s.toLowerCase().replace(/ё/g, "е").replace(/ъ/g, "ь");
-    const texts = secs.map(s => norm(s.textContent + " " + (s.dataset.words || "")));
+    const texts = secs.map(s => normalizeSearchText(s.textContent + " " + (s.dataset.words || "")));
 
     q.addEventListener("input", () => {
       const wasHome = document.body.classList.contains("home");
       document.body.classList.toggle("home", !q.value.trim());
       if (wasHome && q.value.trim()) window.scrollTo(0, 0);
-      const words = norm(q.value).split(/\s+/).filter(Boolean);
+      const words = normalizeSearchText(q.value).split(/\s+/).filter(Boolean);
       let shown = 0;
       secs.forEach((s, i) => {
         const ok = words.every(w => texts[i].includes(w));
@@ -67,7 +65,7 @@
   const searchCategory = s => {
     if (s.variants.some(v => v.kind === "tool")) return "Находки";
     if (s.variants.some(v => v.kind === "page")) return "Конструкторы";
-    const m = lower(s.modality || "");
+    const m = normalizeSearchText(s.modality || "");
     if (m.includes("кт") || m.includes("мскт")) return "КТ и ангиография";
     if (m.includes("рентген")) return "Рентгенография";
     if (m.includes("денсит")) return "Денситометрия";

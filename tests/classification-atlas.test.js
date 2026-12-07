@@ -105,3 +105,48 @@ test("Атлас эндопротеза различает три типа фи�
     assert.equal(root.querySelector(".classification-choice"), null);
   }
 });
+
+test("У каждого файла атласа своя запись об источнике, лицензии и изменениях", async t => {
+  const window = await openSite();
+  t.after(() => window.close());
+  const cases = [
+    ["xr-knee-oa", Array.from({ length: 5 }, (_, grade) => [
+      "kellgren-knee/kl-" + grade + ".jpg", "рис. " + (grade + 1), "#page=" + (grade + 3), "Снимок уменьшен"
+    ])],
+    ["xr-hip-oa", Array.from({ length: 5 }, (_, grade) => [
+      "kellgren-hip/kl-" + grade + ".jpg", "рис. 2, степень " + grade, "#diagnostics-15-01932-f002", "Панель выделена"
+    ])],
+    ["xr-hip-tha", [7, 4, 6].map(figure => ["postop/hip-" + figure + ".jpg", "рис. " + figure, "#Fig" + figure, "Перекодировано в JPEG"])],
+    ["xr-foot-postop", [
+      ["postop/scarf-akin.jpg", "рис. 3B", "#diagnostics-12-01090-f003", "Панель выделена"],
+      ["postop/weil.jpg", "рис. 4B", "#diagnostics-12-01090-f004", "Панель выделена"]
+    ]],
+    ["ct-temporal", [
+      ["temporal/middle-ear.png", "рис. 1", "s00330-024-11021-x#Fig1"],
+      ["temporal/inner-ear.jpg", "рис. 3", "s11547-021-01387-z#Fig3"],
+      ["temporal/tegmen-labyrinth.png", "рис. 3", "s00330-024-11021-x#Fig3"]
+    ]],
+    ...["ct-brain", "ct-brain-short", "ct-perfusion"].map(id => [id, [
+      ["gca-ct.webp", "рис. 1", "s00330-023-10107-2#Fig1", "Выделен верхний ряд"]
+    ]])
+  ];
+  for (const [id, expected] of cases) {
+    const { root, api } = template(window, id);
+    const credits = [...root.querySelectorAll(".kl-source [data-image-credit]")];
+    const images = [...root.querySelectorAll(".kl-images img")].map(image => image.dataset.hintSrc);
+    const paths = expected.map(([file]) => "assets/img/" + file);
+    assert.deepEqual([...new Set(images)], paths, id);
+    assert.deepEqual(credits.map(credit => credit.dataset.imageCredit), paths, id);
+    expected.forEach(([, figure, fragment, changes], index) => {
+      const credit = credits[index];
+      const [source, license] = credit.querySelectorAll("a");
+      assert.ok(source.textContent.includes(figure), id);
+      assert.ok(source.href.endsWith(fragment), id);
+      assert.equal(license.textContent, "CC BY 4.0");
+      assert.equal(license.href, "https://creativecommons.org/licenses/by/4.0/");
+      if (changes) assert.ok(credit.textContent.includes(changes), id);
+    });
+    assert.doesNotMatch(api.text("protocol"), /CC BY/);
+    assert.doesNotMatch(api.text("conclusion"), /CC BY/);
+  }
+});

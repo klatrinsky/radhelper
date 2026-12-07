@@ -4,8 +4,13 @@
     "date": "2026-12-05"
   },
   "protocol:ct-abdomen-obstruction": {
-    "type": "new",
-    "date": "2026-12-05"
+    "type": "updated",
+    "date": "2026-12-07",
+    "note": "Спорные сочетания находок требуют подтверждения перед копированием протокола или заключения.",
+    "elementType": "updated",
+    "elements": {
+      "findings-review": "2026-12-07"
+    }
   },
   "protocol:xr-spine-lumbar": {
     "elements": {

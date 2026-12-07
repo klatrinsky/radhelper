@@ -50,6 +50,7 @@
     if (page && !/^[a-z0-9_-]+\.html$/i.test(page)) return null;
     return {
       f, study, text, kind: page ? "page" : "template", page: page ? "pages/" + page : "",
+      pageButtonLabel: meta["подпись кнопки"],
       variant: meta["вариант"] || "Основной",
       historyId: meta["идентификатор"],
       modality: meta["модальность"] || "",

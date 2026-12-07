@@ -315,6 +315,24 @@ test('поиск открывает подходящий шаблон', async ({
   await expect(page.getByLabel(findingsLabel)).toBeEditable();
 });
 
+test('поиск по находкам и справочникам сохраняет исходное написание результатов', async ({ page }) => {
+  await page.goto('/');
+  const search = page.getByRole('searchbox');
+  for (const query of ['узел в лёгком', 'УЗЕЛ В ЛЕГКОМ']) {
+    await search.fill(query);
+    await expect(page.getByRole('heading', { name: 'Узел в лёгком', exact: true })).toBeVisible();
+    await expect(page.locator('#study')).toHaveAttribute('data-src', 'content/findings/lung-nodule.md');
+  }
+
+  const guide = page.locator('#birads-lexicon');
+  for (const query of ['объёмная', 'объемная', 'обьёмная', 'обьемная', 'ОБЪЁМНАЯ']) {
+    await search.fill(query + ' находка');
+    await expect(guide).toHaveJSProperty('open', true);
+    await expect(guide.getByText(/^Объёмная находка/)).toBeVisible();
+    await expect(page.locator('#fleischner')).toBeHidden();
+  }
+});
+
 test('подсказка «Поправить» видна под открытым шаблоном и в конструкторе переломов', async ({ page }) => {
   const help = page.locator('.feedback-help:visible');
   const message = 'Нашли ошибку или хотите предложить изменение? Выделите текст и нажмите «Поправить».';
