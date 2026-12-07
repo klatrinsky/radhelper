@@ -34,6 +34,8 @@
   function buildTemplate(text, el) {
     el.innerHTML = "";
     const parts = [], calcs = [], named = {}, linked = {}, toggles = {}, lists = [], lineEls = [];
+    const atlases = [];
+    const groupListeners = new Map();
     const willisFields = new Map();
     const lungFields = [];
     let lungReport;
@@ -132,6 +134,46 @@
     const USED = new Set(Object.values(CALC).flatMap(d => (d.uses || []).map(n => "#" + lower(n))));
     function sizeField(f) { f.style.width = Math.max(3, (f.value || f.placeholder).length + 1) + "ch"; }
 
+    function selectGroup(group, key, index) {
+      group.i = index;
+      group.edited = true;
+      group.show();
+      if (USED.has(key)) recalc();
+    }
+
+    function atlasControl(name) {
+      if (name.startsWith("#")) {
+        const fields = linked[lower(name.slice(1))];
+        if (!fields) return;
+        const [field] = fields;
+        return {
+          read: () => field.value.trim(),
+          write(value) {
+            field.value = value;
+            field.dispatchEvent(new Event("input", { bubbles: true }));
+          },
+          subscribe: update => fields.forEach(input => input.addEventListener("input", update))
+        };
+      }
+
+      const key = "#" + lower(name);
+      const group = toggles[key];
+      if (!group) return;
+      return {
+        read: () => group.edited ? String(group.i + 1) : "",
+        write(value) {
+          const index = Number(value) - 1;
+          if (Number.isInteger(index) && index >= 0 && group.insts.some(inst => index < inst.views.length)) {
+            selectGroup(group, key, index);
+          }
+        },
+        subscribe(update) {
+          if (!groupListeners.has(group)) groupListeners.set(group, []);
+          groupListeners.get(group).push(update);
+        }
+      };
+    }
+
     function moveBetweenNumericFields(event) {
       if (event.defaultPrevented || event.isComposing || event.shiftKey || event.ctrlKey || event.altKey || event.metaKey) return;
       const forward = event.key === "ArrowRight";
@@ -190,6 +232,7 @@
         const k = lower(lk[1].trim());
         f.placeholder = ["дата предыдущего исследования", "дата операции"].includes(k) ? "дд.мм.гггг" : "__";
         if (lk[2]) f.value = lk[2].trim();
+        if (annotated && !lk[2]) f.inputMode = "numeric";
         (linked[k] = linked[k] || []).push(f);
         f.addEventListener("input", () => linked[k].forEach(o => { if (o !== f) { o.value = f.value; sizeField(o); } }));
       } else if (!inner || /^_+$/.test(inner)) {
@@ -271,10 +314,7 @@
       group.insts.push(inst);
       const show = groupShow(group);
       const next = () => {
-        group.i = (group.i + 1) % Math.max(...group.insts.map(g => g.views.length));
-        group.edited = true;
-        show();
-        if (USED.has(key)) recalc();
+        selectGroup(group, key, (group.i + 1) % Math.max(...group.insts.map(g => g.views.length)));
       };
       // клик по вложенному переключателю меняет только его
       wrap.addEventListener("click", e => { if (!e.target.closest("input, select") && e.target.closest(".tg") === wrap) next(); });
@@ -299,6 +339,7 @@
         lists.forEach(f => f());                                  // переключатель сменился — пересобрать перечни
         tidy();
         refreshArteries?.();
+        groupListeners.get(group)?.forEach(update => update());
       };
     }
     // Строка, где видно только «+ имя», а тот же переключатель уже показан выше с текстом (описание → заключение),
@@ -339,9 +380,7 @@
       const inst = { views: opts.map(() => ({})), update: () => { sel.selectedIndex = group.i % opts.length; } };
       group.insts.push(inst);
       const show = groupShow(group);
-      sel.addEventListener("change", () => {
-        group.i = sel.selectedIndex; group.edited = true; show(); if (USED.has(key)) recalc();
-      });
+      sel.addEventListener("change", () => selectGroup(group, key, sel.selectedIndex));
       show();
       out.push(() => {
         const value = opts[group.i % opts.length];
@@ -588,16 +627,19 @@
       if (condition) line = line.slice(condition[0].length);
       const ctl = line.match(/^>\s?(.*)$/);
       const folded = ctl?.[1].match(/^\[([^\]]+)\]\s+(.*)$/);
-      const kl = ctl?.[1].match(/^Келлгрен — Лоуренс: (колено|ТБС)$/);
+      const [guide, targets, mapping] = ctl?.[1].split("|").map(part => part.trim()) || [];
+      const kl = guide?.match(/^Келлгрен — Лоуренс: (колено|ТБС)$/);
       const disc = ctl?.[1].match(/^\{\{СХЕМА ДИСКОВ: (cervical|thoracic|lumbar)\}\}$/);
-      if (ctl?.[1] === "Атлас: чашка" || ctl?.[1] === "Атлас: стопа") {
-        addPostopGuide(el, ctl[1] === "Атлас: чашка");
-      } else if (ctl?.[1] === "Атлас: височная кость") {
+      const values = mapping?.split(",").map(value => value.trim()) || [];
+      let connectAtlas;
+      if (guide === "Атлас: чашка" || guide === "Атлас: стопа") {
+        connectAtlas = addPostopGuide(el, guide === "Атлас: чашка", values);
+      } else if (guide === "Атлас: височная кость") {
         addTemporalGuide(el);
-      } else if (ctl?.[1] === "Атлас: GCA") {
-        addGcaGuide(reportSection);
+      } else if (guide === "Атлас: GCA") {
+        connectAtlas = addGcaGuide(reportSection, Boolean(targets));
       } else if (kl) {
-        addKellgrenGuide(el, kl[1]);
+        connectAtlas = addKellgrenGuide(el, kl[1], values);
       } else if (disc) {
         const details = document.createElement("details");
         reportSection.append(details);
@@ -739,6 +781,7 @@
         reportSection.append(ln);
         lineEls.push(ln);
       }
+      if (connectAtlas) atlases.push({ connectAtlas, targets });
     });
     if (conclusionSection) {
       const button = document.createElement("button");
@@ -757,6 +800,10 @@
     } else addAdditionalFindings();
     if (window.RH_ABDOMEN_GUIDES) window.RH_ABDOMEN_GUIDES.add(text, el);
     if (named["Рога"] && named["Череп"]) addEvansGuide(named["Рога"]);
+    atlases.forEach(({ connectAtlas, targets }) => {
+      const controls = targets?.split("/").map(name => atlasControl(name.trim())) || [];
+      connectAtlas(controls.length <= 2 && controls.every(Boolean) ? controls : []);
+    });
     recalc();
     lists.forEach(f => f());
     tidy();

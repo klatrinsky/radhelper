@@ -495,7 +495,7 @@ test('атлас GCA и схема Эванса загружаются при о
     if (/^\/assets\/img\/(gca-ct\.webp|evans-index\.svg)$/.test(path)) imageRequests.push(path);
   });
   await page.goto(brainProtocol);
-  const atlas = page.locator('.gca-figure img');
+  const atlas = page.locator('.gca-panel img').first();
   const evans = page.locator('#evans-guide img');
   await expect(atlas).toHaveJSProperty('src', '');
   await expect(evans).toHaveJSProperty('src', '');

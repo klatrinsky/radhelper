@@ -126,6 +126,31 @@ test("второй перелом в кратком шаблоне скрыва�
   assert.doesNotMatch(copyConclusion(), /Th11|Th12|\?перелом/);
 });
 
+test("двусторонний коксартроз: методика меняет только начало протокола и возвращается при сбросе", async t => {
+  const {form, copy, copyConclusion} = await protocol(t, "hip-oa-both");
+  const document = form.ownerDocument;
+  const technique = () => document.querySelector('select[aria-label="методика исследования"]');
+  const direct = "На рентгенограмме костей таза и тазобедренных суставов, выполненной в прямой проекции:";
+  const withAbduction = "На рентгенограммах костей таза и тазобедренных суставов, выполненных в прямой проекции и с отведением:";
+
+  assert.equal(technique().value, "Прямая проекция");
+  const initialReport = copy();
+  assert.equal(initialReport.split("\n")[0], direct);
+  assert.match(initialReport, /Справа: суставная щель/);
+  assert.match(initialReport, /Слева: суставная щель/);
+  const conclusion = copyConclusion();
+  assert.match(conclusion, /справа — II стадия, слева — II стадия\./);
+
+  technique().value = "Прямая проекция и с отведением";
+  technique().dispatchEvent(new document.defaultView.Event("change", {bubbles: true}));
+  assert.equal(copy(), initialReport.replace(direct, withAbduction));
+  assert.equal(copyConclusion(), conclusion);
+
+  document.querySelector("button.reset").click();
+  assert.equal(technique().value, "Прямая проекция");
+  assert.equal(copy(), initialReport);
+});
+
 test("таз: протокол и заключение учитывают стадию каждого сустава", async t => {
   const {form, copy, copyConclusion, input} = await protocol(t, "pelvis");
   function choose(name, value) {
