@@ -11,25 +11,43 @@ async function copy(page, section) {
   return readClipboard();
 }
 
-test('Двусторонний коксартроз показывает выбранную методику и сбрасывает её', async ({ page }) => {
-  const hipUrl = '/?protocol=xr-hip-oa-both';
-  const direct = 'На рентгенограмме костей таза и тазобедренных суставов, выполненной в прямой проекции:';
-  const withAbduction = 'На рентгенограммах костей таза и тазобедренных суставов, выполненных в прямой проекции и с отведением:';
-  await page.goto(hipUrl);
-  const technique = select(page, 'методика исследования');
-  await expect(technique).toHaveValue('Прямая проекция');
-  await expect(page.getByText(direct, { exact: true })).toBeVisible();
+const hipVariants = [
+  ['xr-hip', 'Норма', 'Суставные щели тазобедренных суставов не сужены, симметричны.', 'Рентгенологических признаков патологических изменений тазобедренных суставов не выявлено.'],
+  ['xr-hip-oa', 'Коксартроз', 'Суставная щель правого тазобедренного сустава', 'Рентгенологические признаки остеоартроза правого тазобедренного сустава, II стадия по Kellgren–Lawrence.'],
+  ['xr-hip-oa-both', 'Коксартроз, оба', 'Справа: суставная щель', 'справа — II стадия, слева — II стадия.'],
+];
 
-  await technique.selectOption('Прямая проекция и с отведением');
-  await expect(page.getByText(withAbduction, { exact: true })).toBeVisible();
-  await expect(page.getByText(direct, { exact: true })).toBeHidden();
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+for (const [id, variant, description, conclusion] of hipVariants) {
+  test(`Рентгенография ТБС, «${variant}»: методика отображается, копируется и сбрасывается`, async ({ context, page }) => {
+    const hipUrl = `/?protocol=${id}`;
+    const direct = 'На рентгенограмме костей таза и тазобедренных суставов, выполненной в прямой проекции:';
+    const withAbduction = 'На рентгенограммах костей таза и тазобедренных суставов, выполненных в прямой проекции и с отведением:';
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto(hipUrl);
+    await expect(page.getByRole('tab', { name: variant, exact: true })).toHaveAttribute('aria-selected', 'true');
+    const technique = select(page, 'методика исследования');
+    await expect(technique).toHaveValue('Прямая проекция');
+    await expect(page.getByText(direct, { exact: true })).toBeVisible();
+    const initialProtocol = await copy(page, 'протокол');
+    const initialConclusion = await copy(page, 'заключение');
+    expect(initialProtocol.split('\n')[0]).toBe(direct);
+    expect(initialProtocol).toContain(description);
+    expect(initialConclusion).toContain(conclusion);
 
-  await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
-  await expect(page).toHaveURL(hipUrl);
-  await expect(technique).toHaveValue('Прямая проекция');
-  await expect(page.getByText(direct, { exact: true })).toBeVisible();
-});
+    await technique.selectOption('Прямая проекция и с отведением');
+    await expect(page.getByText(withAbduction, { exact: true })).toBeVisible();
+    await expect(page.getByText(direct, { exact: true })).toBeHidden();
+    expect(await copy(page, 'протокол')).toBe(initialProtocol.replace(direct, withAbduction));
+    expect(await copy(page, 'заключение')).toBe(initialConclusion);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+    await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+    await expect(page).toHaveURL(hipUrl);
+    await expect(technique).toHaveValue('Прямая проекция');
+    await expect(page.getByText(direct, { exact: true })).toBeVisible();
+    expect(await copy(page, 'протокол')).toBe(initialProtocol);
+  });
+}
 
 test('Рентгенография таза открывается напрямую и копирует изменения костей и суставов', async ({ context, page }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
