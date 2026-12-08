@@ -11,6 +11,7 @@
   window.createDiscLocationTemplate = function (details, region, onChange) {
     const { vertebrae, initial } = regions[region];
     const levels = vertebrae.slice(0, -1).map((name, i) => name + "–" + vertebrae[i + 1]);
+    const duralSac = region === "lumbar";
     const results = new Map();
     let showLevel;
     details.className = "disc-scheme";
@@ -29,20 +30,22 @@
       showLevel = window.createDiscLevelPicker(select, details.querySelector("[data-disc-levels]"), (result, level) => {
         results.set(level, result);
         onChange();
-      }, { showZoneButtons: region !== "lumbar" });
+      }, { showZoneButtons: !duralSac, duralSac });
     }
     details.addEventListener("toggle", mount);
 
-    function descriptionAt(level, inline) {
+    function reportValue(level) {
       const result = results.get(level);
-      if (!result) return "";
+      if (!result) return undefined;
       const { value, sizeError, canalAreaError } = result;
-      return format({ ...value, size: sizeError ? "" : value.size, canalArea: canalAreaError ? "" : value.canalArea }, level, { inline });
+      return { ...value, size: sizeError ? "" : value.size, canalArea: duralSac || canalAreaError ? "" : value.canalArea };
     }
 
     return {
-      description: level => level ? descriptionAt(level, true) : levels.map(name => descriptionAt(name, false)).filter(Boolean).join(" "),
-      conclusion: () => levels.map(level => formatConclusion(results.get(level)?.value, level)).filter(Boolean).join(" "),
+      area: level => results.get(level)?.value.canalArea,
+      description: level => level ? format(reportValue(level), level, { inline: true }) :
+        levels.map(name => format(reportValue(name), name)).filter(Boolean).join(" "),
+      conclusion: () => levels.map(level => formatConclusion(reportValue(level), level)).filter(Boolean).join(" "),
       replaces(name) {
         if (region === "cervical" && name === "грыжа") return levels.some(level => results.get(level)?.value.zones.length);
         return region === "lumbar" && Boolean(results.get(name)?.value.zones.length);

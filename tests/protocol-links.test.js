@@ -198,7 +198,7 @@ test("КТ почек: можно вернуться к автоматическ
     t.after(() => w.close());
     const $ = selector => w.document.querySelector(selector);
     const mode = $(".tpl-conclusion .tpl-extra .tg");
-    const field = $(".tpl-conclusion input");
+    const field = $(".tpl-conclusion .hid + input");
     const conclusion = $(".copy-conclusion");
     let clipboard;
     w.document.execCommand = () => {
@@ -247,8 +247,7 @@ test("КТ почек: можно вернуться к автоматическ
     assert.doesNotMatch(clipboard, /заключение|вручную/i);
 
     mode.click();
-    const kidneys = [...w.document.querySelectorAll(".tpl .tg")]
-      .find(toggle => toggle.firstElementChild?.textContent.startsWith("Почки обычных размеров"));
+    const kidneys = $('[data-update-target="toggle:размеры почки справа"]');
     kidneys.click();
     conclusion.click();
     assert.equal(clipboard, normal);

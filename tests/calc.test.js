@@ -64,7 +64,7 @@ test("площадь дурального мешка: ≥ 100 без стено�
   for (const value of ["75", "99,9", "99.95", "99,999999999999999"]) assert.match(status(value), /^Относительный/, value);
   for (const value of ["0", "74", "74.99"]) assert.match(status(value), /^Абсолютный/, value);
   assert.equal(status(""), "Площадь не указана.");
-  for (const value of ["-1", "75 мм²", "75,2,3"]) assert.match(status(value), /^Введите неотрицательное число/, value);
+  for (const value of ["-1", "75 кв.мм", "75,2,3"]) assert.match(status(value), /^Введите неотрицательное число/, value);
 });
 
 test("компрессионный перелом: снижение высоты и Genant", () => {
@@ -219,16 +219,21 @@ test("вступление протокола сохраняет методик�
 test("КТ почек: нативные находки, Bosniak и фазовая оценка копируются в нужном варианте", () => {
   const native = template("ct-kidneys.md");
   const nativeProtocol = () => native.tpl.text("protocol");
-  assert.match(nativeProtocol(), /Утолщения стенок ЧЛС более 3 мм не выявлено/);
+  assert.match(nativeProtocol(), /Утолщения стенок ЧЛС правой почки более 3 мм не выявлено/);
+  assert.match(nativeProtocol(), /Утолщения стенок ЧЛС левой почки более 3 мм не выявлено/);
   assert.match(nativeProtocol(), /Кальциноз стенок почечных артерий не выявлен/);
   assert.doesNotMatch(nativeProtocol(), /Bosniak|кортикомедуллярн|вымывание/i);
-  const stone = templateToggle(native.el, "Конкременты в чашечно-лоханочных системах");
+  const stone = native.el.querySelector('[data-update-target="toggle:конкремент ЧЛС справа"]');
   stone.click();
   const inputs = stone.querySelectorAll("input");
-  ["правой почки (нижняя чашечка)", "7", "610"].forEach((value, i) => { inputs[i].value = value; });
-  assert.match(nativeProtocol(), /Конкремент в чашечно-лоханочной системе правой почки \(нижняя чашечка\) размером 7 мм, плотностью 610 HU/);
-  assert.doesNotMatch(nativeProtocol(), /Конкременты в чашечно-лоханочных системах не определяются/);
-  assert.equal(native.tpl.text("conclusion"), "Конкременты в мочеточниках не выявлены.\nЧЛС не расширены.\nМочеточники не расширены.");
+  ["нижняя чашечка", "7", "610"].forEach((value, i) => {
+    inputs[i].value = value;
+    inputs[i].dispatchEvent(new W.Event("input"));
+  });
+  assert.match(nativeProtocol(), /Конкремент в чашечно-лоханочной системе правой почки, нижняя чашечка, размером 7 мм, плотностью 610 HU/);
+  assert.doesNotMatch(nativeProtocol(), /Конкременты в чашечно-лоханочной системе правой почки не определяются/);
+  assert.match(nativeProtocol(), /Конкременты в чашечно-лоханочной системе левой почки не определяются/);
+  assert.equal(native.tpl.text("conclusion"), "Конкременты в мочеточниках не выявлены.\nЧЛС не расширены.\nМочеточники не расширены.\nКонкремент в чашечно-лоханочной системе правой почки, нижняя чашечка, размером 7 мм.");
 
   const contrast = template("ct-kidneys-contrast.md");
   const contrastProtocol = () => contrast.tpl.text("protocol");
@@ -240,18 +245,23 @@ test("КТ почек: нативные находки, Bosniak и фазова�
   arterial.click();
   assert.match(contrastProtocol(), /В артериальную фазу дефектов накопления контрастного вещества не выявлено/);
 
-  const cyst = templateToggle(contrast.el, "Сложные кисты почек");
+  const cyst = contrast.el.querySelector('[data-update-target="toggle:кистозное образование слева"]');
   cyst.click();
   const category = cyst.querySelector("select");
   category.value = "IIF";
   category.dispatchEvent(new W.Event("change"));
   const cystInputs = cyst.querySelectorAll("input");
-  ["слева в верхнем сегменте", "18", "указана в заключении"].forEach((value, i) => { cystInputs[i].value = value; });
-  assert.match(contrastProtocol(), /Сложная киста почки слева в верхнем сегменте размером 18 мм, Bosniak IIF, оценка риска указана в заключении/);
-  assert.equal(contrast.tpl.text("conclusion"), "ЧЛС не расширены.\nМочеточники не расширены.");
+  ["верхний сегмент", "18"].forEach((value, i) => {
+    cystInputs[i].value = value;
+    cystInputs[i].dispatchEvent(new W.Event("input"));
+  });
+  const leftCyst = "Кистозное образование левой почки, верхний сегмент, размером 18 мм, категория по Bosniak — IIF.";
+  assert.ok(contrastProtocol().includes(leftCyst));
+  assert.equal(contrast.tpl.text("conclusion"), "ЧЛС не расширены.\nМочеточники не расширены.\n" + leftCyst);
 
   const short = template("ct-kidneys-short.md").tpl.text("protocol");
-  assert.match(short, /Кисты и объёмные образования почек не выявлены/);
+  assert.match(short, /Очаговых образований правой почки не выявлено/);
+  assert.match(short, /Очаговых образований левой почки не выявлено/);
   assert.match(short, /Костной деструкции в телах позвонков в зоне исследования не выявлено/);
   assert.doesNotMatch(short, /кортикомедуллярн|HU|вымывание/i);
 });
@@ -620,28 +630,34 @@ test("КТ брюшной полости: свободные жидкость и
 });
 
 test("КТ поясничного отдела: выбор оценки стеноза не зависит от находки в диске", () => {
-  const { el, tpl, type } = template("ct-spine-lumbar.md");
+  const { el, tpl } = template("ct-spine-lumbar.md");
   const level = "L4–L5";
-  const measurement = el.querySelector('input[data-name="S L4–L5"]');
+  const scheme = el.querySelector(".disc-scheme");
+  scheme.open = true;
+  scheme.dispatchEvent(new W.Event("toggle"));
+  const measurement = scheme.querySelector("[data-disc-canal-area]");
+  const measure = value => {
+    measurement.value = value;
+    measurement.dispatchEvent(new W.Event("input"));
+  };
   const disk = [...el.querySelectorAll(".ln")].find(line => line.textContent.startsWith(level + ":")).querySelector(".tg");
   const stenosis = templateToggle(el, "+ стеноз канала " + level);
   const conclusion = () => tpl.text("conclusion");
-  assert.ok(measurement.closest("[hidden]"));
   disk.click();
-  assert.ok(measurement.closest("[hidden]"));
   assert.match(conclusion(), /Протрузия диска L4–L5/);
-  stenosis.click();
-  assert.equal(measurement.closest("[hidden]"), null);
-  type("S L4–L5", "75");
-  assert.match(conclusion(), /Относительный центральный стеноз позвоночного канала на уровне L4–L5 \(площадь поперечного сечения дурального мешка 75 мм²\)/);
+  measure("75");
+  assert.match(conclusion(), /Относительный центральный стеноз позвоночного канала на уровне L4–L5 \(площадь поперечного сечения дурального мешка 75 кв\.мм\)/);
   disk.click();
   assert.match(conclusion(), /Экструзия диска L4–L5/);
-  type("S L4–L5", "74");
+  measure("74");
   assert.match(conclusion(), /Абсолютный центральный стеноз позвоночного канала на уровне L4–L5/);
   assert.doesNotMatch(conclusion(), /центральный стеноз позвоночного канала на уровне L3–L4/);
   stenosis.click();
-  assert.ok(measurement.closest("[hidden]"));
+  const mode = stenosis.querySelector("select");
+  mode.value = "Без стеноза";
+  mode.dispatchEvent(new W.Event("change"));
   assert.doesNotMatch(conclusion(), /центральный стеноз позвоночного канала на уровне L4–L5/);
+  assert.match(conclusion(), /Площадь поперечного сечения дурального мешка на уровне L4–L5 — 74 кв\.мм\./);
   assert.match(conclusion(), /Экструзия диска L4–L5/);
   stenosis.click();
   assert.match(conclusion(), /Абсолютный центральный стеноз позвоночного канала на уровне L4–L5/);

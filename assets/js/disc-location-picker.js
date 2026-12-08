@@ -51,9 +51,12 @@
     </svg>`;
 
   // Один экземпляр на уровень. onChange получает снимок настроек, текст и признаки ошибок ввода.
-  window.createDiscLocationPicker = function (root, { level = "", value, showZoneButtons = true, onChange = () => {} } = {}) {
+  window.createDiscLocationPicker = function (root, { level = "", value, showZoneButtons = true, duralSac = false, onChange = () => {} } = {}) {
     const doc = root.ownerDocument;
     const uid = "disc-location-" + ++nextId;
+    const parseArea = duralSac ? window.RH_CALCULATORS.parseDuralSacArea : parseSize;
+    const areaLabel = duralSac ? "Площадь поперечного сечения дурального мешка" : "Планиметрическая площадь позвоночного канала";
+    const areaError = duralSac ? "Введите неотрицательное число в кв.мм." : "Введите положительную площадь в кв.мм.";
     root.classList.add("disc-picker");
     root.innerHTML = `
       <div class="disc-picker-layout">
@@ -75,10 +78,10 @@
             <label class="disc-field-wide">Миграция
               <select data-disc-migration></select>
             </label>
-            <label class="disc-field-wide">Планиметрическая площадь позвоночного канала, мм²
+            <label class="disc-field-wide">${areaLabel}, кв.мм
               <input data-disc-canal-area type="text" inputmode="decimal" aria-describedby="${uid}-canal-area-error">
             </label>
-            <p class="disc-error" id="${uid}-canal-area-error" hidden>Введите положительную площадь в мм².</p>
+            <p class="disc-error" id="${uid}-canal-area-error" hidden>${areaError}</p>
           </div>
           <button type="button" data-disc-reset>Сбросить уровень</button>
         </div>
@@ -149,13 +152,14 @@
         if (selectedZones.textContent !== text) selectedZones.textContent = text;
       }
       const sizeError = parseSize(state.size) === null;
-      const canalAreaError = parseSize(state.canalArea) === null;
+      const canalAreaError = parseArea(state.canalArea) === null;
       size.setAttribute("aria-invalid", String(sizeError));
       sizeMessage.hidden = !sizeError;
       canalArea.setAttribute("aria-invalid", String(canalAreaError));
       canalAreaMessage.hidden = !canalAreaError;
       reset.disabled = !state.zones.length && state.type === "unspecified" && !state.size && !state.migration && !state.canalArea;
-      onChange({ value: normalize(state), text: format(state, level), sizeError, canalAreaError });
+      const text = format(duralSac ? { ...state, canalArea: "" } : state, level);
+      onChange({ value: normalize(state), text, sizeError, canalAreaError });
     }
 
     function setValue(value) {
@@ -180,7 +184,7 @@
     return { setValue, getValue: () => normalize(state) };
   };
 
-  window.createDiscLevelPicker = function (select, container, onChange, { showZoneButtons = true } = {}) {
+  window.createDiscLevelPicker = function (select, container, onChange, { showZoneButtons = true, duralSac = false } = {}) {
     const panels = new Map();
 
     function showLevel(selected) {
@@ -200,6 +204,7 @@
       window.createDiscLocationPicker(root, {
         level: selected,
         showZoneButtons,
+        duralSac,
         onChange(result) {
           panel.result = result;
           onChange(result, selected);

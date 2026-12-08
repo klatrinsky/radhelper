@@ -104,7 +104,7 @@
     PH_MM.push("h " + i, "H " + i);
   });
 
-  // Площадь поперечного сечения дурального мешка, мм² (Schönström и соавт., PMID 9431634).
+  // Площадь поперечного сечения дурального мешка (Schönström и соавт., PMID 9431634).
   const duralSacAreaLabel = "Площадь поперечного сечения дурального мешка";
   function parseDuralSacArea(value) {
     const decimal = value.trim().replace(",", ".");
@@ -126,14 +126,14 @@
     const areaName = "S " + level;
     const assessment = "стеноз " + level;
     const enabled = "стеноз канала " + level;
-    const measurement = { inputs: [areaName], raw: true, optional: true, parseInput: parseDuralSacArea };
+    const measurement = { inputs: [], discAreaLevel: level, raw: true, optional: true, parseInput: parseDuralSacArea };
 
     CALC[areaName] = { ...measurement,
-      text: ([area]) => area ? duralSacAreaLabel + " " + area + " мм²." : "" };
+      text: ([area]) => area ? duralSacAreaLabel + " " + area + " кв.мм." : "" };
     CALC["ОЦЕНКА СТЕНОЗА " + level] = { ...measurement, uses: [assessment],
       text: ([area], tg) => {
         if (area === undefined) return "Площадь не указана.";
-        if (area === null) return "Введите неотрицательное число в мм².";
+        if (area === null) return "Введите неотрицательное число в кв.мм.";
         if (tg(assessment)) return "";
         const degree = centralStenosisDegree(area);
         return degree ? degree + " центральный стеноз по планиметрическому критерию." :
@@ -141,11 +141,10 @@
       } };
     CALC["ЗАКЛЮЧЕНИЕ СТЕНОЗА " + level] = { ...measurement, uses: [enabled, assessment],
       text: ([area], tg) => {
-        if (!tg(enabled)) return "";
-        const mode = tg(assessment);
+        const mode = tg(enabled) ? tg(assessment) : 0;
         const degree = mode === 0 ? centralStenosisDegree(area) : ["", "", "Относительный", "Абсолютный"][mode];
-        if (!degree) return "";
-        const detail = area ? " (" + duralSacAreaLabel.toLowerCase() + " " + area + " мм²)" : "";
+        if (!degree) return area ? duralSacAreaLabel + " на уровне " + level + " — " + area + " кв.мм." : "";
+        const detail = area ? " (" + duralSacAreaLabel.toLowerCase() + " " + area + " кв.мм)" : "";
         return degree + " центральный стеноз позвоночного канала на уровне " + level + detail + ".";
       } };
   });
@@ -314,5 +313,5 @@
     return where + " точки терапевтического вмешательства для возраста " + ages;
   }
 
-  window.RH_CALCULATORS = { CALC, DXA, PH, num, fmt, parsePositiveLength, tpsStenosis };
+  window.RH_CALCULATORS = { CALC, DXA, PH, num, fmt, parsePositiveLength, tpsStenosis, parseDuralSacArea };
 })();

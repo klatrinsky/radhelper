@@ -100,7 +100,9 @@
       calcs.forEach(c => {
         const def = CALC[c.name];
         const parseInput = def.parseInput || num;
-        const vals = def.inputs.map(n => parseInput(named[n]?.[0]?.value ?? ""));
+        const vals = def.discAreaLevel
+          ? [parseInput(discScheme?.area(def.discAreaLevel) ?? "")]
+          : def.inputs.map(n => parseInput(named[n]?.[0]?.value ?? ""));
         if (def.raw) {                                             // текст из любых значений (пустые — NaN) и переключателей
           c.value = def.text(vals, tg) || "";
           c.el.textContent = c.value || (def.optional ? "" : "__");
@@ -233,6 +235,7 @@
         f.placeholder = ["дата предыдущего исследования", "дата операции"].includes(k) ? "дд.мм.гггг" : "__";
         if (lk[2]) f.value = lk[2].trim();
         if (annotated && !lk[2]) f.inputMode = "numeric";
+        if (!annotated) f.setAttribute("aria-label", lk[1].trim());
         (linked[k] = linked[k] || []).push(f);
         f.addEventListener("input", () => linked[k].forEach(o => { if (o !== f) { o.value = f.value; sizeField(o); } }));
       } else if (!inner || /^_+$/.test(inner)) {
@@ -664,6 +667,7 @@
         discScheme = window.createDiscLocationTemplate(details, disc[1], () => {
           discFields.forEach(update => update());
           lists.forEach(update => update());
+          recalc();
           tidy();
         });
       } else if (line.trim() === "> {{КИШЕЧНАЯ НЕПРОХОДИМОСТЬ}}") {

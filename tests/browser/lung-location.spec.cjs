@@ -238,6 +238,74 @@ test('все варианты ОГК включают схему в описан
   }
 });
 
+test('подробная рентгенография ОГК копирует выбранное состояние синусов и учитывает другие находки', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?protocol=xr-chest-full');
+
+  const sinuses = page.locator('[data-update-target="toggle:синусы"]');
+  const conclusion = page.getByRole('region', { name: 'Заключение', exact: true });
+  const copyProtocol = page.getByRole('button', { name: 'Скопировать протокол', exact: true });
+  const copyConclusion = page.getByRole('button', { name: 'Скопировать заключение', exact: true });
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  const normal = 'Синусы свободны.';
+  const negative = 'На момент исследования убедительных данных за очаговые и инфильтративные изменения не выявлено.';
+  const variants = [
+    ['Правый рёберно-диафрагмальный синус закруглён.', 'Закругление правого рёберно-диафрагмального синуса.'],
+    ['Левый рёберно-диафрагмальный синус закруглён.', 'Закругление левого рёберно-диафрагмального синуса.'],
+    ['Рёберно-диафрагмальные синусы закруглены с обеих сторон.', 'Двустороннее закругление рёберно-диафрагмальных синусов.'],
+  ];
+
+  await expect(sinuses.getByText(normal, { exact: true })).toBeVisible();
+  await copyProtocol.click();
+  await expect.poll(clipboard).toContain(normal);
+  const initialProtocol = await clipboard();
+  await copyConclusion.click();
+  await expect.poll(clipboard).toContain(negative);
+  const initialConclusion = await clipboard();
+  expect(initialConclusion).not.toMatch(/синус|выпот|гидроторакс/i);
+
+  for (const [description, summary] of variants) {
+    await test.step(description, async () => {
+      await sinuses.click();
+      await expect(sinuses.getByText(description, { exact: true })).toBeVisible();
+      await expect(conclusion.getByText(summary, { exact: true })).toBeVisible();
+      await copyProtocol.click();
+      await expect.poll(clipboard).toBe(initialProtocol.replace(normal, description));
+      await copyConclusion.click();
+      await expect.poll(clipboard).toBe(initialConclusion + '\n' + summary);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    });
+  }
+
+  const [bilateralDescription, bilateralSummary] = variants[2];
+  const pattern = page.locator('[data-update-target="toggle:рисунок"]');
+  await pattern.click();
+  await pattern.click();
+  await page.getByRole('button', { name: 'Диафрагма без особенностей.', exact: true }).click();
+  await page.getByText('Схема лёгких', { exact: true }).click();
+  await area(page, 'front', 'segments', 'right-s8').press('Enter');
+  await form(page).getByRole('combobox', { name: 'Находка', exact: true }).selectOption('focus');
+  await save(page);
+  await copyProtocol.click();
+  await expect.poll(clipboard).toContain(bilateralDescription + ' Релаксация правого купола диафрагмы.');
+  await copyConclusion.click();
+  await expect.poll(clipboard).toContain('Рентгенологические признаки очаговой тени S8 правого легкого.');
+  const combinedConclusion = await clipboard();
+  expect(combinedConclusion).toContain(bilateralSummary);
+  expect(combinedConclusion).toContain('Умеренно выраженный застой по малому кругу кровообращения.');
+  expect(combinedConclusion).toContain('Релаксация правого купола диафрагмы.');
+  expect(combinedConclusion).not.toContain(negative);
+  expect(combinedConclusion).not.toMatch(/выпот|гидроторакс/i);
+
+  await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(sinuses.getByText(normal, { exact: true })).toBeVisible();
+  await expect(conclusion.getByText(bilateralSummary, { exact: true })).toBeHidden();
+  await copyProtocol.click();
+  await expect.poll(clipboard).toBe(initialProtocol);
+  await copyConclusion.click();
+  await expect.poll(clipboard).toBe(initialConclusion);
+});
+
 test('формулировка начинается с локализации, а находки и сброс привязаны к текущей вкладке', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto('/?protocol=xr-chest');

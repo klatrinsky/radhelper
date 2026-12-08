@@ -5,6 +5,8 @@ const panel = (page, level) => page.locator('[data-disc-level="' + level + '"]')
 const svgZone = (panel, id) => panel.locator('svg [data-disc-zone="' + id + '"]');
 const buttonZone = (panel, id) => panel.locator('button[data-disc-zone="' + id + '"]');
 const clipboard = page => page.evaluate(() => navigator.clipboard.readText());
+const canalAreaLabel = 'Планиметрическая площадь позвоночного канала, кв.мм';
+const duralSacAreaLabel = 'Площадь поперечного сечения дурального мешка, кв.мм';
 
 test('КТ поясничного отдела классифицирует центральный стеноз по уровням и сохраняет ручную коррекцию', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
@@ -14,57 +16,73 @@ test('КТ поясничного отдела классифицирует це
   const clip = () => clipboard(page);
   const copy = page.getByRole('button', { name: 'Скопировать протокол', exact: true });
   const conclusion = page.getByRole('button', { name: 'Скопировать заключение', exact: true });
-  const area = level => page.locator('input[data-name="S ' + level + '"]');
+  const scheme = page.getByText('Схема дисков', { exact: true });
+  const selectLevel = page.getByLabel('Межпозвонковый уровень');
+  const area = level => panel(page, level).getByLabel(duralSacAreaLabel);
+  const fillArea = async (level, value) => {
+    await selectLevel.selectOption(level);
+    await area(level).fill(value);
+  };
   const mode = level => page.getByRole('combobox', { name: ('стеноз ' + level).toLowerCase(), exact: true });
   const assessment = level => page.locator('[data-update-target="toggle:стеноз канала ' + level + '"]');
   const levels = ['L1–L2', 'L2–L3', 'L3–L4', 'L4–L5', 'L5–S1'];
 
   await expect(assessment('L4–L5')).toHaveClass(/update-highlight/);
+  await scheme.click();
   for (const level of levels) {
-    await expect(area(level)).toBeHidden();
+    await selectLevel.selectOption(level);
     await page.getByText('+ стеноз канала ' + level, { exact: true }).click();
     await expect(area(level)).toHaveValue('');
     await expect(mode(level)).toHaveValue('Авто');
     await expect(assessment(level).getByText('Площадь не указана.')).toBeVisible();
   }
+  await expect(page.locator('.tpl input[data-name^="S "]')).toHaveCount(0);
   await conclusion.click();
   await expect.poll(clip).toContain('КТ-признаков компрессионных');
   expect(await clip()).not.toContain('центральный стеноз');
 
-  await area('L1–L2').fill('100');
-  await area('L2–L3').fill('99,95');
-  await area('L3–L4').fill('75');
-  await area('L4–L5').fill('74.99');
+  await fillArea('L1–L2', '100');
+  await fillArea('L2–L3', '99,95');
+  await fillArea('L3–L4', '75');
+  await fillArea('L4–L5', '74.99');
   await expect(assessment('L1–L2').getByText('Центральный стеноз по планиметрическому критерию не выявлен.')).toBeVisible();
   await conclusion.click();
-  await expect.poll(clip).toContain('Абсолютный центральный стеноз позвоночного канала на уровне L4–L5 (площадь поперечного сечения дурального мешка 74,99 мм²).');
+  await expect.poll(clip).toContain('Абсолютный центральный стеноз позвоночного канала на уровне L4–L5 (площадь поперечного сечения дурального мешка 74,99 кв.мм).');
   const generated = await clip();
-  expect(generated).toContain('Относительный центральный стеноз позвоночного канала на уровне L2–L3 (площадь поперечного сечения дурального мешка 99,95 мм²).');
-  expect(generated).toContain('Относительный центральный стеноз позвоночного канала на уровне L3–L4 (площадь поперечного сечения дурального мешка 75 мм²).');
-  expect(generated).not.toMatch(/L1–L2|L5–S1|по планиметрическому критерию/);
+  expect(generated).toContain('Относительный центральный стеноз позвоночного канала на уровне L2–L3 (площадь поперечного сечения дурального мешка 99,95 кв.мм).');
+  expect(generated).toContain('Относительный центральный стеноз позвоночного канала на уровне L3–L4 (площадь поперечного сечения дурального мешка 75 кв.мм).');
+  expect(generated).toContain('Площадь поперечного сечения дурального мешка на уровне L1–L2 — 100 кв.мм.');
+  expect(generated).not.toMatch(/L5–S1|по планиметрическому критерию|мм²/);
 
   await mode('L2–L3').selectOption('Без стеноза');
-  await area('L2–L3').fill('60');
+  await fillArea('L2–L3', '60');
   await mode('L5–S1').selectOption('Абсолютный');
   await conclusion.click();
   await expect.poll(clip).toContain('Абсолютный центральный стеноз позвоночного канала на уровне L5–S1.');
-  expect(await clip()).not.toContain('L2–L3');
+  expect(await clip()).toContain('Площадь поперечного сечения дурального мешка на уровне L2–L3 — 60 кв.мм.');
+  expect(await clip()).not.toContain('стеноз позвоночного канала на уровне L2–L3');
   await mode('L2–L3').selectOption('Авто');
+  await selectLevel.selectOption('L4–L5');
   await area('L4–L5').clear();
-  await area('L3–L4').fill('75 мм²');
-  await expect(assessment('L3–L4').getByText('Введите неотрицательное число в мм².')).toBeVisible();
+  await fillArea('L3–L4', '75 кв.мм');
+  await expect(area('L3–L4')).toHaveAttribute('aria-invalid', 'true');
+  await expect(assessment('L3–L4').getByText('Введите неотрицательное число в кв.мм.')).toBeVisible();
   await expect(assessment('L4–L5').getByText('Площадь не указана.')).toBeVisible();
   await conclusion.click();
-  await expect.poll(clip).toContain('Абсолютный центральный стеноз позвоночного канала на уровне L2–L3 (площадь поперечного сечения дурального мешка 60 мм²).');
+  await expect.poll(clip).toContain('Абсолютный центральный стеноз позвоночного канала на уровне L2–L3 (площадь поперечного сечения дурального мешка 60 кв.мм).');
   expect(await clip()).not.toMatch(/L3–L4|L4–L5|\[__\]/);
 
   await copy.click();
-  await expect.poll(clip).toContain('Площадь поперечного сечения дурального мешка 100 мм².');
-  expect(await clip()).toContain('Площадь поперечного сечения дурального мешка 60 мм².');
-  expect(await clip()).not.toMatch(/Площадь не указана|Авто|Стеноз по планиметрическому критерию|75 мм²|\[__\]/i);
+  await expect(area('L3–L4')).toBeFocused();
+  await page.getByRole('button', { name: 'Всё равно скопировать' }).click();
+  await expect.poll(clip).toContain('Площадь поперечного сечения дурального мешка 100 кв.мм.');
+  expect(await clip()).toContain('Площадь поперечного сечения дурального мешка 60 кв.мм.');
+  expect(await clip()).not.toMatch(/Площадь не указана|Авто|Стеноз по планиметрическому критерию|75 кв\.мм|мм²|\[__\]/i);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 
   await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await scheme.click();
+  await selectLevel.selectOption('L2–L3');
   await page.getByText('+ стеноз канала L2–L3', { exact: true }).click();
   await expect(area('L2–L3')).toHaveValue('');
   await expect(mode('L2–L3')).toHaveValue('Авто');
@@ -159,7 +177,7 @@ test('площадь канала копируется отдельно и вм�
   await page.goto('/pages/disc-location.html');
   const level = page.getByLabel('Межпозвонковый уровень');
   const lumbar = panel(page, 'L4–L5');
-  const areaLabel = 'Планиметрическая площадь позвоночного канала, мм²';
+  const areaLabel = canalAreaLabel;
   const area = lumbar.getByLabel(areaLabel);
   const copy = page.getByRole('button', { name: 'Скопировать описание' });
   const reset = lumbar.getByRole('button', { name: 'Сбросить уровень' });
@@ -170,7 +188,7 @@ test('площадь канала копируется отдельно и вм�
   await expect(area).toHaveAttribute('aria-invalid', 'true');
   await expect(copy).toBeDisabled();
   await area.fill('85.50');
-  const areaText = 'Планиметрическая площадь позвоночного канала на уровне L4–L5 — 85,50 мм².';
+  const areaText = 'Планиметрическая площадь позвоночного канала на уровне L4–L5 — 85,50 кв.мм.';
   await expect(area).toHaveAttribute('aria-invalid', 'false');
   await expect(report(page)).toHaveText(areaText);
   await copy.click();
@@ -204,7 +222,7 @@ for (const [region, initial, other] of [
     const copy = page.getByRole('button', { name: 'Скопировать протокол', exact: true });
     const conclusion = page.getByRole('button', { name: 'Скопировать заключение', exact: true });
     const clip = () => clipboard(page);
-    const areaLabel = 'Планиметрическая площадь позвоночного канала, мм²';
+    const areaLabel = region === 'lumbar' ? duralSacAreaLabel : canalAreaLabel;
     if (region === 'cervical') await page.locator('input[data-name="ADI"]').fill('2');
 
     await expect(editor).not.toHaveAttribute('open', '');
@@ -256,13 +274,14 @@ for (const [region, initial, other] of [
     }
 
     const describedDisc = 'грыжа диска размером 4,5 мм в центральной зоне с каудальной миграцией.';
-    const describedArea = region === 'lumbar' ? 'Планиметрическая площадь позвоночного канала — 85,50 мм².' :
-      'Планиметрическая площадь позвоночного канала на уровне ' + initial + ' — 85,50 мм².';
+    const describedArea = region === 'lumbar' ? 'Площадь поперечного сечения дурального мешка 85,50 кв.мм.' :
+      'Планиметрическая площадь позвоночного канала на уровне ' + initial + ' — 85,50 кв.мм.';
     await copy.click();
     await expect.poll(clip).toContain(describedDisc);
     const description = await clip();
     expect(description).toContain(describedArea);
-    expect(description).toContain('71 мм².');
+    expect(description).toContain('71 кв.мм.');
+    expect(description).not.toContain('мм²');
     expect(description.split(describedDisc)).toHaveLength(2);
     if (region === 'cervical') expect(description).not.toContain('Экструзий дисков');
     if (region === 'lumbar') {
@@ -271,21 +290,40 @@ for (const [region, initial, other] of [
     }
     await conclusion.click();
     await expect.poll(clip).toContain('Грыжа диска ' + initial + ' в центральной зоне.');
-    expect(await clip()).not.toMatch(/мм²|стеноз позвоночного канала/i);
+    const summary = page.getByRole('region', { name: 'Заключение', exact: true });
+    const firstAreaText = region === 'lumbar'
+      ? 'Относительный центральный стеноз позвоночного канала на уровне L4–L5 (площадь поперечного сечения дурального мешка 85,50 кв.мм).'
+      : describedArea;
+    const otherAreaText = region === 'lumbar'
+      ? 'Абсолютный центральный стеноз позвоночного канала на уровне L5–S1 (площадь поперечного сечения дурального мешка 71 кв.мм).'
+      : 'Планиметрическая площадь позвоночного канала на уровне ' + other + ' — 71 кв.мм.';
+    await expect(summary).toContainText(firstAreaText);
+    await expect(summary).toContainText(otherAreaText);
+    expect(await clip()).toContain(firstAreaText);
+    expect(await clip()).toContain(otherAreaText);
+    expect(await clip()).not.toContain('мм²');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 
-    if (region === 'lumbar') {
-      await page.getByText('+ стеноз канала L4–L5', { exact: true }).click();
-      await page.locator('input[data-name="S L4–L5"]').fill('74');
-      await copy.click();
-      await expect.poll(clip).toContain('Площадь поперечного сечения дурального мешка 74 мм².');
-      expect(await clip()).toContain(describedArea);
-      await conclusion.click();
-      await expect.poll(clip).toContain('Абсолютный центральный стеноз позвоночного канала на уровне L4–L5 (площадь поперечного сечения дурального мешка 74 мм²).');
-      expect(await clip()).not.toContain('85,50');
-    }
+    await area.fill('74.90');
+    await copy.click();
+    await expect.poll(clip).toContain(describedArea.replace('85,50', '74,90'));
+    expect(await clip()).not.toContain(describedArea);
+    const updatedAreaText = firstAreaText.replace('85,50', '74,90').replace('Относительный', 'Абсолютный');
+    await conclusion.click();
+    await expect.poll(clip).toContain(updatedAreaText);
+    expect(await clip()).toContain(otherAreaText);
+    expect(await clip()).not.toContain(firstAreaText);
 
-    await area.fill('0');
+    await area.clear();
+    await expect(summary).not.toContainText(updatedAreaText);
+    await copy.click();
+    await expect.poll(clip).not.toContain('74,90');
+    expect(await clip()).toContain('71 кв.мм.');
+    await conclusion.click();
+    await expect.poll(clip).toContain(otherAreaText);
+    expect(await clip()).not.toContain('74,90');
+
+    await area.fill('-1');
     await levels.selectOption(other);
     await scheme.click();
     await copy.click();

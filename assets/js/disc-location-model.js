@@ -53,11 +53,13 @@
     if (size === null || canalArea === null) return "";
     const sentences = [];
     if (selected.zones.length) sentences.push(formatProtrusion(selected, level, size, inline));
-    if (canalArea) {
-      const location = level && !inline ? " на уровне " + level : "";
-      sentences.push("Планиметрическая площадь позвоночного канала" + location + " — " + canalArea + " мм².");
-    }
+    if (canalArea) sentences.push(formatCanalArea(canalArea, inline ? "" : level));
     return sentences.join(" ");
+  }
+
+  function formatCanalArea(area, level) {
+    const location = level ? " на уровне " + level : "";
+    return "Планиметрическая площадь позвоночного канала" + location + " — " + area + " кв.мм.";
   }
 
   function formatLocation(selected) {
@@ -75,9 +77,11 @@
 
   function formatConclusion(value, level) {
     const selected = normalize(value);
-    if (!selected.zones.length) return "";
-    const type = types[selected.type].label;
-    return type + " диска " + level + formatLocation(selected) + ".";
+    const sentences = [];
+    if (selected.zones.length) sentences.push(types[selected.type].label + " диска " + level + formatLocation(selected) + ".");
+    const area = parseSize(selected.canalArea);
+    if (area) sentences.push(formatCanalArea(area, level));
+    return sentences.join(" ");
   }
 
   const model = { zones, types, migrations, normalize, parseSize, format, formatConclusion };

@@ -96,8 +96,8 @@ async function registry(page) {
 async function fillProtocol(page, site) {
   await page.goto(site.url + '?protocol=ct-spine-lumbar');
   await expect(page.locator('#study')).toHaveAttribute('data-src', 'content/templates/ct-spine-lumbar.md');
-  await page.getByText('+ стеноз канала L4–L5', { exact: true }).click();
-  const area = page.locator('input[data-name="S L4–L5"]');
+  await page.getByText('Схема дисков', { exact: true }).click();
+  const area = page.locator('[data-disc-level="L4–L5"] [data-disc-canal-area]');
   await expect(area).toHaveValue('');
   await area.fill('74');
   return area;
@@ -106,7 +106,7 @@ async function fillProtocol(page, site) {
 async function copyConclusion(page) {
   await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(
-    'Абсолютный центральный стеноз позвоночного канала на уровне L4–L5 (площадь поперечного сечения дурального мешка 74 мм²).'
+    'Абсолютный центральный стеноз позвоночного канала на уровне L4–L5 (площадь поперечного сечения дурального мешка 74 кв.мм).'
   );
 }
 
@@ -142,7 +142,7 @@ test('главная скачивает полную сборку Pages для �
   await copyConclusion(offline);
   await offline.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
   await expect.poll(() => offline.evaluate(() => navigator.clipboard.readText()))
-    .toContain('Площадь поперечного сечения дурального мешка 74 мм².');
+    .toContain('Площадь поперечного сечения дурального мешка 74 кв.мм.');
 
   await offline.goto(site.url);
   await offline.locator('#sideLink').click();
@@ -166,8 +166,8 @@ test('главная скачивает полную сборку Pages для �
   await expect(viewer.locator('svg image')).toHaveAttribute('href', './illustrations/ct-brain/position.webp');
 
   await offline.goto(site.url + '?protocol=ct-spine-lumbar');
-  await offline.getByText('+ стеноз канала L4–L5', { exact: true }).click();
-  await expect(offline.locator('input[data-name="S L4–L5"]')).toHaveValue('');
+  await offline.getByText('Схема дисков', { exact: true }).click();
+  await expect(offline.locator('[data-disc-level="L4–L5"] [data-disc-canal-area]')).toHaveValue('');
 });
 
 test('прерванная, неполная или смешанная версия B не заменяет A, а целая ждёт закрытия окон', async ({
