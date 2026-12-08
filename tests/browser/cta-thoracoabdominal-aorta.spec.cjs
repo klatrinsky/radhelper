@@ -79,6 +79,66 @@ test('объединённая КТА открывается по прямой �
   await expect(page).toHaveURL(url);
 });
 
+test('прототип референсов проверяет методику и оставляет данные подсказки вне протокола', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(url);
+
+  const study = page.locator('#study');
+  const reference = study.locator('[data-widget="aortic-root-reference-draft"]');
+  const openReference = async () => {
+    await study.getByText('Подсказки', { exact: true }).click();
+    await study.getByText('Референсы корня аорты по Pham · прототип', { exact: true }).click();
+  };
+  await expect(reference).toBeHidden();
+  await openReference();
+  await expect(study.getByRole('link', { name: 'Калькулятор RH-CT по данным исследования' }))
+    .toHaveAttribute('href', 'https://rh-ct.org/aorta/');
+
+  const age = reference.getByLabel('Возраст, полных лет');
+  const method = reference.getByLabel('Методика измерения совпадает');
+  const status = reference.getByRole('status');
+  await expect(age).toHaveValue('');
+  await age.fill('17');
+  await expect(status).toHaveText('Укажите возраст взрослого пациента в полных годах.');
+  await age.fill('39');
+  await expect(status).toHaveText('Пациенты моложе 40 лет не входили в выборку Pham et al.');
+  await age.fill('52');
+  await reference.getByRole('combobox', { name: 'Пол', exact: true }).selectOption('female');
+  await expect(reference.getByText('Измерьте от створки до противоположной комиссуры по внутренним краям.')).toBeVisible();
+  await method.check();
+  await expect(status).toContainText('возрастной таблицы S1');
+
+  await reference.getByRole('combobox', { name: 'Уровень измерения', exact: true }).selectOption('junction');
+  await expect(reference.getByText('Измерьте по внутренним краям в наиболее узкой точке', { exact: false })).toBeVisible();
+  await expect(method).not.toBeChecked();
+  await method.check();
+  await expect(status).toContainText('возрастной таблицы S1');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await study.locator('summary[data-update-target="details:Измерения грудной аорты"]').click();
+  const measurement = study.locator('[data-update-target="toggle:синотубулярное соединение"]');
+  await measurement.click();
+  await measurement.locator('input:visible').fill('32');
+  const finding = study.locator('[data-update-target="toggle:грудной отдел"]');
+  await finding.click();
+  await finding.click();
+  const findingText = 'Локальное утолщение стенки дуги.';
+  await finding.locator('input:visible').fill(findingText);
+
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  await study.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect.poll(clipboard).toContain('Диаметр синотубулярного соединения 32 мм.');
+  expect(await clipboard()).not.toMatch(/52|женский|методика измерения совпадает|таблиц[аыу] S1/iu);
+  await study.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
+  await expect.poll(clipboard).toBe(findingText);
+
+  await study.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(reference).toBeHidden();
+  await openReference();
+  await expect(age).toHaveValue('');
+  await expect(method).not.toBeChecked();
+});
+
 test('обновлённый шаблон виден в каталоге, поиске и новостях отдельно от КТА грудной аорты', async ({ page }) => {
   await page.clock.setFixedTime(new Date('2026-12-07T12:00:00+03:00'));
   await page.goto('/?updates#release-2026-12-04');

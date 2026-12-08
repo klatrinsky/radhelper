@@ -3,6 +3,61 @@
    Движок (index.html) ставит на это место пустой блок и вызывает RH_WIDGETS[имя](блок). */
 window.RH_WIDGETS = window.RH_WIDGETS || {};
 
+RH_WIDGETS["aortic-root-reference-draft"] = function (el) {
+  el.innerHTML = `
+    <label class="w-field"><span class="w-label">Уровень измерения</span>
+      <select class="w-input" data-level>
+        <option value="sinuses">Синусы Вальсальвы</option>
+        <option value="junction">Синотубулярное соединение</option>
+      </select>
+    </label>
+    <label class="w-field"><span class="w-label">Возраст, полных лет</span>
+      <input class="w-input" data-age type="number" min="18" step="1" inputmode="numeric" autocomplete="off">
+    </label>
+    <label class="w-field"><span class="w-label">Пол</span>
+      <select class="w-input" data-sex>
+        <option value="">Выберите пол</option>
+        <option value="female">Женский</option>
+        <option value="male">Мужской</option>
+      </select>
+    </label>
+    <p>ЭКГ-синхронизированная КТА в диастолу (около 75% интервала R–R). Максимальный диаметр просвета на срезе, перпендикулярном центральной линии аорты.</p>
+    <p data-method></p>
+    <label><input data-confirm-method type="checkbox"> Методика измерения совпадает</label>
+    <p role="status"></p>`;
+
+  const level = el.querySelector("[data-level]");
+  const age = el.querySelector("[data-age]");
+  const sex = el.querySelector("[data-sex]");
+  const confirmed = el.querySelector("[data-confirm-method]");
+  const method = el.querySelector("[data-method]");
+  const status = el.querySelector('[role="status"]');
+  const methods = {
+    sinuses: "Измерьте от створки до противоположной комиссуры по внутренним краям.",
+    junction: "Измерьте по внутренним краям в наиболее узкой точке перехода корня в восходящую аорту."
+  };
+
+  function update() {
+    if (method.textContent !== methods[level.value]) {
+      method.textContent = methods[level.value];
+      confirmed.checked = false;
+    }
+
+    if (age.validity.badInput || (age.value && !age.validity.valid)) {
+      status.textContent = "Укажите возраст взрослого пациента в полных годах.";
+    } else if (age.value && age.valueAsNumber < 40) {
+      status.textContent = "Пациенты моложе 40 лет не входили в выборку Pham et al.";
+    } else if (!age.value || !sex.value || !confirmed.checked) {
+      status.textContent = "Укажите возраст и пол, затем подтвердите методику измерения.";
+    } else {
+      status.textContent = "Для числового референса нужна сверка возрастной таблицы S1 из исследования Pham et al.";
+    }
+  }
+
+  el.addEventListener("input", update);
+  update();
+};
+
 RH_WIDGETS.egfr = function (el) {
   el.innerHTML = `
     <label class="w-field"><span class="w-label">Возраст, лет</span>

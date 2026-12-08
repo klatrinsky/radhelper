@@ -287,6 +287,8 @@
             d.querySelector(".t").dataset.updateItem = "guide:" + v.hints[i];
             if (i === 0) d.open = true;
             box.appendChild(d);
+            const referenceDraft = d.querySelector('[data-widget="aortic-root-reference-draft"]');
+            if (referenceDraft) window.RH_WIDGETS["aortic-root-reference-draft"](referenceDraft);
           });
           loadHintImages(box);
         });
