@@ -24,37 +24,73 @@ concurrency:
 jobs:
   scope:
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     outputs:
-      full: ${{ steps.paths.outputs.full }}
+      level: ${{ steps.paths.outputs.level }}
     steps:
       - uses: actions/checkout@v6
-        if: github.event_name == 'pull_request'
+        if: github.event_name != 'workflow_dispatch'
         with:
-          fetch-depth: 2
+          fetch-depth: ${{ github.event_name == 'pull_request' && 2 || 0 }}
           persist-credentials: false
 
-      - name: Determine whether to run full checks
+      - name: Determine required checks
         id: paths
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BEFORE_SHA: ${{ github.event.before }}
         run: |
-          full=true
-          # The first parent of the PR merge commit is the base branch.
           # Keep these exclusions aligned with paths-ignore and .gitattributes.
-          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
-            git diff --quiet --no-renames HEAD^1 HEAD -- . \
-              ':(exclude,top,literal)AGENTS.md' \
-              ':(exclude,top,literal)CHANGELOG.md' \
-              ':(exclude,top,literal)README.md' \
-              ':(exclude,top,literal)docs/RELEASES.md' \
-              ':(exclude,top,literal)docs/SYNTAX.md' \
-              ':(exclude,top,literal)docs/TEMPLATES.md'; then
-            full=false
+          docs=(
+            ':(exclude,top,literal)AGENTS.md'
+            ':(exclude,top,literal)CHANGELOG.md'
+            ':(exclude,top,literal)README.md'
+            ':(exclude,top,literal)docs/RELEASES.md'
+            ':(exclude,top,literal)docs/SYNTAX.md'
+            ':(exclude,top,literal)docs/TEMPLATES.md'
+          )
+          news=(
+            ':(exclude,top,literal)content/news.md'
+            ':(exclude,top,literal)content/news_lab.md'
+            ':(exclude,top,glob)assets/img/news/**/*.webp'
+            ':(exclude,top,glob)assets/img/news/**/*.png'
+          )
+
+          diff_is_empty() {
+            local baseline=$1
+            shift
+            git cat-file -e "${baseline}^{commit}" 2>/dev/null &&
+              git diff --quiet --no-renames "$baseline" HEAD -- . "$@"
+          }
+
+          level=full
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]]; then
+            # The first parent of the PR merge commit is the base branch.
+            if diff_is_empty HEAD^1 "${docs[@]}"; then
+              level=docs
+            elif diff_is_empty HEAD^1 "${docs[@]}" "${news[@]}"; then
+              level=news
+            fi
+          elif [[ "$GITHUB_EVENT_NAME" == push ]] &&
+            diff_is_empty "$BEFORE_SHA" "${docs[@]}" "${news[@]}"; then
+            # A news push can also carry changes from a failed or skipped run.
+            if published_sha=$(gh api \
+              "repos/$GITHUB_REPOSITORY/actions/workflows/pages.yml/runs?branch=main&event=push&status=success&per_page=1" \
+              --jq '.workflow_runs[0].head_sha // empty') &&
+              [[ -n "$published_sha" ]] &&
+              diff_is_empty "$published_sha" "${docs[@]}" "${news[@]}" &&
+              git merge-base --is-ancestor "$published_sha" HEAD; then
+              level=news
+            fi
           fi
-          echo "full=$full" >> "$GITHUB_OUTPUT"
+          echo "level=$level" >> "$GITHUB_OUTPUT"
 
   browser:
     name: Browser tests (${{ matrix.project }})
     needs: scope
-    if: needs.scope.outputs.full == 'true'
+    if: needs.scope.outputs.level == 'full'
     runs-on: ubuntu-latest
     # Require explicit success from each project before deployment.
     outputs:
@@ -88,7 +124,7 @@ jobs:
 
   verify:
     needs: scope
-    if: needs.scope.outputs.full == 'true'
+    if: needs.scope.outputs.level == 'full' || needs.scope.outputs.level == 'news'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -101,12 +137,15 @@ jobs:
           cache: npm
 
       - name: Unit tests
+        if: needs.scope.outputs.level == 'full'
         run: npm ci && npm test
 
       - name: Install Chromium
+        if: needs.scope.outputs.level == 'full'
         run: npx playwright install --with-deps chromium
 
       - name: Workflow browser tests
+        if: needs.scope.outputs.level == 'full'
         run: npm --prefix radhelper-workflow run test:browser
 
       - name: Build site files
@@ -126,24 +165,30 @@ jobs:
       - name: Confirm required checks
         env:
           SCOPE_RESULT: ${{ needs.scope.result }}
-          FULL_CHECKS: ${{ needs.scope.outputs.full }}
+          CHECK_LEVEL: ${{ needs.scope.outputs.level }}
           BROWSER_RESULT: ${{ needs.browser.result }}
           DESKTOP_PASSED: ${{ needs.browser.outputs.desktop }}
           MOBILE_PASSED: ${{ needs.browser.outputs.mobile }}
           VERIFY_RESULT: ${{ needs.verify.result }}
         run: |
-          if [[ "$SCOPE_RESULT" == success && "$FULL_CHECKS" == false ]]; then
-            exit 0
+          if [[ "$SCOPE_RESULT" == success ]]; then
+            case "$CHECK_LEVEL" in
+              docs) exit 0 ;;
+              news) [[ "$VERIFY_RESULT" == success ]] && exit 0 ;;
+              full)
+                [[ "$VERIFY_RESULT" == success && "$BROWSER_RESULT" == success &&
+                  "$DESKTOP_PASSED" == true && "$MOBILE_PASSED" == true ]] && exit 0
+                ;;
+            esac
           fi
-          if [[ "$SCOPE_RESULT" != success || "$FULL_CHECKS" != true ||
-            "$BROWSER_RESULT" != success || "$DESKTOP_PASSED" != true ||
-            "$MOBILE_PASSED" != true || "$VERIFY_RESULT" != success ]]; then
-            echo "::error::Required checks did not pass"
-            exit 1
-          fi
+          echo "::error::Required checks did not pass"
+          exit 1
 
   deploy:
-    if: needs.scope.outputs.full == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    if: >-
+      ${{ !cancelled() && needs.build.result == 'success' &&
+      (needs.scope.outputs.level == 'full' || needs.scope.outputs.level == 'news') &&
+      github.ref == 'refs/heads/main' && github.event_name != 'pull_request' }}
     needs: [scope, build]
     runs-on: ubuntu-latest
     permissions:
