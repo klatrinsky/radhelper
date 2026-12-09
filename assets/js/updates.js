@@ -6,6 +6,7 @@
   const { startOf, isActive, watch } = window.RH_PUBLICATION;
   const configUrl = document.currentScript.dataset.config || "updates.json";
   const labels = new Map([["new", "Новое"], ["updated", "Обновлено"]]);
+  const badgeDays = 7;
   const marker = "[data-update-item], [data-update-target], [data-update-note]";
   const roots = document.querySelectorAll("#catalog, #study, #list, #labLinks, #sosLinks, [data-update-item]");
   if (!roots.length) return;
@@ -35,7 +36,7 @@
     return entries;
   }
 
-  const active = (entry, now) => entry && isActive(entry.start, now);
+  const active = (entry, now) => entry && isActive(entry.start, now, badgeDays);
 
   function findUpdate(host, now) {
     if (host.hasAttribute("data-update-target")) {
@@ -124,6 +125,6 @@
     }));
     const starts = [...config.values()].flatMap(({ item, elements }) =>
       [item, ...elements.values()].filter(Boolean).map(entry => entry.start));
-    watch(starts, now => roots.forEach(root => scan(root, now)));
+    watch(starts, now => roots.forEach(root => scan(root, now)), badgeDays);
   }).catch(() => {});
 })();

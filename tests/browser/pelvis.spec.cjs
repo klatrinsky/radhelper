@@ -49,6 +49,84 @@ for (const [id, variant, description, conclusion] of hipVariants) {
   });
 }
 
+test('Односторонний коксартроз: норма противоположного сустава копируется только после выбора', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?protocol=xr-hip-oa');
+  const body = page.locator('.tpl');
+  const side = body.locator('[data-update-target="toggle:тбс"]');
+
+  for (const [affected, opposite] of [['правого', 'левого'], ['левого', 'правого']]) {
+    if (affected === 'левого') await side.click();
+    const addNormal = body.getByRole('button', { name: `+ норма ${opposite} ТБС`, exact: true });
+    const normal = `Суставная щель ${opposite} тазобедренного сустава не сужена, краевых костных разрастаний нет.`;
+    const normalOption = body.getByRole('button', { name: normal, exact: true });
+    const conclusion = `Рентгенологические признаки остеоартроза ${affected} тазобедренного сустава, II стадия по Kellgren–Lawrence.`;
+    const protocol = await copy(page, 'протокол');
+    expect(protocol).toContain(`Суставная щель ${affected} тазобедренного сустава незначительно сужена`);
+    expect(protocol).not.toContain(`${opposite} тазобедренного сустава`);
+    await expect(normalOption).toBeHidden();
+    expect(await copy(page, 'заключение')).toBe(conclusion);
+
+    await addNormal.click();
+    await expect(normalOption).toBeVisible();
+    expect((await copy(page, 'протокол')).split('\n')).toEqual([...protocol.split('\n'), normal]);
+    expect(await copy(page, 'заключение')).toBe(conclusion);
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+    await normalOption.press('Enter');
+    expect(await copy(page, 'протокол')).toBe(protocol);
+    await addNormal.click();
+  }
+
+  await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(body.getByRole('button', { name: '+ норма левого ТБС', exact: true })).toBeVisible();
+});
+
+test('Эндопротез ТБС: угол наклона переключается независимо от антеверсии', async ({ context, page }) => {
+  const hipUrl = '/?protocol=xr-hip-tha';
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(hipUrl);
+  const inclination = page.locator('[data-update-target="toggle:угол наклона"]');
+  const anteversion = page.locator('[data-update-target="toggle:угол антеверсии"]');
+  const inclinationInput = inclination.getByRole('textbox');
+  const anteversionInput = anteversion.getByRole('textbox');
+  const measured = 'Угол наклона вертлужного компонента — 42,5°.';
+  const indeterminate = 'Угол наклона вертлужного компонента не определяется.';
+  const conclusion = 'Состояние после тотального эндопротезирования правого тазобедренного сустава.';
+
+  await expect(inclinationInput).toHaveValue('');
+  await inclinationInput.fill('42,5');
+  await anteversionInput.fill('15');
+  const measuredProtocol = await copy(page, 'протокол');
+  expect(measuredProtocol).toContain(measured);
+  expect(measuredProtocol).toContain('Угол антеверсии вертлужного компонента — 15°.');
+  expect(await copy(page, 'заключение')).toBe(conclusion);
+
+  await inclination.press('Enter');
+  await expect(inclination).toHaveAccessibleName(indeterminate);
+  await expect(inclinationInput).toBeHidden();
+  await expect(anteversionInput).toHaveValue('15');
+  expect(await copy(page, 'протокол')).toBe(measuredProtocol.replace(measured, indeterminate));
+  expect(await copy(page, 'заключение')).toBe(conclusion);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await inclination.press('Space');
+  await expect(inclinationInput).toHaveValue('42,5');
+  expect(await copy(page, 'протокол')).toBe(measuredProtocol);
+  await inclination.press('Enter');
+  await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(page).toHaveURL(hipUrl);
+  await expect(inclinationInput).toHaveValue('');
+  await expect(anteversionInput).toHaveValue('');
+
+  await inclination.press('Enter');
+  await anteversion.press('Enter');
+  const protocolWithoutAngles = await copy(page, 'протокол');
+  expect(protocolWithoutAngles).toContain(indeterminate);
+  expect(protocolWithoutAngles).toContain('Угол антеверсии вертлужного компонента не определяется');
+  expect(protocolWithoutAngles).not.toMatch(/°|\[__\]/);
+});
+
 test('Рентгенография таза открывается напрямую и копирует изменения костей и суставов', async ({ context, page }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(url);

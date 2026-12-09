@@ -72,7 +72,7 @@ test('плашки в каталоге, одиночном и групповом
 
 test('выделение ленивого элемента в обеих темах и снятие по таймеру при открытом шаблоне', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.clock.install({ time: new Date('2026-12-14T20:55:00Z') });
+  await page.clock.install({ time: new Date('2026-12-07T20:55:00Z') });
   await page.goto('/?protocol=cta-legs');
   const heading = study(page).locator('h2[data-update-item]');
   await expect(badge(heading)).toHaveText('Обновлено');
@@ -115,13 +115,14 @@ test('выделение ленивого элемента в обеих тем�
   await expect(renal).not.toHaveClass(/update-highlight/);
 });
 
-test('будущая дата и независимый срок для внутреннего элемента', async ({ page }) => {
+test('«Обновлено» и «Новое» истекают в начале восьмого дня от своих дат по Москве', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-30T20:55:00Z') });
+  await page.clock.pauseAt(new Date('2026-11-30T20:59:59.999Z'));
   const loaded = page.waitForResponse('**/updates.json');
   await page.route('**/updates.json', route =>
     route.fulfill({ json: {
       'protocol:ct-brain-stroke': {
-        type: 'new', date: '2026-12-01',
+        type: 'updated', date: '2026-12-01',
         elements: { 'stroke-confirm-normal': '2026-12-02' }
       },
       'protocol:ct-brain': { type: 'new', date: '2026-11-31' }
@@ -133,16 +134,24 @@ test('будущая дата и независимый срок для внут
   await loaded;
   await expect(badge(heading)).toHaveCount(0);
   await expect(badge(quick)).toHaveCount(0);
-  await page.clock.fastForward(5 * 60 * 1000);
-  await expect(badge(heading)).toHaveText('Новое');
+  await page.clock.runFor(1);
+  await expect(badge(heading)).toHaveText('Обновлено');
   await expect(badge(quick)).toHaveCount(0);
-  await page.clock.fastForward(14 * 24 * 60 * 60 * 1000);
+  const end = new Date('2026-12-07T21:00:00Z').getTime();
+  await page.clock.fastForward(end - new Date('2026-11-30T21:00:00Z').getTime() - 1);
+  await expect(badge(heading)).toHaveText('Обновлено');
+  await expect(badge(quick)).toHaveText('Новое');
+  await page.clock.runFor(1);
   await expect(badge(heading)).toHaveCount(0);
   await expect(badge(quick)).toHaveText('Новое');
+  await page.clock.fastForward(24 * 60 * 60 * 1000 - 1);
+  await expect(badge(quick)).toHaveText('Новое');
+  await page.clock.runFor(1);
+  await expect(badge(quick)).toHaveCount(0);
   await expect(badge(study(page).getByRole('tab', { name: 'Подробно', exact: true }))).toHaveCount(0);
 });
 
-test('LabHelper: плашки инструмента и выпуска действуют в разные сроки', async ({ page }) => {
+test('LabHelper: плашки инструмента и выпуска действуют по семь дней от своих дат', async ({ page }) => {
   await page.route('**/content/news_lab.md', route => route.fulfill({
     contentType: 'text/plain; charset=utf-8',
     body: '# Проверка сроков {date=2026-12-02 week=2026-11-30}\n\nТестовый выпуск.'
@@ -167,16 +176,18 @@ test('LabHelper: плашки инструмента и выпуска дейс�
   await expect(badge(section)).toHaveText('Новое');
   await expect(tag).toBeHidden();
   const day = 24 * 60 * 60 * 1000;
-  await page.clock.fastForward(8 * day);
-  await expect(tag).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-  await page.clock.fastForward(6 * day - 1);
+  await page.clock.fastForward(7 * day - 1);
   await expect(badge(button)).toBeVisible();
   await page.clock.runFor(1);
   await expect(badge(button)).toHaveCount(0);
   await expect(badge(section)).toHaveCount(0);
-  await expect(tag).toBeVisible();
+  await expect(tag).toBeHidden();
   await page.clock.fastForward(day);
+  await expect(tag).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+  await page.clock.fastForward(7 * day - 1);
+  await expect(tag).toBeVisible();
+  await page.clock.runFor(1);
   await expect(tag).toBeHidden();
   await button.click();
   await expect(page).toHaveURL('/?lab#egfr');
@@ -189,27 +200,35 @@ test('опубликованные метки используют даты из
   const scheme = study(page).locator('[data-update-target="artery-diagram"]');
   await expect(badge(scheme)).toHaveText('Новое');
   await expect(badge(study(page).locator('h2[data-update-item]'))).toHaveCount(0);
-  await page.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));
+  await page.clock.setFixedTime(new Date('2026-12-07T12:00:00Z'));
   await page.reload();
   await expect(badge(study(page).locator('h2[data-update-item]'))).toHaveText('Обновлено');
   await expect(badge(scheme)).toHaveCount(0);
+  await page.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));
+  await page.reload();
+  await expect(badge(study(page).locator('h2[data-update-item]'))).toHaveCount(0);
+  await expect(badge(scheme)).toHaveCount(0);
   await page.goto('/?lab');
-  await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveText('Обновлено');
-  await expect(badge(under(page, '.lab-workflow-entry a', 'tool:radhelper-workflow'))).toHaveText('Новое');
+  await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveCount(0);
+  await expect(badge(under(page, '.lab-workflow-entry a', 'tool:radhelper-workflow'))).toHaveCount(0);
   await expect(page.locator('#news').getByText('Котик в логотипе LabHelper', { exact: false })).toBeHidden();
   await page.getByRole('link', { name: 'Предыдущие обновления' }).click();
   await expect(page.locator('#newsArchive')).toContainText('Котик в логотипе LabHelper');
+  await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
+  await page.goto('/?lab');
+  await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveText('Обновлено');
+  await expect(badge(under(page, '.lab-workflow-entry a', 'tool:radhelper-workflow'))).toHaveText('Новое');
 });
 
 test('самостоятельные инструменты используют те же даты и сохраняют имена заголовков', async ({ page }) => {
-  await page.clock.setFixedTime(date);
-  for (const [url, key, title, label] of [
+  for (const [url, key, title, label, activeAt = date] of [
     ['/pages/disc-location.html', 'tool:disc-location', 'Локализация выпячивания диска', 'Новое'],
     ['/pages/lung-segments.html', 'tool:lung-segments', 'Рентгенография ОГК', 'Новое'],
     ['/pages/leg-arteries.html', 'tool:leg-arteries', 'Артерии нижних конечностей', 'Новое'],
     ['/radhelper-workflow/', 'tool:radhelper-workflow', 'Технологические карты', 'Новое'],
-    ['/pages/fractures.html', 'protocol:xr-fractures', 'Конструктор переломов', 'Обновлено'],
+    ['/pages/fractures.html', 'protocol:xr-fractures', 'Конструктор переломов', 'Обновлено', new Date('2026-11-27T12:00:00Z')],
   ]) {
+    await page.clock.setFixedTime(activeAt);
     await page.goto(url);
     const heading = under(page, 'h1', key);
     await expect(badge(heading)).toHaveText(label);
