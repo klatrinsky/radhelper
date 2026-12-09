@@ -53,6 +53,7 @@
       pageButtonLabel: meta["подпись кнопки"],
       variant: meta["вариант"] || "Основной",
       historyId: meta["идентификатор"],
+      catalogGroup: meta["группа каталога"],
       modality: meta["модальность"] || "",
       alert: meta["внимание"] || "",
       hints: (meta["подсказки"] || "").split(/[,\s]+/).map(s => s.replace(/\.md$/i, "")).filter(Boolean),
@@ -72,6 +73,7 @@
       f, study: title, text: "", kind: "tool",
       tool: window.RH_FINDINGS.parse(lines.slice(cut + 1).join("\n")),
       variant: "Находка",
+      catalogGroup: meta["группа каталога"],
       modality: "Находка" + (meta["модальность"] ? " · " + meta["модальность"] : ""),
       hints: (meta["подсказки"] || "").split(/[,\s]+/).map(s => s.replace(/\.md$/i, "")).filter(Boolean),
       searchText: [title, meta["модальность"], meta["слова"]].join(" ")

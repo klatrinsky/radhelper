@@ -21,6 +21,7 @@ window.RH_RENDER_CATALOG = function renderCatalog(studies, references, protocolU
     const [variant] = study.variants;
     return {
       title: study.title, href: protocolUrl(variant).href, category: groupFor(variant),
+      catalogGroup: study.variants.find(v => v.catalogGroup)?.catalogGroup,
       updateKeys: studyUpdateKeys(study)
     };
   }).concat(references);
@@ -35,17 +36,35 @@ window.RH_RENDER_CATALOG = function renderCatalog(studies, references, protocolU
     group.className = "search-group";
     const summary = document.createElement("summary");
     summary.textContent = label;
-    const list = document.createElement("ul");
-    for (const { title, href, updateKeys } of entries) {
-      const li = document.createElement("li");
-      const link = document.createElement("a");
-      link.textContent = title;
-      link.href = href;
-      link.dataset.updateItem = updateKeys;
-      li.append(link);
-      list.append(li);
+    group.append(summary);
+
+    const subgroups = new Map();
+    const fallback = entries.some(entry => entry.catalogGroup) ? "Прочее" : "";
+    for (const entry of entries) {
+      const name = entry.catalogGroup || fallback;
+      if (!subgroups.has(name)) subgroups.set(name, []);
+      subgroups.get(name).push(entry);
     }
-    group.append(summary, list);
+
+    for (const [name, links] of subgroups) {
+      const list = document.createElement("ul");
+      if (name) {
+        const heading = document.createElement("h3");
+        heading.className = "catalog-group-title";
+        heading.textContent = name;
+        group.append(heading);
+      }
+      for (const { title, href, updateKeys } of links) {
+        const li = document.createElement("li");
+        const link = document.createElement("a");
+        link.textContent = title;
+        link.href = href;
+        link.dataset.updateItem = updateKeys;
+        li.append(link);
+        list.append(li);
+      }
+      group.append(list);
+    }
     groups.append(group);
   }
   catalog.hidden = false;

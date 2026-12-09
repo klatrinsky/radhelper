@@ -69,6 +69,7 @@
             title: sec.querySelector(".t").textContent,
             href: "#" + sec.id,
             updateKeys: "guide:" + sec.id,
+            catalogGroup: d.catalogGroup,
             category: d.classification || sec.querySelector(".widget") ? "calculations" : "references"
           });
         }

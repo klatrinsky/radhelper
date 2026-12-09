@@ -233,6 +233,23 @@ test('каталог свёрнут, группы открываются нез�
   await expect(brain).toHaveCount(1);
   await expect(brain).toBeVisible();
   await expect(catalog.getByRole('link', { name: 'Маммография', exact: true })).toBeVisible();
+  for (const section of await catalog.locator('.search-group').all()) {
+    if (await section.getAttribute('open') === null) {
+      await section.locator('summary').click();
+    }
+    await expect(section.locator('details')).toHaveCount(0);
+    await expect(section.getByRole('link')).toHaveCount(await section.locator('a').count());
+  }
+  const ct = catalog.locator('.search-group').filter({ hasText: 'Компьютерная томография и ангиография' });
+  const angiography = ct.getByRole('heading', { name: 'КТ-ангиография', exact: true });
+  await expect(angiography).toBeVisible();
+  const angiographyLinks = ct.locator('a[href*="?protocol=cta-"]');
+  await expect(angiographyLinks).not.toHaveCount(0);
+  const groupedAngiography = ct.locator('h3:text-is("КТ-ангиография") + ul a');
+  await expect(groupedAngiography).toHaveCount(await angiographyLinks.count());
+  await expect(groupedAngiography.filter({ visible: true })).toHaveCount(await angiographyLinks.count());
+  expect(await groupedAngiography.evaluateAll(links => links.map(link => link.href)))
+    .toEqual(await angiographyLinks.evaluateAll(links => links.map(link => link.href)));
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 
   const search = page.getByRole('searchbox');

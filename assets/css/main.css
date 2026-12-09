@@ -557,6 +557,9 @@
   .catalog .search-groups { margin-top: 8px; text-align: left; }
   .catalog .search-group > summary { min-height: 44px; }
   .catalog ul { margin: 0; padding: 4px 12px; list-style: none; border-top: 1px solid var(--line); }
+  .catalog-group-title { margin: 0; padding: 10px 12px 0; border-top: 1px solid var(--line);
+    color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
+  .catalog-group-title + ul { border-top: 0; padding-top: 0; }
   .catalog li + li { border-top: 1px solid var(--line); }
   .catalog li a { display: block; padding: 8px 0; color: var(--accent); font-size: .9rem; overflow-wrap: anywhere; }
 

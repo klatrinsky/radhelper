@@ -29,6 +29,7 @@
       if (/^Идентификатор:/i.test(t)) { flush(); out.historyId = t.replace(/^Идентификатор:\s*/i, ""); continue; }
       if (/^Слова:/i.test(t)) { flush(); out.words += " " + t.replace(/^Слова:\s*/i, ""); continue; }
       if (/^Каталог:\s*классификация$/i.test(t)) { flush(); out.classification = true; continue; }
+      if (/^Группа каталога:/i.test(t)) { flush(); out.catalogGroup = t.replace(/^Группа каталога:\s*/i, ""); continue; }
       // «Срочно: да» — экстренный раздел: красная рамка, у лаборанта — красная кнопка вверху главной и кнопка SOS
       if (/^Срочно:/i.test(t)) { flush(); out.sos = true; continue; }
       // «Кнопка: нет» — раздел без кнопки на главной лаборанта; находится только поиском
