@@ -152,6 +152,7 @@ test('обновлённый шаблон виден в каталоге, пои
   const catalog = page.locator('#catalog');
   await catalog.getByText('Все инструменты', { exact: true }).click();
   await catalog.getByText('Компьютерная томография и ангиография', { exact: true }).click();
+  await catalog.getByText('КТ-ангиография', { exact: true }).click();
   await expect(catalog.locator('a[data-update-item="' + mark + '"] .update-badge')).toHaveText('Обновлено');
   await expect(catalog.getByRole('link', { name: 'КТ-ангиография грудной аорты', exact: true })).toBeVisible();
 

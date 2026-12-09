@@ -24,17 +24,25 @@ test('плашки в каталоге, одиночном и групповом
   });
   await page.goto('/');
   await openCatalog(page, 'Рентгенография');
+  await catalog(page).getByText('Верхние конечности', { exact: true }).click();
   const shoulder = under(page, '#catalog a', 'protocol:xr-shoulder');
   await expect(badge(shoulder)).toHaveText('Обновлено');
   await expect(shoulder).toHaveAccessibleName('Рентгенография плечевого сустава');
 
   await openCatalog(page, 'Компьютерная томография и ангиография');
+  const ct = catalog(page).locator('.search-group', {
+    has: page.getByText('Компьютерная томография и ангиография', { exact: true })
+  });
+  for (const zone of ['КТ-ангиография', 'Голова', 'Грудная клетка', 'Живот и малый таз']) {
+    await ct.getByText(zone, { exact: true }).click();
+  }
   await expect(badge(under(page, '#catalog a', 'protocol:cta-legs'))).toHaveText('Обновлено');
   await expect(badge(under(page, '#catalog a', 'protocol:ct-brain-stroke'))).toHaveText('Обновлено');
   await expect(badge(under(page, '#catalog a', 'protocol:ct-coronary-calcium'))).toHaveText('Обновлено');
   await expect(badge(under(page, '#catalog a', 'protocol:ct-kidneys-short'))).toHaveText('Обновлено');
 
   const references = await openCatalog(page, 'Справочники и памятки');
+  await catalog(page).getByText('Оценка суставов', { exact: true }).click();
   await expect(badge(under(page, '#catalog a', 'guide:knee-jsw'))).toHaveText('Новое');
   await references.click();
 

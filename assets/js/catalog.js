@@ -48,11 +48,15 @@ window.RH_RENDER_CATALOG = function renderCatalog(studies, references, protocolU
 
     for (const [name, links] of subgroups) {
       const list = document.createElement("ul");
+      let container = group;
       if (name) {
-        const heading = document.createElement("h3");
-        heading.className = "catalog-group-title";
-        heading.textContent = name;
-        group.append(heading);
+        const subgroup = document.createElement("details");
+        subgroup.className = "catalog-subgroup";
+        const label = document.createElement("summary");
+        label.textContent = name;
+        subgroup.append(label);
+        group.append(subgroup);
+        container = subgroup;
       }
       for (const { title, href, updateKeys } of links) {
         const li = document.createElement("li");
@@ -63,7 +67,7 @@ window.RH_RENDER_CATALOG = function renderCatalog(studies, references, protocolU
         li.append(link);
         list.append(li);
       }
-      group.append(list);
+      container.append(list);
     }
     groups.append(group);
   }

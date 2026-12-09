@@ -153,11 +153,11 @@
   .search-groups { display: grid; gap: 7px; }
   .search-groups-head { color: var(--muted); font-size: .8rem; }
   .search-group { border: 1px solid var(--line); border-radius: 9px; background: var(--card); }
-  .search-group > summary { cursor: pointer; padding: 9px 12px; font-size: .88rem;
+  :is(.search-group, .catalog-subgroup) > summary { cursor: pointer; padding: 9px 12px; font-size: .88rem;
     display: flex; justify-content: space-between; gap: 10px; align-items: center; list-style: none; }
-  .search-group > summary::-webkit-details-marker { display: none; }
-  .search-group > summary::after { content: "⌄"; color: var(--muted); }
-  .search-group[open] > summary::after { content: "⌃"; }
+  :is(.search-group, .catalog-subgroup) > summary::-webkit-details-marker { display: none; }
+  :is(.search-group, .catalog-subgroup) > summary::after { content: "⌄"; color: var(--muted); }
+  :is(.search-group, .catalog-subgroup)[open] > summary::after { content: "⌃"; }
   .search-group-list { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px;
     border-top: 1px solid var(--line); }
   .search-group-list .pick { font-size: .82rem; padding: 7px 10px; }
@@ -557,11 +557,11 @@
   .frequent :is(button, a):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   body.home:not(.lab) .catalog:not([hidden]) { display: block; max-width: 620px; margin: 12px auto 0; text-align: center; }
   .catalog .search-groups { margin-top: 8px; text-align: left; }
-  .catalog .search-group > summary { min-height: 44px; }
+  .catalog :is(.search-group, .catalog-subgroup) > summary { min-height: 44px; }
+  .catalog-subgroup { border-top: 1px solid var(--line); }
+  .catalog-subgroup > summary { padding-inline-start: 24px; overflow-wrap: anywhere; }
   .catalog ul { margin: 0; padding: 4px 12px; list-style: none; border-top: 1px solid var(--line); }
-  .catalog-group-title { margin: 0; padding: 10px 12px 0; border-top: 1px solid var(--line);
-    color: var(--muted); font-size: .85rem; overflow-wrap: anywhere; }
-  .catalog-group-title + ul { border-top: 0; padding-top: 0; }
+  .catalog-subgroup > ul { padding-inline-start: 24px; }
   .catalog li + li { border-top: 1px solid var(--line); }
   .catalog li a { display: block; padding: 8px 0; color: var(--accent); font-size: .9rem; overflow-wrap: anywhere; }
 

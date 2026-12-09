@@ -229,27 +229,44 @@ test('каталог свёрнут, группы открываются нез�
   await catalog.getByText('Компьютерная томография и ангиография', { exact: true }).click();
   await catalog.locator('summary').getByText('Маммография', { exact: true }).click();
   await expect(catalog.locator('.search-group[open]')).toHaveCount(2);
-  const brain = catalog.getByRole('link', { name: 'КТ головного мозга', exact: true });
-  await expect(brain).toHaveCount(1);
-  await expect(brain).toBeVisible();
   await expect(catalog.getByRole('link', { name: 'Маммография', exact: true })).toBeVisible();
   for (const section of await catalog.locator('.search-group').all()) {
     if (await section.getAttribute('open') === null) {
-      await section.locator('summary').click();
+      await section.locator(':scope > summary').click();
     }
-    await expect(section.locator('details')).toHaveCount(0);
-    await expect(section.getByRole('link')).toHaveCount(await section.locator('a').count());
+    const subgroups = section.locator('.catalog-subgroup');
+    if (await subgroups.count()) {
+      await expect(subgroups.locator('summary').first()).toBeVisible();
+      await expect(subgroups.filter({ has: page.locator('a') })).toHaveCount(await subgroups.count());
+      await expect(section.locator('.catalog-subgroup[open]')).toHaveCount(0);
+      await expect(section.locator('a:visible')).toHaveCount(0);
+    } else {
+      await expect(section.getByRole('link')).toHaveCount(await section.locator('a').count());
+    }
   }
   const ct = catalog.locator('.search-group').filter({ hasText: 'Компьютерная томография и ангиография' });
-  const angiography = ct.getByRole('heading', { name: 'КТ-ангиография', exact: true });
-  await expect(angiography).toBeVisible();
+  await expect(ct.locator('.catalog-subgroup > summary')).toHaveCount(6);
+  const head = ct.getByText('Голова', { exact: true });
+  const brain = ct.locator('a[href$="?protocol=ct-brain"]');
+  await expect(brain).toHaveCount(1);
+  await expect(brain).toBeHidden();
+  await head.press('Enter');
+  await expect(brain).toBeVisible();
+  const angiography = ct.getByText('КТ-ангиография', { exact: true });
   const angiographyLinks = ct.locator('a[href*="?protocol=cta-"]');
   await expect(angiographyLinks).not.toHaveCount(0);
-  const groupedAngiography = ct.locator('h3:text-is("КТ-ангиография") + ul a');
-  await expect(groupedAngiography).toHaveCount(await angiographyLinks.count());
-  await expect(groupedAngiography.filter({ visible: true })).toHaveCount(await angiographyLinks.count());
-  expect(await groupedAngiography.evaluateAll(links => links.map(link => link.href)))
-    .toEqual(await angiographyLinks.evaluateAll(links => links.map(link => link.href)));
+  await expect(angiographyLinks.filter({ visible: true })).toHaveCount(0);
+  await angiography.click();
+  await expect(angiographyLinks.filter({ visible: true })).toHaveCount(await angiographyLinks.count());
+  await expect(brain).toBeVisible();
+  await angiography.click();
+  await expect(angiographyLinks.filter({ visible: true })).toHaveCount(0);
+
+  const xr = catalog.locator('.search-group', { has: page.getByText('Рентгенография', { exact: true }) });
+  const xrHead = xr.getByText('Голова', { exact: true });
+  await xrHead.click();
+  await expect(xr.getByRole('link', { name: 'Рентгенография придаточных пазух носа', exact: true })).toBeVisible();
+  await expect(xr.getByRole('link')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 
   const search = page.getByRole('searchbox');
@@ -262,11 +279,12 @@ test('каталог свёрнут, группы открываются нез�
   await expect(page.getByRole('tab', { name: 'Подробно', selected: true })).toBeVisible();
 });
 
-test('каталог ведёт прямо к справочным разделам и обоим типам конструкторов', async ({ page }) => {
+test('каталог ведёт к справочным разделам и обоим типам конструкторов', async ({ page }) => {
   await page.goto('/');
   const catalog = page.locator('#catalog');
   await catalog.getByText('Все инструменты', { exact: true }).click();
   await catalog.getByText('Калькуляторы и классификации', { exact: true }).click();
+  await catalog.getByText('Оценка риска', { exact: true }).click();
   await catalog.getByRole('link', { name: /Bosniak 2019/ }).click();
   await expect(page).toHaveURL(/#bosniak$/);
   await expect(page.locator('#bosniak')).toHaveJSProperty('open', true);
@@ -283,6 +301,7 @@ test('каталог ведёт прямо к справочным раздел�
   await expect(page).toHaveURL('/#radhelper');
   await catalog.getByText('Все инструменты', { exact: true }).click();
   await catalog.getByText('Интерактивные конструкторы', { exact: true }).click();
+  await catalog.getByText('Случайные находки', { exact: true }).click();
   await catalog.getByRole('link', { name: 'Образование печени', exact: true }).click();
   await expect(page).toHaveURL(/\?protocol=liver-mass$/);
   await expect(page.locator('#study .finding')).toBeVisible();
@@ -290,6 +309,7 @@ test('каталог ведёт прямо к справочным раздел�
   await page.goto('/');
   await catalog.getByText('Все инструменты', { exact: true }).click();
   await catalog.getByText('Интерактивные конструкторы', { exact: true }).click();
+  await catalog.getByText('Описание переломов', { exact: true }).click();
   await catalog.getByRole('link', { name: 'Конструктор переломов', exact: true }).click();
   await expect(page).toHaveURL(/\/pages\/fractures\.html$/);
 });
