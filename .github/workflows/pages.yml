@@ -3,6 +3,13 @@ name: Checks and GitHub Pages
 on:
   push:
     branches: [main]
+    paths-ignore:
+      - AGENTS.md
+      - CHANGELOG.md
+      - README.md
+      - docs/RELEASES.md
+      - docs/SYNTAX.md
+      - docs/TEMPLATES.md
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -15,7 +22,73 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  build:
+  scope:
+    runs-on: ubuntu-latest
+    outputs:
+      full: ${{ steps.paths.outputs.full }}
+    steps:
+      - uses: actions/checkout@v6
+        if: github.event_name == 'pull_request'
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - name: Determine whether to run full checks
+        id: paths
+        run: |
+          full=true
+          # The first parent of the PR merge commit is the base branch.
+          # Keep these exclusions aligned with paths-ignore and .gitattributes.
+          if [[ "$GITHUB_EVENT_NAME" == pull_request ]] &&
+            git diff --quiet --no-renames HEAD^1 HEAD -- . \
+              ':(exclude,top,literal)AGENTS.md' \
+              ':(exclude,top,literal)CHANGELOG.md' \
+              ':(exclude,top,literal)README.md' \
+              ':(exclude,top,literal)docs/RELEASES.md' \
+              ':(exclude,top,literal)docs/SYNTAX.md' \
+              ':(exclude,top,literal)docs/TEMPLATES.md'; then
+            full=false
+          fi
+          echo "full=$full" >> "$GITHUB_OUTPUT"
+
+  browser:
+    name: Browser tests (${{ matrix.project }})
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
+    runs-on: ubuntu-latest
+    # Require explicit success from each project before deployment.
+    outputs:
+      desktop: ${{ matrix.project == 'desktop' && steps.tests.outputs.passed || '' }}
+      mobile: ${{ matrix.project == 'mobile' && steps.tests.outputs.passed || '' }}
+    strategy:
+      matrix:
+        project: [desktop, mobile]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Run browser tests
+        id: tests
+        env:
+          PLAYWRIGHT_PROJECT: ${{ matrix.project }}
+        run: |
+          npm run test:browser -- --project="$PLAYWRIGHT_PROJECT"
+          echo 'passed=true' >> "$GITHUB_OUTPUT"
+
+  verify:
+    needs: scope
+    if: needs.scope.outputs.full == 'true'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -33,9 +106,6 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
 
-      - name: Browser tests
-        run: npm run test:browser
-
       - name: Workflow browser tests
         run: npm --prefix radhelper-workflow run test:browser
 
@@ -48,9 +118,33 @@ jobs:
         with:
           path: _site
 
+  build:
+    needs: [scope, browser, verify]
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Confirm required checks
+        env:
+          SCOPE_RESULT: ${{ needs.scope.result }}
+          FULL_CHECKS: ${{ needs.scope.outputs.full }}
+          BROWSER_RESULT: ${{ needs.browser.result }}
+          DESKTOP_PASSED: ${{ needs.browser.outputs.desktop }}
+          MOBILE_PASSED: ${{ needs.browser.outputs.mobile }}
+          VERIFY_RESULT: ${{ needs.verify.result }}
+        run: |
+          if [[ "$SCOPE_RESULT" == success && "$FULL_CHECKS" == false ]]; then
+            exit 0
+          fi
+          if [[ "$SCOPE_RESULT" != success || "$FULL_CHECKS" != true ||
+            "$BROWSER_RESULT" != success || "$DESKTOP_PASSED" != true ||
+            "$MOBILE_PASSED" != true || "$VERIFY_RESULT" != success ]]; then
+            echo "::error::Required checks did not pass"
+            exit 1
+          fi
+
   deploy:
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    needs: build
+    if: needs.scope.outputs.full == 'true' && github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    needs: [scope, build]
     runs-on: ubuntu-latest
     permissions:
       pages: write

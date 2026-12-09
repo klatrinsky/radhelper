@@ -41,6 +41,8 @@
 - Полный прогон включает `npm test`, `npm run test:browser` и `npm --prefix radhelper-workflow run test:browser`. Отдельный сценарий RadHelper запускается командой `npm run test:browser -- <имя файла>`. [Дополнительные проверки Workflow](radhelper-workflow/README.md#проверки).
 - Для проверки офлайн-режима выполните `npm run build:pages`, затем `python3 -m http.server 4182 --bind 127.0.0.1 --directory _site`. Откройте главную и дождитесь статуса «Доступно офлайн» в подвале. Сборке нужен новый каталог. Для другой папки укажите путь после `--` в команде сборки и тот же путь в `--directory`.
 
-GitHub Actions выполняет полный прогон для pull request в `main` и изменений в `main`. Ошибка блокирует публикацию. GitHub Pages публикует успешно проверенную версию из `main`. Источник публикации задаётся в **Settings → Pages → Build and deployment → Source → GitHub Actions**.
+GitHub Actions запускает браузерные тесты RadHelper для desktop и mobile параллельно. Полный прогон обязателен для изменений сайта, тестов и сборки. Изменения только в `AGENTS.md`, `CHANGELOG.md`, корневом `README.md` или в `docs/RELEASES.md`, `docs/SYNTAX.md` и `docs/TEMPLATES.md` проходят в pull request быструю проверку состава правок. При пуше только этих файлов в `main` GitHub Actions пропускает прогон и публикацию. Ручной запуск выполняет все проверки.
+
+GitHub Pages публикует версию из `main` после успешного прохождения всех проверок. Источник публикации задаётся в **Settings → Pages → Build and deployment → Source → GitHub Actions**.
 
 Репозиторий публичный. [Условия использования](LICENSE).

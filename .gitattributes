@@ -1,4 +1,10 @@
 # не публиковать при сборке GitHub Pages
+/AGENTS.md export-ignore
+/CHANGELOG.md export-ignore
+/README.md export-ignore
+docs/RELEASES.md export-ignore
+docs/SYNTAX.md export-ignore
+docs/TEMPLATES.md export-ignore
 tests/ export-ignore
 radhelper-workflow/* export-ignore
 radhelper-workflow/index.html -export-ignore
