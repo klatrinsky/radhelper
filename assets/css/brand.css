@@ -17,8 +17,23 @@
 .rh-home { display: none; }
 body.home.lab .lab-home { display: flex; font-size: clamp(40px, 14vw, 72px); margin: 0 auto 18px; }
 .rh-nav-logo { flex: none; height: 44px; font-size: clamp(16px, 4vw, 23px); }
-body.home:not(.lab) .bar { flex-wrap: wrap; row-gap: 18px; }
+.rh-tagline { display: none; }
+body.home:not(.lab) .bar { flex-wrap: wrap; row-gap: 12px; }
 body.home:not(.lab) #homeBtn { height: auto; font-size: clamp(40px, 14vw, 72px); margin-inline: auto; }
+body.home:not(.lab) .rh-tagline {
+  display: block;
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--muted);
+  font: 400 clamp(.9375rem, 3vw, 1.125rem)/1.25 "Noto Serif", Georgia, serif;
+  text-align: center;
+  text-wrap: balance;
+}
+.rh-tagline a {
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: .17em;
+}
 body.home:not(.lab) #q { flex-basis: 100%; }
 body.lab #homeBtn,
 body.lab #newsArchive .rh-nav-logo,
