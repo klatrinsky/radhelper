@@ -131,10 +131,14 @@
         }
       });
       document.getElementById("catalog").addEventListener("click", e => {
-        const link = e.target.closest('a[href^="#"]');
-        if (link && link.hash === location.hash && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) {
-          openLinkedSection();
+        const link = e.target.closest("a[href]");
+        if (!link || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey ||
+          link.pathname !== location.pathname || link.search !== location.search || !findSection(link.hash)) return;
+        if (q.value && link.closest("#study")) {
+          q.value = "";
+          q.dispatchEvent(new Event("input"));
         }
+        if (link.hash === location.hash) openLinkedSection();
       });
     }
   }

@@ -29,7 +29,8 @@ test('ОНМК открывается по ссылке и копирует на
   await expect(page.getByText(/КТ-ангиография головы и шеи/)).toHaveCount(0);
 
   await expect(page.locator('.tpl')).not.toContainText('Срединные структуры не смещены.');
-  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByRole('checkbox')).toHaveCount(1);
+  await expect(page.getByRole('checkbox', { name: 'Скопировать в заключение', exact: true })).not.toBeChecked();
   await quick(page).click();
   await expect(ischemia).toHaveValue('no');
   await expect(bleeding).toHaveValue('no');

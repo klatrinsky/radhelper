@@ -585,12 +585,41 @@
       return field;
     }
 
-    function addAdditionalFindings() {
-      const field = addTextArea("Дополнительные находки", el);
+    function addAdditionalFindings(withConclusion = false) {
+      const container = withConclusion ? document.createElement("div") : el;
+      const field = addTextArea("Дополнительные находки", container);
       parts.push(() => {
         const findings = field.value.trim();
         return findings ? "\n" + findings + "\n\n" : "";
       });
+      if (!withConclusion) return;
+
+      container.className = "additional-findings-group";
+      const label = document.createElement("label");
+      label.className = "additional-findings-copy";
+      const checkbox = document.createElement("input");
+      checkbox.type = "checkbox";
+      checkbox.autocomplete = "off";
+      label.append(checkbox, "Скопировать в заключение");
+      container.append(label);
+      el.append(container);
+
+      return section => {
+        const preview = document.createElement("div");
+        const read = () => checkbox.checked ? field.value.trim() : "";
+        const update = () => {
+          preview.textContent = formatText(read());
+          preview.hidden = !preview.textContent;
+        };
+        field.addEventListener("input", update);
+        checkbox.addEventListener("change", update);
+        section.append(preview);
+        update();
+        parts.push(() => {
+          const findings = read();
+          return findings ? "\n" + findings + "\n" : "";
+        });
+      };
     }
 
     function conditionReader(spec) {
@@ -611,11 +640,11 @@
     const lines = text.split("\n");
     let reportSection = el;
     let disclosure;
-    let conclusionSection, conclusionHeading, conclusionStart, conclusionEnd;
+    let conclusionSection, conclusionHeading, conclusionStart, conclusionEnd, appendFindingsToConclusion;
     lines.forEach((line, i) => {
       const conclusionTitle = line.match(/^Заключение:[ \t]*/i)?.[0];
       if (conclusionTitle) {
-        if (!conclusionSection) addAdditionalFindings();
+        if (!conclusionSection) appendFindingsToConclusion = addAdditionalFindings(true);
         conclusionHeading = parts.length;
         conclusionSection = reportSection = document.createElement("section");
         reportSection.className = "tpl-conclusion";
@@ -623,6 +652,7 @@
         el.append(reportSection);
       } else if (conclusionSection && reportSection === conclusionSection &&
         (/^(?:\{(?:#[^:]+:\s*)?(?:\|\s*)?)?Рекомендации:/i.test(line) || line === "{{ОНМК РЕКОМЕНДАЦИИ}}")) {
+        appendFindingsToConclusion(conclusionSection);
         conclusionEnd = parts.length;
         reportSection = el;
       }
@@ -808,6 +838,7 @@
       if (connectAtlas) atlases.push({ connectAtlas, targets });
     });
     if (conclusionSection) {
+      if (conclusionEnd === undefined) appendFindingsToConclusion(conclusionSection);
       const button = document.createElement("button");
       button.type = "button";
       button.className = "copy-conclusion";
@@ -838,6 +869,17 @@
       }
       return parts;
     }
+    function formatText(text) {
+      return text
+        .split("\n").filter(l => !(l.includes(EMPTY) && !l.replace(/\u0000/g, "").trim())).join("\n")
+        .replace(/\u0000/g, "")
+        .replace(/×/g, "x")
+        .replace(/[ \t]{2,}/g, " ")
+        .replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n")
+        .replace(/ +([.,;:])/g, "$1")
+        .replace(/\n{3,}/g, "\n\n")
+        .trim();
+    }
     return {
       // что осталось незаполненным в том тексте, который уйдёт при копировании (скрытые варианты {а|б} не считаются)
       missing: section => {
@@ -851,15 +893,7 @@
         missing = []; return m;
       },
       hasChanges: embolism && (() => embolism.hasChanges() || Boolean(textAreas.get("дополнительные находки")?.value)),
-      text: section => copyParts(section).map(p => p()).join("")
-        .split("\n").filter(l => !(l.includes(EMPTY) && !l.replace(/\u0000/g, "").trim())).join("\n")
-        .replace(/\u0000/g, "")
-        .replace(/×/g, "x")
-        .replace(/[ \t]{2,}/g, " ")
-        .replace(/[ \t]+\n/g, "\n").replace(/\n[ \t]+/g, "\n")
-        .replace(/ +([.,;:])/g, "$1")
-        .replace(/\n{3,}/g, "\n\n")
-        .trim()
+      text: section => formatText(copyParts(section).map(p => p()).join(""))
     };
   }
 })();

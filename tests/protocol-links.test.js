@@ -175,7 +175,9 @@ test("кнопки маммографии раздельно копируют п
   const protocol = clipboard;
   const findings = $(".additional-findings textarea");
   assert.equal(findings.value, "");
-  assert.ok(findings.closest("label").nextElementSibling.matches(".tpl-conclusion"));
+  const findingsGroup = findings.closest(".additional-findings-group");
+  assert.ok(findingsGroup.nextElementSibling.matches(".tpl-conclusion"));
+  assert.equal(findingsGroup.querySelector('input[type="checkbox"]').checked, false);
 
   findings.value = " \n \t ";
   $(".copy").click();

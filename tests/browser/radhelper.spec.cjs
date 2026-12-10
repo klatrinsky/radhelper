@@ -209,7 +209,7 @@ test('ссылки из выпуска врача открывают нужны�
   await expect(page.locator('#study')).toBeVisible();
 });
 
-test('каталог свёрнут, группы открываются независимо, а поиск скрывает каталог', async ({ page }) => {
+test('группы каталога открываются независимо, а поиск переносит каталог в шаблон', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   const catalog = page.locator('#catalog');
@@ -270,10 +270,13 @@ test('каталог свёрнут, группы открываются нез�
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 
   const search = page.getByRole('searchbox');
+  await catalog.evaluate(element => { element.dataset.catalogTest = 'home'; });
   await search.fill('денситометрия');
-  await expect(catalog).toBeHidden();
   await expect(page.locator('#study')).toHaveAttribute('data-src', 'content/templates/dxa.md');
+  await expect(page.locator('#study #catalog')).toHaveAttribute('data-catalog-test', 'home');
+  await expect(catalog).toHaveJSProperty('open', false);
   await search.clear();
+  await expect(page.locator('header > #catalog')).toHaveAttribute('data-catalog-test', 'home');
   await brain.click();
   await expect(page).toHaveURL(/\?protocol=ct-brain$/);
   await expect(page.getByRole('tab', { name: 'Подробно', selected: true })).toBeVisible();

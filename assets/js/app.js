@@ -67,7 +67,7 @@
         if (!window.RH_LAB) {
           references.push({
             title: sec.querySelector(".t").textContent,
-            href: "#" + sec.id,
+            href: location.pathname + "#" + sec.id,
             updateKeys: "guide:" + sec.id,
             catalogGroup: d.catalogGroup,
             category: d.classification || sec.querySelector(".widget") ? "calculations" : "references"
@@ -135,6 +135,16 @@
       let catalogStarted = false;
       let searchRequested = false;
       const hint = createHintReader(sections);
+      const catalog = document.getElementById("catalog");
+      const catalogHome = catalog.parentNode;
+      const afterCatalog = catalog.nextElementSibling;
+      let homeCatalogOpen = false;
+
+      function restoreCatalog() {
+        if (!studyEl.contains(catalog)) return;
+        catalogHome.insertBefore(catalog, afterCatalog);
+        catalog.open = homeCatalogOpen;
+      }
 
       // Keep the live form and its calculation state together for each variant.
       const forms = new Map();
@@ -157,6 +167,7 @@
       }
       function show(found, words, keep, countOpening) {
         if (!found.length) {
+          restoreCatalog();
           studyEl.hidden = true;
           studyEl.innerHTML = "";
           current = null;
@@ -213,6 +224,7 @@
         };
       }
       function render(found, s, vi, countOpening = true) {
+        restoreCatalog();
         current = s;
         const v = s.variants[vi];
         studyEl.hidden = false;
@@ -228,10 +240,9 @@
         studyEl.innerHTML =
           searchChoices(found, s) +
           '<div><h2 data-update-item="' + esc(headingUpdate) + '">' + esc(s.title) + "</h2>" +
-          (s.modality || v.kind !== "tool" ? '<div class="study-meta">' +
-            (s.modality ? "<span>" + esc(s.modality) + "</span>" : "") +
+          '<div class="study-meta">' +
             (v.kind === "tool" ? "" : '<button type="button" class="share-protocol">Скопировать ссылку</button>') +
-            "</div>" : "") + "</div>" +
+          "</div></div>" +
           '<div class="tabs" role="tablist" aria-label="Варианты исследования" hidden></div>' +
           '<div class="study-panels"><div class="study-panel">' +
           (v.kind === "tool"
@@ -247,6 +258,9 @@
               '<button type="button" class="copy">Скопировать протокол</button></span></div><p class="update-note" hidden data-update-note></p><div class="tpl"></div></div>') +
           (v.hints.length ? '<details class="study-hints"><summary>Подсказки</summary><div class="hints"></div></details>' : "") +
           '</div></div>';
+        homeCatalogOpen = catalog.open;
+        catalog.open = false;
+        studyEl.querySelector(".study-meta").prepend(catalog);
         const share = studyEl.querySelector(".share-protocol");
         if (share) share.onclick = () => copy(protocolUrl(v).href);
         if (v.kind === "tool") window.RH_FINDINGS.render(v.tool, studyEl.querySelector(".fx"));
@@ -333,6 +347,7 @@
 
       const inProtocolView = () => document.body.classList.contains("protocol-view");
       function showStatus(message, retry) {
+        restoreCatalog();
         studyEl.hidden = false;
         studyEl.innerHTML = '<p class="empty" role="status">' + esc(message) + "</p>";
         if (retry) {
