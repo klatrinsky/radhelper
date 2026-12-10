@@ -68,8 +68,13 @@
     }
   },
   "guide:contrast-volume": {
+    "type": "updated",
+    "date": "2026-12-13",
+    "note": "При ТЭЛА появился расчёт ИМТ. Для всей аорты используется масса тела, для КТА ног по концентрации пересчитываются объём и скорость.",
+    "elementType": "updated",
     "elements": {
-      "plain-flow": "2026-12-02"
+      "plain-flow": "2026-12-02",
+      "angio-calculation": "2026-12-13"
     }
   },
   "protocol:xr-shoulder": {

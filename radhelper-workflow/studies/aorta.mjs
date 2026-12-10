@@ -13,7 +13,7 @@ export function aorticCt(data) {
     ...data,
     position: [true, "На спине. Руки над головой, если позволяет состояние.", data.positionCallout],
     scan: { image: "aorta/scan.webp", projection: "прямая", ...data.scan },
-    contrast: {
+    contrast: data.contrast?.protocol ? data.contrast : {
       baseVolume: [80, 100], minConcentration: 350,
       intro: "Локальная ветка RadHelper для отдельного отдела аорты. Проверьте объём, доступ и длительность болюса.",
       ...data.contrast

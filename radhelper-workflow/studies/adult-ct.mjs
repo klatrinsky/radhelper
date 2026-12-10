@@ -2,6 +2,7 @@ import { positionFigure, preparationActions, scanCoverage, trackingFigures } fro
 import { venousAccess } from "./cta-access.mjs";
 import { maxDLP } from "./dose-parameters.mjs";
 import { doseTable } from "./dose-table.mjs";
+import { contrastCore } from "../js/calculators/contrast.mjs";
 
 const illustrations = "./illustrations/";
 const doseSource = "https://meganorm.ru/Data2/0/4294789/4294789836.pdf#page=7";
@@ -12,10 +13,11 @@ const contrastReferences = [
 ];
 
 const contrastDefaults = {
-  concentrations: [300, 320, 350, 370, 400], validWeight: [20, 300], maxVolume: 150
+  concentrations: contrastCore.concentrations, validWeight: contrastCore.validWeight, maxVolume: contrastCore.maxVolume
 };
 const arterialContrast = {
-  referenceConcentration: 350, interpolationWeight: [60, 100], saline: 50, flow: 4.5
+  referenceConcentration: contrastCore.referenceConcentration, interpolationWeight: [60, 100],
+  saline: contrastCore.saline, flow: contrastCore.maxFlow
 };
 
 function position(raisedArms, caption, callout) {
@@ -57,7 +59,8 @@ export function adultCt(data) {
   const before = [
     step("preparation", "Подготовка", { widget: contrast ? "egfr" : undefined, tips: data.prepTips }),
     ...(contrast ? [
-      { id: "contrast", title: selectable ? "Объём контраста" : "Контраст и инжектор", widget: "contrast-local",
+      { id: "contrast", title: selectable ? "Объём контраста" : "Контраст и инжектор",
+        widget: contrast.protocol ? "contrast-cta" : "contrast-local",
         className: contrastClass, tips: data.contrastTips },
       step("access", "Венозный доступ", {
         className: contrastClass,
@@ -84,7 +87,7 @@ export function adultCt(data) {
   return {
     title, subtitle: "Исследование взрослых", sequence: true,
     ...(contrast && {
-      contrast: { ...contrastDefaults, ...(!selectable && arterialContrast), ...contrast },
+      contrast: contrast.protocol ? contrast : { ...contrastDefaults, ...(!selectable && arterialContrast), ...contrast },
       egfr: { notifyAt: 45, goodAbove: 60, mediumAt: 30, includeNotifyAt: false, includeGoodAt: true }
     }),
     ...(roi && { quality: { labels: quality.labels, acceptableHU: 200, goodHU: 250, maxInputHU: 1000 } }),

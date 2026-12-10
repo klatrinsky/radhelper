@@ -117,56 +117,21 @@ RH_WIDGETS.egfr = function (el) {
   update();
 };
 
-/* Объём контраста для лаборанта.
-   Не ангиография: 300 — вес × 1,6; 320 — × 1,5; 350 — × 1,4; 370 — × 1,3; 400 — × 1,2 (≈ 480 мг йода/кг);
-     до целого мл; не больше 150 мл.
-   Ангиография: зоны и их правила — в таблице ZONES ниже. Физраствор всегда 50 мл с той же скоростью.
-     Объёмы в ZONES — для концентрации REF (350). Другая концентрация — объём × REF / концентрация
-     (та же доза йода). Ниже минимума зоны (minC) — предупреждение: скорость упирается в потолок, йода в секунду меньше.
-   Концентрация выбирается один раз над вкладками и действует на обе. */
+/* Интерфейс расчёта РКП. Медицинская логика КТА лёгочных артерий,
+   всей аорты и ног общая с Workflow (contrast-core.js). */
 RH_WIDGETS["contrast-volume"] = function (el) {
   el.dataset.updateScope = "guide:contrast-volume";
-  const MAX = 150;                                   // мл, потолок для любого веса
-  const K = { 300: 1.6, 320: 1.5, 350: 1.4, 370: 1.3, 400: 1.2 };  // ≈ 480 мг йода на кг для любой концентрации
-
-  /* ---------- Ангиография: правила по зонам (правьте цифры здесь) ----------
-     lin(x, x1, x2, y1, y2): прямая через точки (x1; y1) и (x2; y2), за краями — крайние значения.
-     ml / flow — функции от {kg, cm}; need — какие поля нужны: "kg", "cm", "kg|cm" (хотя бы одно), "" (ничего). */
-  const SALINE = 50;      // мл физраствора после контраста
-  const FLOW_MAX = 4.5;   // мл/с, больше вены пожилых не держат
-  const REF = 350;        // мг йода/мл — для этой концентрации записаны объёмы в ZONES
+  const core = globalThis.RH_CONTRAST;
+  const { maxVolume: MAX, maxFlow: FLOW_MAX, saline: SALINE, referenceConcentration: REF,
+    coefficients: K, inputNumber, validWeight, interpolate, formatOne: fmt } = core;
   const ZONES = [
-    { id: "bca",   name: "БЦА",  need: "kg",
-      ml: p => lin(p.kg, 60, 100, 50, 70),                 // 60 кг → 50 мл, 100 кг → 70 мл
-      flow: () => FLOW_MAX, minC: 320 },
-    { id: "pe",    name: "ТЭЛА", need: "",
-      ml: () => 50, mlText: "1 флакон 50 мл", mlHint: "в шприце 47–48 мл — это нормально",
-      fixed: true,                                         // флакон 50 мл при 350 и выше — не пересчитываем
-      flow: () => FLOW_MAX },
-    { id: "aorta-part", name: "Грудная или брюшная аорта", need: "kg",
-      ml: p => lin(p.kg, 60, 100, 80, 100),                // 60 кг → 80 мл, 100 кг → 100 мл
-      flow: () => FLOW_MAX },
-    { id: "aorta-full", name: "Вся аорта", need: "kg|cm",
-      // рост — длина скана, вес — сколько нужно йода; есть оба — среднее
-      ml: p => {
-        const v = [];
-        if (p.cm) v.push(lin(p.cm, 160, 190, 100, 150));   // 160 см → 100 мл, 190 см → 150 мл
-        if (p.kg) v.push(lin(p.kg, 60, 100, 100, 150));    // 60 кг → 100 мл, 100 кг → 150 мл
-        return v.reduce((a, b) => a + b, 0) / v.length;
-      },
-      flow: () => FLOW_MAX },
-    { id: "arms",  name: "Руки", need: "",
-      ml: () => 80, flow: () => FLOW_MAX,
-      warn: "Катетер — в руку, которую НЕ исследуют." },
-    { id: "legs",  name: "Ноги", need: "kg",
-      ml: p => lin(p.kg, 55, 130, 80, 140),                // 55 кг → 80 мл, 130 кг → 140 мл
-      flow: p => lin(p.kg, 55, 130, 3.0, 4.2) },           // 55 кг → 3,0 мл/с, 130 кг → 4,2 мл/с
+    { id: "bca", name: "БЦА", weightRange: [60, 100], volumeRange: [50, 70], minC: 320 },
+    { id: "pe", name: "ТЭЛА" },
+    { id: "aorta-part", name: "Грудная или брюшная аорта", weightRange: [60, 100], volumeRange: [80, 100] },
+    { id: "aorta-full", name: "Вся аорта" },
+    { id: "arms", name: "Руки", fixedVolume: 80, warn: "Катетер — в руку, которую НЕ исследуют." },
+    { id: "legs", name: "Ноги" },
   ];
-  function lin(x, x1, x2, y1, y2) {
-    const t = Math.min(1, Math.max(0, (x - x1) / (x2 - x1)));
-    return y1 + t * (y2 - y1);
-  }
-  const fmt = n => (Math.round(n * 10) / 10).toFixed(1).replace(".", ",");   // 4.5 → «4,5», 3 → «3,0»
 
   let conc = null, zone = null;
 
@@ -199,7 +164,7 @@ RH_WIDGETS["contrast-volume"] = function (el) {
       "</div>" +
       field("w-a-weight", "Вес пациента, кг", "например, 70") +
       field("w-a-height", "Рост пациента, см", "например, 170") +
-      '<div class="w-field-note" hidden>Можно ввести только рост или только вес — посчитаем по тому, что есть.</div>' +
+      '<div class="w-field-note" id="w-angio-fields-note" hidden></div>' +
       '<div class="w-out w-a-out" aria-live="polite"></div>' +
       '<div class="w-a-more"></div>' +
     "</div>";
@@ -207,25 +172,18 @@ RH_WIDGETS["contrast-volume"] = function (el) {
   const $ = s => el.querySelector(s);
   const wPlain = $("#w-weight"), wA = $("#w-a-weight"), hA = $("#w-a-height");
   const outPlain = $('[data-pane="plain"] .w-out'), outA = $(".w-a-out"), moreA = $(".w-a-more");
+  const fieldNote = $(".w-field-note");
 
-  // «70», «70,5», «70.5» → число; пусто → null; мусор → NaN
-  function num(input) {
-    const raw = input.value.trim().replace(",", ".");
-    if (!raw) return null;
-    return /^\d+(\.\d+)?$/.test(raw) ? parseFloat(raw) : NaN;
-  }
-  const okKg = kg => kg >= 20 && kg <= 300;
-  const okCm = cm => cm >= 120 && cm <= 220;
   const empty = (out, hint) => { out.className = out.className.replace(/\s*bad/g, ""); out.innerHTML = '<span class="w-num">—</span><span class="w-hint">' + hint + "</span>"; };
   const bad = (out, msg) => { out.classList.add("bad"); out.innerHTML = '<span class="w-hint">' + msg + "</span>"; };
 
   /* ---------- не ангиография ---------- */
   function showPlain() {
     outPlain.classList.remove("bad");
-    const kg = num(wPlain);
+    const kg = inputNumber(wPlain.value, validWeight);
     if (!conc) return empty(outPlain, "выберите концентрацию");
     if (kg === null) return empty(outPlain, "введите вес");
-    if (!okKg(kg)) return bad(outPlain, "Проверьте вес: нужно число от 20 до 300 кг");
+    if (Number.isNaN(kg)) return bad(outPlain, "Проверьте вес: нужно число от 20 до 300 кг");
     const ml = Math.round(kg * K[conc]);
     const volume = ml > MAX
       ? '<span class="w-num">' + MAX + ' мл</span><span class="w-hint">максимум</span>'
@@ -238,53 +196,82 @@ RH_WIDGETS["contrast-volume"] = function (el) {
   }
 
   /* ---------- ангиография ---------- */
+  function angioDetails(protocol, { result, notices, warnings, explanation }) {
+    const { formatMeasure } = core;
+    const { displayedBmi, baseVolume, baseFlow, iodine, idr, contrastTime } = result;
+    const bmi = displayedBmi === null ? "" : '<div class="w-hint">ИМТ ' + fmt(displayedBmi) + " кг/м²</div>";
+    const links = protocol.sources.map(([label, url]) => '<li><a href="' + url + '">' + label + "</a></li>").join("");
+    return bmi + notices.map(note => '<div class="w-hint">' + note + "</div>").join("") +
+      warnings.map(note => '<div class="w-warn">' + note + "</div>").join("") +
+      '<div class="w-rule">' + core.vascularAccessNote + "</div>" +
+      '<details><summary data-update-target="angio-calculation">Как рассчитано</summary>' +
+      "<p>" + core.adultProtocolNote + "</p>" +
+      "<ul><li>При " + REF + " мг йода/мл базовый объём " + formatMeasure(baseVolume) + " мл и скорость " + formatMeasure(baseFlow) + " мл/с</li>" +
+      "<li>Фактическая масса йода " + formatMeasure(iodine) + " г</li>" +
+      "<li>Скорость поступления йода (IDR) " + formatMeasure(idr) + " г/с</li>" +
+      "<li>Продолжительность введения РКП " + fmt(contrastTime) + " с</li></ul>" +
+      "<p>" + explanation + "</p><p>Медицинские источники</p><ul>" + links + "</ul></details>";
+  }
+
+  function showProgram({ volume, flow, saline, volumeCapped, nominalVial }) {
+    outA.innerHTML = '<span class="w-num">' + (nominalVial ? "1 флакон " : "") + volume + " мл</span>" +
+      (volumeCapped ? '<span class="w-hint">максимум</span>' : "");
+    moreA.innerHTML =
+      '<div class="w-line"><b>Скорость: ' + fmt(flow) + " мл/с</b></div>" +
+      '<div class="w-line">Физраствор: ' + saline + " мл, " + fmt(flow) + " мл/с</div>";
+  }
+
   function showAngio() {
     const z = ZONES.find(x => x.id === zone);
-    const needKg = z && /kg/.test(z.need), needCm = z && /cm/.test(z.need), either = z && z.need === "kg|cm";
-    el.querySelector('[data-f="w-a-weight"]').hidden = !needKg;
-    el.querySelector('[data-f="w-a-height"]').hidden = !needCm;
-    $(".w-field-note").hidden = !either;
+    const protocol = z && core.protocols[z.id];
+    const needsHeight = Boolean(protocol?.fieldNote);
+    const showWeight = Boolean(protocol || z?.weightRange);
+    $('[data-f="w-a-weight"]').hidden = !showWeight;
+    $('[data-f="w-a-height"]').hidden = !needsHeight;
+    fieldNote.hidden = !needsHeight;
+    fieldNote.textContent = protocol?.fieldNote || "";
+    for (const input of [wA, hA]) {
+      if (needsHeight) input.setAttribute("aria-describedby", fieldNote.id);
+      else input.removeAttribute("aria-describedby");
+    }
     outA.classList.remove("bad");
     moreA.innerHTML = "";
     if (!conc) return empty(outA, "выберите концентрацию");
     if (!z) return empty(outA, "выберите, что исследуем");
 
-    const kg = needKg ? num(wA) : null, cm = needCm ? num(hA) : null;
-    if (Number.isNaN(kg) || (kg !== null && !okKg(kg))) return bad(outA, "Проверьте вес: нужно число от 20 до 300 кг");
-    if (Number.isNaN(cm) || (cm !== null && !okCm(cm))) return bad(outA, "Проверьте рост: нужно число от 120 до 220 см");
-    if (either ? (kg === null && cm === null) : (needKg && kg === null)) return empty(outA, either ? "введите рост или вес" : "введите вес");
+    const c = +conc;
+    if (protocol) {
+      const calculation = core.calculate(z.id, wA.value, hA.value, c);
+      if (calculation.error) return bad(outA, calculation.error);
+      if (!calculation.result) return empty(outA, needsHeight ? "введите рост или вес" : "введите вес");
+      showProgram(calculation.result);
+      moreA.insertAdjacentHTML("beforeend", angioDetails(protocol, calculation));
+      return;
+    }
 
-    const p = { kg, cm };
-    const c = +conc, minC = z.minC || REF;
-    const keep = z.fixed && c >= REF;                       // ТЭЛА: флакон 50 мл при 350+
-    const base = z.ml(p);
-    const raw = keep ? base : base * REF / c;         // та же доза йода, что при 350
-    const ml = Math.min(MAX, Math.round(raw));
-    const capped = Math.round(raw) > MAX;
-    const flow = Math.min(FLOW_MAX, z.flow(p));
-    const factors = [kg && kg + " кг", cm && cm + " см"].filter(Boolean);
-    const basis = factors.length ? "Расчёт по " + (kg && cm ? "среднему двух оценок" : kg ? "массе" : "росту") +
-      " (" + factors.join(", ") + ")" : "Фиксированный объём для этой зоны";
+    const kg = showWeight ? inputNumber(wA.value, validWeight) : null;
+    if (Number.isNaN(kg)) return bad(outA, "Проверьте вес: нужно число от 20 до 300 кг");
+    if (showWeight && kg === null) return empty(outA, "введите вес");
+    const minC = z.minC || REF;
+    const base = z.fixedVolume ?? interpolate(kg, z.weightRange, z.volumeRange);
+    const rounded = Math.round(core.scaleForConcentration(base, c));
+    showProgram({
+      volume: Math.min(MAX, rounded), flow: FLOW_MAX, saline: SALINE, volumeCapped: rounded > MAX,
+    });
+
+    const basis = kg ? "Расчёт по массе (" + kg + " кг)" : "Фиксированный объём для этой зоны";
     const explanation = basis + ". Базовый объём при " + REF + " мг йода/мл — " + fmt(base) + " мл. " +
-      (keep ? "При выбранной концентрации используется целый флакон."
-        : "Поправка на концентрацию: базовый объём · " + REF + " / " + c + ", округление до целого мл.") +
-      (capped ? " Сработал предел объёма " + MAX + " мл." : "") +
-      (z.id === "legs" ? " Скорость определяется по массе." : " Скорость задана протоколом для этой зоны.") +
-      " Предел скорости — " + fmt(FLOW_MAX) + " мл/с.";
-    outA.innerHTML = '<span class="w-num">' + (keep && z.mlText ? z.mlText : ml + " мл") + "</span>" +
-      (keep && z.mlHint ? '<span class="w-hint">' + z.mlHint + "</span>"
-        : capped ? '<span class="w-hint">максимум</span>' : "");
-    moreA.innerHTML =
-      '<div class="w-line"><b>Скорость: ' + fmt(flow) + " мл/с</b></div>" +
-      '<div class="w-line">Физраствор: ' + SALINE + " мл, " + fmt(flow) + " мл/с</div>" +
+      "Поправка на концентрацию: базовый объём · " + REF + " / " + c + ", округление до целого мл." +
+      " Скорость задана протоколом для этой зоны. Предел скорости — " + fmt(FLOW_MAX) + " мл/с.";
+    moreA.insertAdjacentHTML("beforeend",
       (c < minC ? '<div class="w-warn">Для «' + z.name + '» нужна концентрация от ' + minC +
         ". С " + c + " контраст будет слабее даже с пересчитанным объёмом — сообщите врачу до введения.</div>" : "") +
       (z.warn ? '<div class="w-warn">' + z.warn + "</div>" : "") +
       '<div class="w-rule">Подходит: ' + (z.minC ? z.minC + "–370" : "350 и выше") +
-        (keep ? "." : ". Объём пересчитан на " + c + " (база — " + REF + ").") +
+        ". Объём пересчитан на " + c + " (база — " + REF + ")." +
         " Катетер в кисти или вена сомнительная — сообщите врачу до введения.</div>" +
       '<details><summary>Как рассчитано</summary><p>Локальный протокол отделения · ' +
-      z.name + ". " + explanation + "</p></details>";
+      z.name + ". " + explanation + "</p></details>");
   }
 
   /* ---------- переключатели ---------- */

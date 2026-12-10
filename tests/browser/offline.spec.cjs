@@ -154,10 +154,24 @@ test('главная скачивает полную сборку Pages для �
   await calculator.getByRole('textbox', { name: 'DLP, мГр·см' }).fill('80,5');
   await expect(calculator.locator('.w-out')).toHaveText('0,016 мЗв');
 
+  await offline.goto(site.url + '?lab#contrast-volume');
+  const contrast = offline.locator('#contrast-volume');
+  await contrast.getByRole('tab', { name: 'Ангиография', exact: true }).click();
+  await contrast.locator('[data-z="legs"]').click();
+  await contrast.getByRole('button', { name: '400', exact: true }).click();
+  await contrast.locator('#w-a-weight').fill('92,5');
+  await expect(contrast.locator('.w-a-out .w-num')).toHaveText('96 мл');
+  await expect(contrast.locator('.w-a-more .w-line').first()).toHaveText('Скорость: 3,2 мл/с');
+
   await offline.goto(site.url + 'lab');
   await expect(offline).toHaveURL(site.url + '?lab');
   await offline.getByRole('link', { name: 'Технологические карты КТ', exact: true }).click();
   await expect(offline.getByRole('group', { name: 'Анатомические области' })).toBeVisible();
+  await offline.goto(site.url + 'radhelper-workflow/?study=cta-legs#contrast');
+  await offline.locator('#concentration').selectOption('400');
+  await offline.locator('#weight').fill('92,5');
+  await expect(offline.locator('#contrast-volume')).toHaveText('96 мл');
+  await expect(offline.locator('#injection-flow')).toHaveText('3,2 мл/с');
   await offline.goto(site.url + 'radhelper-workflow/?study=ct-brain');
   await expect(offline.getByRole('heading', { level: 1 })).toHaveText('КТ головного мозга без контрастирования');
   await offline.getByRole('button', { name: /^Увеличить/ }).first().click();

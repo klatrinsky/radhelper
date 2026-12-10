@@ -16,7 +16,21 @@ function contrast() {
     plainVolume: () => w.text('[data-pane="plain"] .w-num'),
     out: () => w.text(".w-a-out"),
     more: () => w.text(".w-a-more"),
+    warnings: () => [...w.el.querySelectorAll(".w-a-more .w-warn")].map(node => node.textContent).join(" "),
+    details: () => w.text(".w-a-more details"),
   };
+}
+
+function checkBolus(c, concentration, volume, flow) {
+  const decimal = value => String(value).replace(".", ",");
+  const rate = decimal(flow.toFixed(1));
+  assert.match(c.out(), new RegExp("(^| )" + volume + " мл"));
+  assert.ok(c.more().includes("Скорость: " + rate + " мл/с"));
+  assert.ok(c.more().includes("Физраствор: 50 мл, " + rate + " мл/с"));
+  assert.ok(c.details().includes("Фактическая масса йода " + decimal(volume * concentration / 1000) + " г"));
+  assert.ok(c.details().includes("Скорость поступления йода (IDR) " + decimal(Math.round(flow * concentration) / 1000) + " г/с"));
+  assert.ok(c.details().includes("Продолжительность введения РКП " + decimal((volume / flow).toFixed(1)) + " с"));
+  assert.match(c.details(), /Локальный протокол для взрослых/);
 }
 
 test("контраст: без концентрации ничего не считает", () => {
@@ -77,14 +91,34 @@ test("контраст, ангио БЦА: 60–100 кг → 50–70 мл при
 });
 
 test("контраст, ангио ТЭЛА: флакон 50 мл при 350+, ниже — пересчёт и предупреждение", () => {
-  for (const conc of [350, 370, 400]) {
-    const c = contrast(); c.conc(conc); c.angio(); c.zone("pe");
-    assert.match(c.out(), /1 флакон 50 мл/, String(conc));
+  const c = contrast(); c.angio(); c.zone("pe");
+  assert.equal(c.$("#w-a-weight").parentElement.hidden, false);
+  assert.equal(c.$("#w-a-height").parentElement.hidden, false);
+  for (const [conc, ml] of [[300, 58], [320, 55], [350, 50], [370, 50], [400, 50]]) {
+    c.conc(conc);
+    assert.equal(c.out(), conc < 350 ? ml + " мл" : "1 флакон 50 мл");
+    checkBolus(c, conc, ml, 4.5);
+    assert.match(c.details(), /базовый объём 50 мл и скорость 4,5 мл\/с/);
+    assert.equal(c.warnings().includes("меньше йода в секунду"), conc < 350);
+    assert.doesNotMatch(c.more(), /47–48|ИМТ|При ожирении/);
   }
-  const c = contrast(); c.conc(320); c.angio(); c.zone("pe");
-  assert.equal(c.out(), "55 мл");                                    // 50 × 350 / 320 = 54,7
-  assert.match(c.more(), /нужна концентрация от 350/);
-  assert.ok(c.$('[data-f="w-a-weight"]').hidden, "вес для ТЭЛА не нужен");
+});
+
+test("контраст, ангио ТЭЛА: ИМТ и предупреждение с 30 кг/м² без изменения объёма", () => {
+  const c = contrast(); c.conc(350); c.angio(); c.zone("pe");
+  c.type("#w-a-weight", "97,2");
+  assert.doesNotMatch(c.more(), /ИМТ/);
+  c.type("#w-a-height", "180");
+  for (const [kg, bmi, warn] of [["97,19", "29,9", false], ["97,2", "30,0", true], ["100", "30,9", true]]) {
+    c.type("#w-a-weight", kg);
+    assert.ok(c.more().includes("ИМТ " + bmi + " кг/м²"));
+    assert.equal(c.warnings(), warn ?
+      "При ожирении стандартного объёма РКП может быть недостаточно. Согласуйте параметры контрастирования с врачом" : "");
+    checkBolus(c, 350, 50, 4.5);
+  }
+  c.type("#w-a-weight", "");
+  assert.equal(c.out(), "1 флакон 50 мл");
+  assert.doesNotMatch(c.more(), /ИМТ|При ожирении/);
 });
 
 test("контраст, ангио ноги: объём и скорость растут с весом, за краями — крайние значения", () => {
@@ -96,16 +130,113 @@ test("контраст, ангио ноги: объём и скорость ра
   }
 });
 
-test("контраст, ангио вся аорта: по росту, по весу или среднее", () => {
-  let c = contrast(); c.conc(350); c.angio(); c.zone("aorta-full");
-  assert.match(c.out(), /введите рост или вес/);
-  c.type("#w-a-height", "175");
-  assert.equal(c.out(), "125 мл");                                   // 160→100, 190→150
-  c.type("#w-a-weight", "60");                                       // по весу 100, среднее (125 + 100) / 2
-  assert.equal(c.out(), "113 мл");                                   // 112,5 → 113
+test("контраст, ангио ноги: пересчёт обеих величин при всех концентрациях", () => {
+  const c = contrast(); c.angio(); c.zone("legs");
+  const cases = [
+    [300, [[93, 3.5], [128, 4.2], [150, 4.5]]],
+    [320, [[88, 3.3], [120, 3.9], [150, 4.5]]],
+    [350, [[80, 3], [110, 3.6], [140, 4.2]]],
+    [370, [[76, 2.8], [104, 3.4], [132, 4]]],
+    [400, [[70, 2.6], [96, 3.2], [123, 3.7]]],
+  ];
+  for (const [conc, results] of cases) {
+    c.conc(conc);
+    for (const [index, kg] of ["55", "92,5", "130"].entries()) {
+      c.type("#w-a-weight", kg);
+      checkBolus(c, conc, ...results[index]);
+      assert.match(c.warnings(), /выраженном нарушении периферического кровотока/);
+      const capped = index === 2 && conc < 350;
+      assert.equal(c.warnings().includes("Расчётная масса йода не обеспечивается полностью"), capped);
+      assert.equal(c.warnings().includes("Расчётная скорость поступления йода не достигается"), capped);
+      assert.doesNotMatch(c.warnings(), /меньше йода в секунду/);
+    }
+  }
+  c.conc(300);
+  c.type("#w-a-weight", "112");
+  checkBolus(c, 300, 147, 4.5);
+  assert.match(c.warnings(), /Сработал предел скорости 4,5 мл\/с/);
+  assert.doesNotMatch(c.warnings(), /предел объёма/);
+  assert.match(c.details(), /базовый объём 125,6 мл и скорость 3,912 мл\/с/);
+  assert.match(c.details(), /Сработал предел скорости/);
+});
 
-  c = contrast(); c.conc(300); c.angio(); c.zone("aorta-full"); c.type("#w-a-height", "190");
-  assert.match(c.out(), /^150 мл\s*максимум$/);                          // 150 × 350/300 = 175 → потолок
+test("контраст, ангио вся аорта: масса имеет приоритет, рост даёт ориентировочную оценку", () => {
+  const c = contrast(); c.conc(350); c.angio(); c.zone("aorta-full");
+  assert.match(c.out(), /введите рост или вес/);
+  const cases = [
+    [300, [117, 146, 150]], [320, [109, 137, 150]], [350, [100, 125, 150]],
+    [370, [95, 118, 142]], [400, [88, 109, 131]],
+  ];
+  for (const [conc, volumes] of cases) {
+    c.conc(conc);
+    c.type("#w-a-weight", "");
+    for (const [index, cm] of ["160", "175", "190"].entries()) {
+      c.type("#w-a-height", cm);
+      checkBolus(c, conc, volumes[index], 4.5);
+      assert.match(c.more(), /Ориентировочный расчёт по росту/);
+      assert.match(c.details(), /Эмпирическая зависимость по росту/);
+    }
+    for (const [index, kg] of ["60", "80", "100"].entries()) {
+      c.type("#w-a-weight", kg);
+      checkBolus(c, conc, volumes[index], 4.5);
+      assert.doesNotMatch(c.more(), /Ориентировочный/);
+      assert.match(c.details(), /Эмпирическая зависимость по массе/);
+      assert.match(c.details(), /протяжённости и продолжительности сканирования/);
+      assert.equal(c.warnings().includes("Расчётная масса йода не обеспечивается полностью"), index === 2 && conc < 350);
+    }
+  }
+  c.conc(300);
+  c.type("#w-a-weight", "83,6"); // 129,5 × 350 / 300 > 150, при округлении получилось бы 151
+  assert.equal(c.out(), "150 млмаксимум");
+  assert.match(c.details(), /Сработал предел объёма 150 мл/);
+  c.type("#w-a-weight", "83"); // 128,75 × 350 / 300 > 150, при округлении получилось бы 150
+  assert.match(c.warnings(), /Расчётная масса йода не обеспечивается полностью/);
+});
+
+test("контраст, ангио: пустые и некорректные поля, очистка предыдущего результата", () => {
+  const c = contrast(); c.conc(350); c.angio();
+  for (const zone of ["pe", "aorta-full", "legs"]) {
+    c.zone(zone);
+    c.type("#w-a-height", "");
+    c.type("#w-a-weight", "");
+    if (zone === "pe") assert.equal(c.out(), "1 флакон 50 мл");
+    else {
+      assert.match(c.out(), /введите/);
+      assert.equal(c.details(), "");
+    }
+    for (const input of ["19", "301", "80 кг", "1e2", "Infinity"]) {
+      c.type("#w-a-weight", input);
+      assert.match(c.out(), /Проверьте вес/);
+      assert.equal(c.more(), "");
+    }
+    c.type("#w-a-weight", "");
+    for (const input of ["119", "221", "170 см", "NaN"]) {
+      c.type("#w-a-height", input);
+      if (zone === "legs") assert.match(c.out(), /введите вес/);
+      else assert.match(c.out(), /Проверьте рост/);
+      assert.equal(c.more(), "");
+    }
+    c.type("#w-a-weight", "80");
+    if (zone === "aorta-full") assert.equal(c.out(), "125 мл");
+    if (zone === "legs") assert.equal(c.out(), "100 мл");
+  }
+});
+
+test("контраст, ангио руки и часть аорты: прежние объёмы, скорость и промывка", () => {
+  const c = contrast(); c.angio();
+  c.type("#w-a-weight", "80");
+  for (const [conc, aorta, arms] of [[300, 105, 93], [320, 98, 88], [350, 90, 80], [370, 85, 76], [400, 79, 70]]) {
+    c.conc(conc);
+    for (const [zone, ml] of [["aorta-part", aorta], ["arms", arms]]) {
+      c.zone(zone);
+      assert.equal(c.out(), ml + " мл");
+      assert.match(c.more(), /Скорость: 4,5 мл\/с/);
+      assert.match(c.more(), /Физраствор: 50 мл, 4,5 мл\/с/);
+      assert.equal(c.warnings().includes("нужна концентрация от 350"), conc < 350);
+      assert.equal(c.warnings().includes("Катетер — в руку"), zone === "arms");
+      assert.doesNotMatch(c.details(), /IDR/);
+    }
+  }
 });
 
 test("контраст, ангио: ни одна зона ни при какой концентрации не превышает 150 мл и 4,5 мл/с", () => {

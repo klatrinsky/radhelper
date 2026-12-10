@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { calculateLegContrast, calculateLocalContrast, calculatePulmonaryContrast } from "../js/calculators/contrast.mjs";
+import { calculateLocalContrast, contrastCore } from "../js/calculators/contrast.mjs";
 import { calculateEgfr } from "../js/calculators/egfr.mjs";
 import { decDose, effectiveDose, validDlp, enteredDlpLabel, totalDlpLabel } from "../js/calculators/dose.mjs";
 import { legQuality, pulmonaryQuality } from "../js/calculators/quality.mjs";
@@ -33,31 +33,34 @@ test("конфигурация сообщает исследование, бло
   assert.throws(() => validate({ ...example, sequence: true }), /sequence.*during/);
   assert.throws(() => validate({ ...example, phases: [{ id: "after", steps: [{ ...step, widget: "typo" }] }] }),
     /after.dose.widget.*typo/);
-  assert.throws(() => validate({ ...pulmonary, contrast: { ...pulmonary.contrast, flow: 0 } }),
-    /before.contrast.contrast.flow/);
+  assert.throws(() => validate({ ...pulmonary, contrast: { ...pulmonary.contrast, protocol: "typo" } }),
+    /before.contrast.contrast.protocol/);
   assert.throws(() => validate({ ...legs, dose: { ...legs.dose, defaultRegion: "typo" } }),
     /after.dose.dose.defaultRegion/);
   assert.throws(() => validate({ ...legs, scanMarkers: { ...legs.scanMarkers, bottom: 0 } }), /scanMarkers/);
 });
 
 test("КТА ног: интерполяция, пересчёт, округление, предупреждения и ввод", () => {
-  const { result, warnings } = calculateLegContrast("70,0", 350, legs.contrast);
-  assert.deepEqual(result, { volume: 92, flow: 3.2, saline: 50, contrastTime: 92 / 3.2, salineTime: 50 / 3.2, totalTime: 142 / 3.2 });
-  assert.deepEqual(warnings, []);
-  const limited = calculateLegContrast("140", 300, legs.contrast);
+  const { result, warnings } = contrastCore.calculate(legs.contrast.protocol, "70,0", "", 350);
+  const { volume, flow, saline, contrastTime, salineTime, totalTime } = result;
+  assert.deepEqual([volume, flow, saline, contrastTime, salineTime, totalTime],
+    [92, 3.2, 50, 92 / 3.2, 50 / 3.2, 142 / 3.2]);
+  assert.match(warnings.join(" "), /выраженном нарушении периферического кровотока/);
+  const limited = contrastCore.calculate(legs.contrast.protocol, "140", "", 300);
   assert.equal(limited.result.volume, 150);
-  assert.equal(limited.result.flow, 4.2);
-  assert.equal(limited.warnings.length, 3);
-  assert.ok(calculateLegContrast("301", 350, legs.contrast).error);
-  assert.deepEqual(calculateLegContrast("", 350, legs.contrast), {});
+  assert.equal(limited.result.flow, 4.5);
+  assert.match(limited.warnings.join(" "), /предел объёма.*предел скорости/);
+  assert.ok(contrastCore.calculate("legs", "301", "", 350).error);
+  assert.deepEqual(contrastCore.calculate("legs", "", "", 350), {});
 });
 
 test("КТА лёгочных артерий: фиксированный объём выше ориентира и пересчёт ниже", () => {
-  assert.equal(calculatePulmonaryContrast(400, pulmonary.contrast).result.volume, 50);
-  const { result, warnings } = calculatePulmonaryContrast(300, pulmonary.contrast);
-  assert.deepEqual(result, { volume: 58, flow: 4.5, saline: 50, contrastTime: 58 / 4.5, salineTime: 50 / 4.5, totalTime: 24 });
+  assert.equal(contrastCore.calculate(pulmonary.contrast.protocol, "", "", 400).result.volume, 50);
+  const { result, warnings } = contrastCore.calculate(pulmonary.contrast.protocol, "", "", 300);
+  const { volume, flow, saline, contrastTime, salineTime, totalTime } = result;
+  assert.deepEqual([volume, flow, saline, contrastTime, salineTime, totalTime], [58, 4.5, 50, 58 / 4.5, 50 / 4.5, 24]);
   assert.equal(warnings.length, 1);
-  assert.deepEqual(calculatePulmonaryContrast(0, pulmonary.contrast), {});
+  assert.deepEqual(contrastCore.calculate("pe", "", "", 0), {});
 });
 
 test("СКФ и дозовые коэффициенты перенесены с прежним отображением", () => {
@@ -83,20 +86,20 @@ test("у каждой КТА собственные пороги и услови
 
 test("нечисловые и недопустимые значения не дают расчёт", () => {
   for (const input of ["-1", "Infinity", "1e2", "9".repeat(400)]) {
-    assert.ok(calculateLegContrast(input, 350, legs.contrast).error);
+    assert.ok(contrastCore.calculate("legs", input, "", 350).error);
     assert.ok(!validDlp(input, 20000));
   }
   for (const concentration of [0, -350, Infinity, NaN, 310]) {
-    assert.deepEqual(calculateLegContrast("70", concentration, legs.contrast), {});
-    assert.deepEqual(calculatePulmonaryContrast(concentration, pulmonary.contrast), {});
+    assert.deepEqual(contrastCore.calculate("legs", "70", "", concentration), {});
+    assert.deepEqual(contrastCore.calculate("pe", "", "", concentration), {});
   }
   for (const [serum, age, sex] of [[-1, 60, "male"], [Infinity, 60, "male"], [88.4, 17, "male"],
     [88.4, 70.5, "male"], [88.4, 1000, "male"], [88.4, Infinity, "male"], [88.4, 60, "unknown"],
     [1e308, 60, "male"]]) {
     assert.ok(Number.isNaN(calculateEgfr(serum, age, sex)));
   }
-  assert.ok(calculatePulmonaryContrast(350, { ...pulmonary.contrast, flow: Number.MIN_VALUE }).error);
-  assert.ok(calculateLegContrast("70", 350, { ...legs.contrast, maxFlow: 0.01 }).error);
+  assert.equal(contrastCore.injectorProgram(50, Number.MIN_VALUE, 50), null);
+  assert.equal(contrastCore.injectorProgram(92, 0, 50), null);
   assert.ok(Number.isFinite(calculateEgfr(88.4, 18, "male")));
   for (const input of ["Infinity", "−" + "9".repeat(400), "9".repeat(400)]) {
     assert.ok(legQuality(input, "yes", legs.quality).invalid);
@@ -124,21 +127,25 @@ test("локальный расчёт контраста воспроизвод�
     ["cta-bca", "70,5", "", 300, 64, 4.5, 50],
     ["cta-aorta-thoracic", "20", "", 350, 80, 4.5, 50],
     ["cta-aorta-abdominal", "300", "", 400, 88, 4.5, 50],
-    ["cta-aorta-full", "70", "190", 350, 131, 4.5, 50],
+    ["cta-aorta-full", "70", "190", 350, 113, 4.5, 50],
     ["cta-aorta-full", "", "175", 350, 125, 4.5, 50],
     ["cta-aorta-full", "100", "190", 300, 150, 4.5, 50],
   ]) {
-    const { result } = calculateLocalContrast(weight, height, concentration, await load(id));
+    const settings = await load(id);
+    const { result } = settings.protocol
+      ? contrastCore.calculate(settings.protocol, weight, height, concentration)
+      : calculateLocalContrast(weight, concentration, settings);
     assert.equal(result.volume, volume, id);
     assert.equal(result.flow, flow, id);
     assert.equal(result.saline, saline, id);
     if (flow) assert.equal(result.totalTime, (volume + saline) / flow);
   }
-  const settings = await load("cta-aorta-full");
-  assert.deepEqual(calculateLocalContrast("", "", 350, settings), {});
-  assert.deepEqual(calculateLocalContrast("70", "", 0, settings), {});
-  assert.equal(calculateLocalContrast("7e1", "", 350, settings).invalidWeight, true);
-  assert.equal(calculateLocalContrast("70", "221", 350, settings).invalidHeight, true);
-  const capped = calculateLocalContrast("101", "190", 300, settings);
-  assert.equal(capped.warnings.length, 3);
+  const { protocol } = await load("cta-aorta-full");
+  assert.deepEqual(contrastCore.calculate(protocol, "", "", 350), {});
+  assert.deepEqual(contrastCore.calculate(protocol, "70", "", 0), {});
+  assert.equal(contrastCore.calculate(protocol, "7e1", "", 350).invalidWeight, true);
+  assert.equal(contrastCore.calculate(protocol, "", "221", 350).invalidHeight, true);
+  const capped = contrastCore.calculate(protocol, "101", "221", 300);
+  assert.equal(capped.result.volume, 150);
+  assert.match(capped.warnings.join(" "), /предел объёма/);
 });

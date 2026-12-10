@@ -89,7 +89,7 @@ for (const { id, figureCount, dose, volume } of studies) {
       await expect(hu).toHaveAttribute('aria-invalid', 'true');
       if (id === 'cta-aorta-full') {
         await page.locator('#height').fill('190');
-        await expect(page.locator('#contrast-volume')).toHaveText('131 мл');
+        await expect(page.locator('#contrast-volume')).toHaveText('113 мл');
         await page.locator('#weight').clear();
         await expect(page.locator('#contrast-volume')).toHaveText('150 мл');
         await page.locator('#quality-hu-1').fill('220');

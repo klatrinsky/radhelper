@@ -10,17 +10,8 @@ const runoff = {
     equipment: "кВ, мАс/модуляция, pitch и скорость стола — по согласованному протоколу сканера."
   },
   contrast: {
-    // RadHelper assets/js/widgets.js, contrast-volume, ZONES / legs.
-    validWeight: [20, 300],
-    interpolationWeight: [55, 130],
-    baseVolume: [80, 140],
-    flow: [3.0, 4.2],
-    referenceConcentration: 350,
-    minConcentration: 350,
-    concentrations: [300, 320, 350, 370, 400],
-    maxVolume: 150,
-    maxFlow: 4.5,
-    saline: 50
+    protocol: "legs",
+    intro: "Учебный расчёт. Объём и скорость согласовать."
   },
   egfr: { notifyAt: 45, goodAbove: 60, mediumAt: 30 },
   quality: {
@@ -49,9 +40,6 @@ const runoff = {
   ]
 };
 
-const range = ([from, to]) => from + "–" + to;
-const protocol = runoff.contrast;
-
 runoff.phases = [
   {
     id: "before",
@@ -64,11 +52,9 @@ runoff.phases = [
         ]
       },
       {
-        id: "contrast", title: "Контраст и инжектор", widget: "contrast-legs",
+        id: "contrast", title: "Контраст и инжектор", widget: "contrast-cta",
         tips: [
-          "Расчёт RadHelper для ног. При " + protocol.referenceConcentration + " мг йода/мл формула учитывает массу в пределах " +
-            range(protocol.interpolationWeight) + " кг. За границей берётся ближайшее крайнее значение.",
-          "Объём пересчитывается по концентрации. Время равно объёму, делённому на скорость. Пробная промывка во время не входит."
+          "Объём и скорость пересчитываются по концентрации. Длительность введения РКП рассчитана по значениям из программы инжектора. Пробная промывка во время не входит."
         ]
       },
       {
@@ -112,7 +98,6 @@ runoff.phases = [
 
 runoff.layout = "legs";
 runoff.sequence = true;
-runoff.contrast.intro = "Учебный расчёт · объём и скорость согласовать.";
 runoff.scanMarkers = { top: .426, bottom: .974, left: .14, right: .85 };
 
 runoff.quality.weakChecks = [

@@ -9,13 +9,8 @@ const pulmonary = {
     end: "Ниже задних рёберно-диафрагмальных синусов"
   },
   contrast: {
-    // RadHelper, contrast-volume, режим «Ангиография», зона «ТЭЛА».
-    baseVolume: 50,
-    referenceConcentration: 350,
-    concentrations: [300, 320, 350, 370, 400],
-    maxVolume: 150,
-    flow: 4.5,
-    saline: 50
+    protocol: "pe",
+    intro: "Учебная схема RadHelper для ТЭЛА. Объём, скорость и промывку согласовать с врачом."
   },
   egfr: { notifyAt: 45, goodAbove: 60, mediumAt: 30 },
   quality: {
@@ -56,8 +51,6 @@ const pulmonary = {
   ]
 };
 
-const protocol = pulmonary.contrast;
-
 pulmonary.phases = [
   {
     id: "before",
@@ -70,11 +63,10 @@ pulmonary.phases = [
         ]
       },
       {
-        id: "contrast", title: "Контраст и инжектор", widget: "contrast-pulmonary",
+        id: "contrast", title: "Контраст и инжектор", widget: "contrast-cta",
         tips: [
-          "Ветка «ТЭЛА» RadHelper: при " + protocol.referenceConcentration + " мг йода/мл и выше — номинально один флакон " +
-            protocol.baseVolume + " мл. Ниже этой концентрации объём пересчитывается по дозе йода с округлением до целого мл.",
-          "Длительность рассчитана по номинальному объёму и заданной скорости. Пробная промывка во время не входит.",
+          "При наличии массы и роста калькулятор показывает ИМТ. Предупреждение по ИМТ требует согласования параметров с врачом.",
+          "Длительность введения РКП рассчитана по объёму и скорости из программы инжектора. Пробная промывка во время не входит.",
           "Объём и скорость зависят от доступа, пациента и протокола отделения. Значения учебной программы согласовать до введения."
         ]
       },
@@ -130,7 +122,6 @@ pulmonary.phases = [
 
 pulmonary.layout = "pulmonary";
 pulmonary.sequence = true;
-pulmonary.contrast.intro = "Учебная схема RadHelper для ТЭЛА. Объём, скорость и промывку согласовать с врачом.";
 pulmonary.scanMarkers = { top: .415, bottom: .813, left: .09, right: .9, arrowAtTop: true };
 
 pulmonary.review = { title: "Что согласовать с врачом", html: `

@@ -1,3 +1,5 @@
+import { contrastCore } from "./calculators/contrast.mjs";
+
 export const phaseTitles = Object.freeze({
   before: "До исследования",
   during: "Исследование",
@@ -32,17 +34,7 @@ const concentrations = values => Array.isArray(values) && values.length > 0 && v
 
 const widgetSettings = {
   egfr: ["egfr", { notifyAt: nonNegative, goodAbove: nonNegative, mediumAt: nonNegative }],
-  "contrast-legs": ["contrast", {
-    intro: text, concentrations,
-    validWeight: value => pair(value) && value[0] <= value[1],
-    interpolationWeight: value => pair(value) && value[0] < value[1],
-    baseVolume: pair, flow: pair, referenceConcentration: positive, minConcentration: positive,
-    maxVolume: positive, maxFlow: positive, saline: nonNegative
-  }],
-  "contrast-pulmonary": ["contrast", {
-    intro: text, concentrations,
-    baseVolume: positive, flow: positive, referenceConcentration: positive, maxVolume: positive, saline: nonNegative
-  }],
+  "contrast-cta": ["contrast", { intro: text, protocol: value => Object.hasOwn(contrastCore.protocols, value) }],
   "contrast-local": ["contrast", { intro: text, concentrations, validWeight: pair, maxVolume: positive }],
   "quality-legs": ["quality", {
     acceptableHU: Number.isFinite, goodHU: Number.isFinite, maxInputHU: Number.isFinite,
@@ -85,11 +77,6 @@ function validateWidget(widget, study, fail) {
       .some(value => value !== undefined && typeof value !== "boolean")) {
     fail("egfr", "настройки включения границ должны быть логическими значениями");
   }
-  if (widget === "contrast-legs" &&
-      (settings.interpolationWeight[0] < settings.validWeight[0] || settings.interpolationWeight[1] > settings.validWeight[1])) {
-    fail(name + ".interpolationWeight", "интервал должен входить в validWeight");
-  }
-
   if (widget === "contrast-local") {
     const within = (range, bounds) => pair(range) && range[0] < range[1] &&
       range[0] >= bounds[0] && range[1] <= bounds[1];
@@ -102,8 +89,6 @@ function validateWidget(widget, study, fail) {
       if (!within(settings.interpolationWeight, settings.validWeight) || !pair(settings.baseVolume) ||
           ![settings.referenceConcentration, settings.minConcentration, settings.flow].every(positive) ||
           !nonNegative(settings.saline)) fail("contrast", "проверьте параметры артериальной программы");
-      if (settings.validHeight !== undefined && (!pair(settings.validHeight) ||
-          !within(settings.interpolationHeight, settings.validHeight))) fail("contrast.validHeight", "проверьте границы роста");
     }
   }
 

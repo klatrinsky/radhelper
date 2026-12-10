@@ -1,5 +1,5 @@
 import { node } from "../dom.mjs";
-import { calculateLegContrast, calculateLocalContrast, calculatePulmonaryContrast } from "../calculators/contrast.mjs";
+import { calculateLocalContrast, contrastCore } from "../calculators/contrast.mjs";
 
 const formatter = new Intl.NumberFormat("ru-RU", {
   minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false
@@ -14,21 +14,21 @@ const metrics = [
   ["total-time", "totalTime", " с", format]
 ];
 
-export function setupContrast(section, settings, withWeight, local = false) {
-  const weightField = withWeight ? `
-    <div>
-      <label for="weight">Масса пациента, кг</label>
-      <input id="weight" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 70" aria-describedby="contrast-feedback">
-    </div>
-  ` : "";
+export function setupContrast(section, settings) {
+  const protocol = contrastCore.protocols[settings.protocol];
+  const fieldNote = protocol?.fieldNote;
+  const description = "contrast-feedback" + (fieldNote ? " contrast-field-note" : "");
   section.insertAdjacentHTML("beforeend", `
     <form id="contrast-form" novalidate>
       <p class="aside"></p>
-      <div class="fields${withWeight ? "" : " pulmonary-contrast-fields"}">
-        ${weightField}
-        ${local && settings.validHeight ? `<div>
+      <div class="fields${settings.protocol === "pe" ? " pulmonary-contrast-fields" : ""}">
+        <div>
+          <label for="weight">Масса пациента, кг</label>
+          <input id="weight" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 70" aria-describedby="${description}">
+        </div>
+        ${fieldNote ? `<div>
           <label for="height">Рост пациента, см</label>
-          <input id="height" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 170" aria-describedby="contrast-feedback">
+          <input id="height" type="text" inputmode="decimal" autocomplete="off" placeholder="Например, 170" aria-describedby="${description}">
         </div>` : ""}
         <div>
           <label for="concentration">Концентрация, мг йода/мл</label>
@@ -37,6 +37,7 @@ export function setupContrast(section, settings, withWeight, local = false) {
           </select>
         </div>
       </div>
+      ${fieldNote ? '<p class="mini-note" id="contrast-field-note"></p>' : ""}
       <p class="feedback muted" id="contrast-feedback" role="status"></p>
       ${settings.coefficients ? '<div class="w-out" role="status"><span class="w-hint">Объём контраста</span><span id="contrast-volume" class="w-num">—</span></div>' : `
       <table class="injector">
@@ -61,7 +62,18 @@ export function setupContrast(section, settings, withWeight, local = false) {
           <tr><th scope="row" colspan="3">Общее время введения</th><td id="total-time">—</td></tr>
         </tfoot>
       </table>`}
+      ${protocol ? `<p class="mini-note" id="contrast-bmi" role="status" hidden></p>
+        <p class="mini-note" id="contrast-notice" role="status" hidden></p>` : ""}
       <ul class="warnings" id="contrast-warnings" aria-live="polite" hidden></ul>
+      ${protocol ? `<details id="contrast-calculation" hidden>
+        <summary>Как рассчитано</summary>
+        <p data-protocol-note></p>
+        <ul data-metrics></ul>
+        <p data-explanation></p>
+        <p data-access-note></p>
+        <p>Медицинские источники</p>
+        <ul data-sources></ul>
+      </details>` : ""}
     </form>
   `);
   const form = section.querySelector("form");
@@ -71,9 +83,24 @@ export function setupContrast(section, settings, withWeight, local = false) {
   const concentration = form.querySelector("#concentration");
   const feedback = form.querySelector("#contrast-feedback");
   const warnings = form.querySelector("#contrast-warnings");
+  const details = form.querySelector("#contrast-calculation");
+  const bmi = form.querySelector("#contrast-bmi");
+  const notice = form.querySelector("#contrast-notice");
+  if (fieldNote) form.querySelector("#contrast-field-note").textContent = fieldNote;
+  if (details) {
+    details.querySelector("[data-protocol-note]").textContent = contrastCore.adultProtocolNote;
+    details.querySelector("[data-access-note]").textContent = contrastCore.vascularAccessNote;
+    for (const [label, url] of protocol.sources) {
+      const link = node("a", label);
+      link.href = url;
+      const item = node("li");
+      item.append(link);
+      details.querySelector("[data-sources]").append(item);
+    }
+  }
   const fields = metrics.map(([id, ...metric]) => [form.querySelector("#" + id), ...metric])
     .filter(([field]) => field);
-  for (const value of settings.concentrations) {
+  for (const value of protocol ? contrastCore.concentrations : settings.concentrations) {
     const option = node("option", String(value));
     option.value = String(value);
     concentration.append(option);
@@ -81,20 +108,39 @@ export function setupContrast(section, settings, withWeight, local = false) {
 
   function update() {
     const value = Number(concentration.value);
-    const { result, error, warnings: items = [], invalidWeight, invalidHeight } = local
-      ? calculateLocalContrast(weight.value, height?.value ?? "", value, settings)
-      : withWeight ? calculateLegContrast(weight.value, value, settings) : calculatePulmonaryContrast(value, settings);
-    weight?.setAttribute("aria-invalid", String(local ? Boolean(invalidWeight) : Boolean(error)));
+    const calculation = protocol
+      ? contrastCore.calculate(settings.protocol, weight.value, height?.value ?? "", value)
+      : calculateLocalContrast(weight.value, value, settings);
+    const { result, error, warnings: items = [], invalidWeight, invalidHeight } = calculation;
+    weight.setAttribute("aria-invalid", String(Boolean(invalidWeight)));
     height?.setAttribute("aria-invalid", String(Boolean(invalidHeight)));
     feedback.classList.toggle("error", Boolean(error));
-    const prompt = height ? "Укажите массу или рост и выберите концентрацию."
-      : withWeight ? "Укажите массу и концентрацию." : "Укажите концентрацию.";
+    const prompt = settings.protocol === "pe" ? "Укажите концентрацию."
+      : height ? "Укажите массу или рост и выберите концентрацию." : "Укажите массу и концентрацию.";
     feedback.textContent = error || (result ? "" : prompt);
-    for (const [field, key, unit, format] of fields) {
-      field.textContent = result ? format(result[key]) + unit : "—";
+    for (const [field, key, unit, render] of fields) {
+      const formatValue = protocol && render === format ? contrastCore.formatOne : render;
+      field.textContent = result ? formatValue(result[key]) + unit : "—";
     }
     warnings.replaceChildren(...items.map(item => node("li", item)));
     warnings.hidden = items.length === 0;
+    if (!details) return;
+
+    bmi.hidden = result?.displayedBmi == null;
+    bmi.textContent = bmi.hidden ? "" : "ИМТ " + contrastCore.formatOne(result.displayedBmi) + " кг/м²";
+    notice.textContent = calculation.notices?.join(" ") || "";
+    notice.hidden = !notice.textContent;
+    details.hidden = !result;
+    const { formatMeasure, referenceConcentration } = contrastCore;
+    const lines = result ? [
+      "При " + referenceConcentration + " мг йода/мл базовый объём " + formatMeasure(result.baseVolume) +
+        " мл и скорость " + formatMeasure(result.baseFlow) + " мл/с",
+      "Фактическая масса йода " + formatMeasure(result.iodine) + " г",
+      "Скорость поступления йода (IDR) " + formatMeasure(result.idr) + " г/с",
+      "Продолжительность введения РКП " + contrastCore.formatOne(result.contrastTime) + " с",
+    ] : [];
+    details.querySelector("[data-metrics]").replaceChildren(...lines.map(line => node("li", line)));
+    details.querySelector("[data-explanation]").textContent = calculation.explanation || "";
   }
 
   form.addEventListener("submit", event => event.preventDefault());

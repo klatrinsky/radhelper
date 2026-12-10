@@ -28,20 +28,22 @@ async function assertText(pages, locator) {
 
 async function assertContrast(pages) {
   for (const field of ['contrast-volume', 'injection-flow', 'saline-volume', 'contrast-time',
-    'saline-time', 'total-time', 'contrast-feedback', 'contrast-warnings']) {
+    'saline-time', 'total-time']) {
     await assertText(pages, '#' + field);
   }
 }
 
 async function checkCta(pages, isLegs) {
-  for (const concentration of ['300', '320', '350', '370', '400']) {
+  // Для ног прототип сохраняет скорость при смене концентрации. Действующие
+  // расчёты и предупреждения сравниваются с LabHelper в contrast-parity.spec.cjs.
+  for (const concentration of isLegs ? ['350'] : ['300', '320', '350', '370', '400']) {
     await fillBoth(pages, '#concentration', concentration, 'selectOption');
     if (isLegs) await fillBoth(pages, '#weight', '70,5');
     await assertContrast(pages);
   }
   if (isLegs) {
     for (const kg of ['19', '20', '55', '130', '140', '300', '301', 'ошибка']) {
-      await fillBoth(pages, '#concentration', '300', 'selectOption');
+      await fillBoth(pages, '#concentration', '350', 'selectOption');
       await fillBoth(pages, '#weight', kg);
       await assertContrast(pages);
     }
@@ -136,7 +138,17 @@ for (const [id, file] of prototypes) {
     for (const p of pages) p.on('pageerror', error => errors.push(error.message));
     await Promise.all([page.goto('./?study=' + id), original.goto(pathToFileURL(file).href)]);
     await expect(page.locator('#steps .phase')).toHaveCount(4);
-    const [portedText, originalText] = await Promise.all(pages.map(p => p.locator('main .phase').allInnerTexts()));
+    const phaseText = p => id === 'ct-brain' ? p.locator('main .phase').allInnerTexts()
+      : p.locator('main .phase').evaluateAll(phases => phases.map(phase => {
+        const contrast = phase.querySelector('#contrast');
+        if (!contrast) return phase.innerText;
+        const display = contrast.style.display;
+        contrast.style.display = 'none';
+        const text = phase.innerText;
+        contrast.style.display = display;
+        return text;
+      }));
+    const [portedText, originalText] = await Promise.all(pages.map(phaseText));
     expect(portedText.map(normalize)).toEqual(originalText.map(text =>
       normalize(normalize(text).replace(removedWorkflowText, ''))));
     for (const section of ['#sources', '#protocol-review']) {

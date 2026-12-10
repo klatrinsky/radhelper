@@ -1,4 +1,5 @@
 import { adultCt } from "./adult-ct.mjs";
+import { contrastCore } from "../js/calculators/contrast.mjs";
 
 export default adultCt({
   title: "КТ органов шеи",
@@ -8,7 +9,7 @@ export default adultCt({
     ["Уберите съёмный металл", "Съёмные протезы, украшения и другие предметы в области шеи."]
   ],
   contrast: {
-    coefficients: { 300: 1.6, 320: 1.5, 350: 1.4, 370: 1.3, 400: 1.2 },
+    coefficients: contrastCore.coefficients,
     intro: "Расчёт объёма по ветке «Не ангиография» RadHelper. Скорость и задержку задаёт согласованный протокол."
   },
   contrastTips: ["Масса в кг · коэффициент концентрации. Округление до целого мл, предел RadHelper — 150 мл."],

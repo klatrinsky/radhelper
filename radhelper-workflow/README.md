@@ -42,7 +42,7 @@ python3 -m http.server 8086 --bind 127.0.0.1
 | `prototypes/` | Автономный HTML-прототип КТ головного мозга для сравнения |
 | `tests/` | Модульные проверки, браузерные сценарии и сравнение с исходными HTML |
 
-Контраст для КТА ног и лёгочной КТА рассчитывается отдельными функциями. Новые карты используют локальные ветки RadHelper для БЦА, аорты и обычного контрастирования. У дозовых виджетов общий расчёт `DLP · k` и свои правила суммирования и обработки пустых строк. В новых картах можно указать охват каждой серии из доступных для исследования вариантов. В карте КТ головного мозга фантом 16 см указан рядом с расчётом, значение дозы появляется после ввода DLP.
+КТА лёгочных артерий, всей аорты и ног используют общий с LabHelper расчёт из `js/calculators/contrast-core.js`. LabHelper загружает этот файл перед виджетами, а Workflow импортирует его из своей папки. Формулы, ограничения, источники и предупреждения хранятся в одном файле, интерфейсы приложений работают отдельно. Сборка GitHub Pages включает файл в офлайн-пакет автоматически. Карты БЦА, грудной и брюшной аорты и КТ шеи используют свои настройки и общие функции расчёта. У дозовых виджетов общий расчёт `DLP · k` и свои правила суммирования и обработки пустых строк. В новых картах можно указать охват каждой серии из доступных для исследования вариантов. В карте КТ головного мозга фантом 16 см указан рядом с расчётом, значение дозы появляется после ввода DLP.
 
 Каталог открывается независимо от движка карт. При переходе к исследованию загружаются движок, его виджеты и модуль выбранной карты. Переход между картами загружает новый документ. Workflow следует цветовой схеме браузера через `prefers-color-scheme`. Введённые значения и отметки приложение хранит в текущем документе.
 
@@ -92,9 +92,8 @@ export default {
 | Ключ | Объект и обязательные параметры |
 | --- | --- |
 | `egfr` | `egfr` с `notifyAt`, `mediumAt`, `goodAbove` в мл/мин/1,73 м². Интерфейс создаётся виджетом. |
-| `contrast-legs` | `contrast` с `intro`, `concentrations`, `referenceConcentration`, `minConcentration`, `maxVolume`, `maxFlow`, `saline`. `validWeight` и `interpolationWeight` — пары границ массы. `baseVolume` и `flow` — пары значений на концах интервала интерполяции. |
-| `contrast-pulmonary` | `contrast` с `intro`, `concentrations`, `referenceConcentration`, `maxVolume`, `saline`, одиночными `baseVolume` и `flow`. |
-| `contrast-local` | `contrast` с `intro`, `concentrations`, `validWeight`, `maxVolume`. Для расчёта объёма контраста при КТ шеи задаются `coefficients` по концентрациям. Артериальная ветка принимает `interpolationWeight`, `baseVolume`, `referenceConcentration`, `minConcentration`, `flow`, `saline`. Для расчёта по росту добавляются `validHeight` и `interpolationHeight`. |
+| `contrast-cta` | `contrast` с `intro` и ключом общего протокола `protocol` (`pe`, `aorta-full` или `legs`). |
+| `contrast-local` | `contrast` с `intro`, `concentrations`, `validWeight`, `maxVolume`. Для расчёта объёма контраста при КТ шеи задаются `coefficients` по концентрациям. Артериальная ветка принимает `interpolationWeight`, `baseVolume`, `referenceConcentration`, `minConcentration`, `flow`, `saline`. |
 | `quality-legs` | `quality` с `acceptableHU`, `goodHU`, `maxInputHU`, `messages` и `weakChecks` в виде пар текста и необязательной ссылки. Разметка содержит `#quality-fields`, `#quality-hu`, радиокнопки `quality-shins` со значениями `yes` и `no`, а также `#quality-verdict`. |
 | `quality-pulmonary` | `quality` с `acceptableHU`, `goodHU`, `maxInputHU`, `messages`. Разметка содержит `#quality-fields` с `#quality-hu` и `#quality-aorta`, а также `#quality-verdict`. Состав и типы `messages` обеих КТА показаны в соответствующих модулях исследований. |
 | `quality-checklist` | Настроек расчёта нет. Разметка содержит флажки в `#quality-checks` и поле результата `#quality-status`. |
