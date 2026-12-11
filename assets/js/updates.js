@@ -104,27 +104,40 @@
     root.querySelectorAll(marker).forEach(host => decorate(host, now));
   }
 
-  fetch(configUrl, { cache: "no-cache" }).then(response => {
-    if (!response.ok) return null;
-    return response.text().then(JSON.parse);
-  }).then(data => {
-    config = readConfig(data);
-    if (!config.size) return;
-    const observer = new MutationObserver(records => {
-      const now = Date.now();
-      for (const record of records) {
-        if (record.type === "attributes") decorate(record.target, now);
-        for (const node of record.addedNodes) {
-          if (node.nodeType === Node.ELEMENT_NODE && !node.classList.contains("update-badge")) scan(node, now);
-        }
+  const observer = new MutationObserver(records => {
+    const now = Date.now();
+    for (const record of records) {
+      if (record.type === "attributes") decorate(record.target, now);
+      for (const node of record.addedNodes) {
+        if (node.nodeType === Node.ELEMENT_NODE && !node.classList.contains("update-badge")) scan(node, now);
       }
-    });
+    }
+  });
+  const starts = new Set();
+  let refresh;
+  function applyConfig(data) {
+    config = readConfig(data);
+    starts.clear();
+    for (const { item, elements } of config.values()) {
+      if (item) starts.add(item.start);
+      for (const entry of elements.values()) starts.add(entry.start);
+    }
+    if (refresh) {
+      refresh();
+      return;
+    }
+    if (!config.size) return;
     roots.forEach(root => observer.observe(root, {
       childList: true, subtree: true, attributes: true,
       attributeFilter: ["data-update-item", "data-update-target"]
     }));
-    const starts = [...config.values()].flatMap(({ item, elements }) =>
-      [item, ...elements.values()].filter(Boolean).map(entry => entry.start));
-    watch(starts, now => roots.forEach(root => scan(root, now)), badgeDays);
+    refresh = watch(starts, now => roots.forEach(root => scan(root, now)), badgeDays);
+  }
+
+  const initial = document.getElementById("initial-updates");
+  if (initial) applyConfig(JSON.parse(initial.textContent));
+
+  fetch(configUrl, { cache: "no-cache" }).then(response => {
+    if (response.ok) return response.json().then(applyConfig);
   }).catch(() => {});
 })();

@@ -1,0 +1,44 @@
+:root {
+  --bg: #101a21; --card: #192831; --head: #263943; --muted: #aec3c8;
+  --ink: #f2f7f8; --teal: #71d9cb;
+}
+* { box-sizing: border-box; }
+body {
+  width: 1200px; height: 630px; margin: 0; position: relative; overflow: hidden;
+  border-bottom: 8px solid var(--teal); background: var(--bg); color: var(--ink);
+  font-family: "Noto Sans", system-ui, sans-serif;
+}
+body.lab { --bg: #112525; --teal: #7ee0cc; }
+body.workflow { --bg: #172126; --teal: #83d9cb; }
+.copy {
+  position: relative; z-index: 1; display: flex; flex-direction: column;
+  width: 711px; height: 100%; padding: 57px 0 65px 60px;
+}
+.brand { display: flex; align-items: center; gap: 14px; height: 46px; font-size: 34px; }
+.brand strong span { color: var(--teal); }
+.brand small { font-size: 26px; color: var(--muted); }
+.wordmark { display: flex; gap: 1px; height: 36px; }
+.wordmark i { width: 60px; background: var(--ink); mask: var(--prefix) center/100% 100% no-repeat; }
+.wordmark i + i { width: 91px; background: var(--teal); mask-image: var(--helper); }
+.message { margin: auto 0; }
+.message h1 { margin: 0; font-size: 69px; font-weight: 750; letter-spacing: -.035em; line-height: 1.10; }
+.message p { margin: 27px 0 0; color: var(--muted); font-size: 30px; line-height: 1.3; }
+.art {
+  position: absolute; inset: 0 0 0 auto; width: 466px; display: grid;
+  place-items: center; overflow: hidden;
+}
+.art::before {
+  content: ""; position: absolute; width: 366px; height: 366px; border: 1px solid #73beac47;
+  border-radius: 50%; background: #254b4b33;
+}
+.mascot { position: relative; width: 292px; height: 330px; object-fit: contain; }
+.with-scout .art::before, .with-aspects .art::before { display: none; }
+.scout { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: center 18%; }
+.rad .scout { object-position: center top; }
+.with-scout .art::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, var(--bg) 0%, transparent 46%);
+}
+.art figure { margin: 0; }
+.art figcaption { display: none; }
+.art svg { display: block; width: 410px; height: auto; }

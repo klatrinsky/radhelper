@@ -31,6 +31,7 @@
     window.addEventListener("pageshow", refresh);
     document.addEventListener("visibilitychange", () => { if (!document.hidden) refresh(); });
     refresh();
+    return refresh;
   }
 
   window.RH_PUBLICATION = { startOf, isActive, watch };

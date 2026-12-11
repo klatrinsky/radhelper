@@ -3,11 +3,11 @@
   const { pages, protocols, origin } = window.RH_PUBLIC_REGISTRY;
   const root = new URL("../../", script.src);
   const entry = script.dataset.entry;
-  const url = key => Object.hasOwn(pages, key) ? new URL(pages[key].path, root) : null;
+  const url = (key, base = root) => Object.hasOwn(pages, key) ? new URL(pages[key].path, base) : null;
   const protocolKey = id => Object.hasOwn(protocols, id) ? protocols[id] : null;
-  function protocolUrl(id) {
+  function protocolUrl(id, base = root) {
     const key = protocolKey(id);
-    const target = url(key);
+    const target = url(key, base);
     if (key?.startsWith("protocol:") && key !== "protocol:" + id) {
       target.searchParams.set("protocol", id);
     }
@@ -20,7 +20,11 @@
     document.querySelector('link[rel="canonical"]').href = new URL(page.path, origin);
   }
 
-  window.RH_SITE = { entry, root, url, protocolKey, protocolUrl, applyMetadata, page: key => pages[key] };
+  window.RH_SITE = {
+    entry, root, url, protocolKey, protocolUrl, applyMetadata, page: key => pages[key],
+    publicUrl: key => url(key, origin),
+    publicProtocolUrl: id => protocolUrl(id, origin)
+  };
   const base = document.querySelector("base");
   if (base) base.href = document.baseURI;
 

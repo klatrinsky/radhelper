@@ -62,6 +62,10 @@ if (record) {
     renderStudy(study, record.id);
     setupFigureViewer($("steps"), study.scanMarkers);
     $("study").hidden = false;
+    const heading = $("study-title").parentElement;
+    heading.classList.add("rh-share-heading");
+    window.RH_SHARE.mount(heading, () => site?.publicUrl("card:" + record.id) ||
+      "/radhelper-workflow/cards/" + encodeURIComponent(record.id) + "/", $("study"));
     setupNavigation();
   } catch (error) {
     console.error(error);

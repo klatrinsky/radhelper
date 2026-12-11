@@ -19,7 +19,7 @@ test('клавиатура переключает варианты КТ брюш
   const obstruction = tabs.getByRole('tab', { name: tabName, exact: true });
   const short = tabs.getByRole('tab', { name: 'Коротко', exact: true });
   const selectedPanel = name => page.getByRole('tabpanel', { name, exact: true });
-  const share = page.getByRole('button', { name: 'Скопировать ссылку', exact: true });
+  const share = page.getByRole('button', { name: 'Поделиться', exact: true });
   await expect(obstruction).toHaveAttribute('aria-selected', 'true');
   for (const tab of await tabs.getByRole('tab').all()) {
     const panel = page.locator('#' + await tab.getAttribute('aria-controls'));

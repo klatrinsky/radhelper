@@ -5,14 +5,13 @@ const { tmpdir } = require('node:os');
 const { join } = require('node:path');
 const { runInNewContext } = require('node:vm');
 const { JSDOM } = require('jsdom');
-const { assemble, writeWorker } = require('../scripts/pages/build.cjs');
+const { build } = require('../scripts/pages/build.cjs');
 
 test('Pages публикует весь открытый каталог и сохраняет старые маршруты', async () => {
   const temp = mkdtempSync(join(tmpdir(), 'radhelper-public-pages-'));
   try {
     const output = join(temp, 'site');
-    assemble(output);
-    writeWorker(output);
+    await build(output);
     const read = path => readFileSync(join(output, path), 'utf8');
     const order = dir => read(dir + '/order.txt').split(/\r?\n/).map(line => line.trim())
       .filter(line => line && !line.startsWith('#')).map(file => file.slice(0, -3));
@@ -51,6 +50,7 @@ test('Pages публикует весь открытый каталог и со�
 
     const worker = read('sw.js');
     const metadata = { title: new Set(), description: new Set(), heading: new Set() };
+    const shareImages = new Set();
     const catalogLinks = new Map();
     for (const url of urls) {
       const path = new URL(url).pathname.slice(1);
@@ -64,6 +64,35 @@ test('Pages публикует весь открытый каталог и со�
       assert.equal(h1.length, 1, url);
       const values = { title: document.title, heading: h1[0].textContent.trim(),
         description: document.querySelector('[name=description]').content };
+      const fields = {
+        'og:title': values.title, 'og:description': values.description, 'og:url': url,
+        'og:image:width': '1200', 'og:image:height': '630',
+        'og:type': 'website', 'og:locale': 'ru_RU',
+        'og:site_name': path.startsWith('lab/') ? 'LabHelper'
+          : path.startsWith('radhelper-workflow/') ? 'RadHelper Workflow' : 'RadHelper'
+      };
+      for (const [key, value] of Object.entries(fields)) {
+        const tags = document.head.querySelectorAll('meta[property="' + key + '"]');
+        assert.equal(tags.length, 1, key + ': ' + url);
+        assert.equal(tags[0].content, value, key + ': ' + url);
+      }
+      const images = document.head.querySelectorAll('meta[property="og:image"]');
+      const twitter = document.head.querySelectorAll('meta[name="twitter:card"]');
+      assert.equal(twitter.length, 1, url);
+      assert.equal(twitter[0].content, 'summary_large_image', url);
+      assert.equal(images.length, 1, url);
+      const image = new URL(images[0].content);
+      assert.equal(image.origin, origin);
+      assert.match(image.pathname, /^\/og\/.+\.png$/);
+      assert.ok(!shareImages.has(image.href), image.href);
+      shareImages.add(image.href);
+      const imagePath = image.pathname.slice(1);
+      const bytes = readFileSync(join(output, imagePath));
+      assert.equal(bytes.subarray(0, 8).toString('hex'), '89504e470d0a1a0a', imagePath);
+      assert.equal(bytes.readUInt32BE(16), 1200, imagePath);
+      assert.equal(bytes.readUInt32BE(20), 630, imagePath);
+      assert.ok(!worker.includes(JSON.stringify(imagePath)), imagePath);
+      assert.ok(!document.querySelector('[src^="/og/"], [href^="/og/"]'), url);
       for (const [key, value] of Object.entries(values)) {
         assert.ok(value && !metadata[key].has(value), key + ': ' + url);
         metadata[key].add(value);
@@ -92,6 +121,7 @@ test('Pages публикует весь открытый каталог и со�
     for (const path of cards) assert.ok(catalogLinks.get('radhelper-workflow/').has(origin + '/' + path), path);
     for (const id of ['disc-location', 'leg-arteries', 'lung-segments']) {
       assert.match(read('pages/' + id + '.html'), /<meta name="robots" content="noindex">/);
+      assert.doesNotMatch(read('pages/' + id + '.html'), /<meta property="og:/);
     }
     assert.ok(!existsSync(join(output, 'radhelper-workflow/prototypes')));
 

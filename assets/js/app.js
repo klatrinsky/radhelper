@@ -18,7 +18,8 @@
     const { esc, inline, parse: parseMarkdown, loadHintImages } = window.RH_MARKDOWN;
     const { GUIDE_DIR: DIR, TEMPLATE_DIR: TDIR, FINDINGS_DIR: FDIR, loadGuides, loadProtocol, loadVariants, getGuide, initialTool, createHintReader } = window.RH_LOADER;
     const { bindGuideSearch, groupStudies, tokens, queryWords, rankStudies, bestVariant, groupResults } = window.RH_SEARCH;
-    const { copy, bindForm, bindTemplate } = window.RH_CLIPBOARD;
+    const { bindForm, bindTemplate } = window.RH_CLIPBOARD;
+    const share = window.RH_SHARE;
     const { mount, identifier } = window.RH_FREQUENT;
     const frequent = mount(window.RH_LAB);
     let searchIndex;
@@ -184,7 +185,18 @@
           loadHintImages(active);
         }
       }
-      secs.forEach(sec => { sec.querySelector(".t").dataset.updateItem = "guide:" + sec.id; });
+      secs.forEach(sec => {
+        const key = "guide:" + sec.id;
+        sec.querySelector(".t").dataset.updateItem = key;
+        sec.classList.add("rh-share-guide");
+        const control = share.mount(sec, () => {
+          const address = site?.publicUrl(key);
+          if (!address) return (window.RH_LAB ? "/?lab#" : "/#") + encodeURIComponent(sec.id);
+          if (window.RH_LAB && site.page(key).audience === "оба") address.searchParams.set("lab", "");
+          return address;
+        });
+        sec.firstElementChild.after(control);
+      });
       if (q.value) q.dispatchEvent(new Event("input"));
       if (searchTemplates) q.addEventListener("input", searchTemplates);
       if (!studyEl.hidden) none.hidden = true;
@@ -362,9 +374,7 @@
         studyEl.innerHTML =
           searchChoices(found, s) +
           "<div><" + heading + ' data-update-item="' + esc(headingUpdate) + '">' + esc(pageKey ? site.page(pageKey).heading : s.title) + "</" + heading + ">" +
-          '<div class="study-meta">' +
-            (v.kind === "tool" ? "" : '<button type="button" class="share-protocol">Скопировать ссылку</button>') +
-          "</div></div>" +
+          '<div class="study-meta"></div></div>' +
           '<div class="tabs" role="tablist" aria-label="Варианты исследования" hidden></div>' +
           '<div class="study-panels"><div class="study-panel">' +
           (v.kind === "tool"
@@ -382,9 +392,10 @@
           '</div></div>';
         homeCatalogOpen = catalog.open;
         catalog.open = false;
-        studyEl.querySelector(".study-meta").prepend(catalog);
-        const share = studyEl.querySelector(".share-protocol");
-        if (share) share.onclick = () => copy(protocolUrl(v).href);
+        const meta = studyEl.querySelector(".study-meta");
+        meta.prepend(catalog);
+        share.mount(meta, () => site?.publicProtocolUrl(protocolId(v)) ||
+          (v.kind === "page" ? "/" + v.page : "/?protocol=" + encodeURIComponent(protocolId(v))), studyEl);
         if (v.kind === "tool") window.RH_FINDINGS.render(v.tool, studyEl.querySelector(".fx"));
         let tpl = null;
         const slot = studyEl.querySelector(".tpl");

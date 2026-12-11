@@ -76,6 +76,11 @@
     </figure>`;
   }
 
+  if (typeof module === "object" && module.exports) {
+    module.exports = () => drawLevel(levels[0]);
+    return;
+  }
+
   window.createAspectsPicker = function (root, onChange) {
     const marks = { right: new Map(), left: new Map() };
     root.className = "aspects-picker";

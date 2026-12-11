@@ -324,8 +324,9 @@ test('прямые ссылки публичного каталога сохра
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Исследование выполнено без внутривенного');
   await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('КТ-признаков острой интракраниальной патологии');
+  await page.getByRole('button', { name: 'Поделиться', exact: true }).click();
   await page.getByRole('button', { name: 'Скопировать ссылку', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(protocol);
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('https://radhelper.ru/protocols/ct-brain/');
 
   await page.goto(site.url + 'lab/#contrast-volume');
   await expect(page).toHaveURL(site.url + 'lab/tools/contrast-volume/#contrast-volume');
@@ -436,5 +437,88 @@ test('собранная страница загружает только дан
     await expect(reader.getByRole('tab', { name: 'Кишечная непроходимость' })).toHaveAttribute('aria-selected', 'true');
     expect(requests.filter(path => path.endsWith('/search-index.json'))).toHaveLength(1);
     expect(requests.filter(path => path.endsWith('.md'))).toContain(scope + 'content/templates/ct-abdomen-obstruction.md');
+    expect(requests.some(path => path.includes('/og/'))).toBe(false);
   } finally { await context.close(); }
+});
+
+test('меню делится публичным маршрутом без данных формы и работает из офлайн-кеша', async ({
+  context, page, pagesSite: site,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async data => { window.lastShared = data; },
+    });
+  });
+  const share = () => page.getByRole('button', { name: 'Поделиться', exact: true });
+  async function openMenu(url) {
+    await share().click();
+    const telegram = page.getByRole('link', { name: 'Отправить в Telegram', exact: true });
+    const target = new URL(await telegram.getAttribute('href'));
+    expect(target.origin + target.pathname).toBe('https://t.me/share/url');
+    expect([...target.searchParams]).toEqual([['url', url]]);
+  }
+
+  await page.goto(site.url + 'protocols/ct-brain/?protocol=ct-brain-short&extra=discard#study');
+  await expect(page.getByRole('tab', { name: 'Кратко', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.locator('summary[data-update-target="details:Измерения для индекса Эванса"]').click();
+  const horns = page.getByRole('textbox', { name: 'Максимальная ширина передних рогов боковых желудочков, мм', exact: true });
+  await horns.fill('31');
+  const variant = 'https://radhelper.ru/protocols/ct-brain/?protocol=ct-brain-short#study';
+  await openMenu(variant);
+  await page.getByRole('button', { name: 'Другие приложения', exact: true }).click();
+  expect(await page.evaluate(() => window.lastShared)).toEqual({ url: variant });
+  await expect(horns).toHaveValue('31');
+  await openMenu(variant);
+  await page.keyboard.press('Escape');
+  await expect(share()).toBeFocused();
+  await expect(share()).toHaveAttribute('aria-expanded', 'false');
+
+  await expect(status(page)).toBeVisible({ timeout: 15000 });
+  await context.setOffline(true);
+  const calculator = await page.goto(site.url + 'lab/tools/contrast-volume/#contrast-volume');
+  expect(calculator.fromServiceWorker()).toBe(true);
+  await expect(page.locator('#contrast-volume > summary + .rh-share')).toHaveCount(1);
+  await page.getByRole('button', { name: '350', exact: true }).click();
+  await page.locator('#w-weight').fill('71');
+  const volume = 'https://radhelper.ru/lab/tools/contrast-volume/#contrast-volume';
+  await openMenu(volume);
+  await page.getByRole('button', { name: 'Скопировать ссылку', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(volume);
+  await expect(page.locator('#w-weight')).toHaveValue('71');
+
+  await page.goto(site.url + 'radhelper-workflow/cards/ct-brain/#sequence');
+  await page.locator('#sequence').waitFor();
+  await openMenu('https://radhelper.ru/radhelper-workflow/cards/ct-brain/#sequence');
+
+  for (const path of ['pages/fractures.html', 'pages/hand-oa.html']) {
+    await page.goto(site.url + path);
+    await openMenu('https://radhelper.ru/' + path);
+  }
+});
+
+test('примечание об обновлении собранного шаблона видно до получения общего списка', async ({
+  browser, page, pagesSite: site,
+}) => {
+  const context = await browser.newContext({ viewport: page.viewportSize(), serviceWorkers: 'block' });
+  const reader = await context.newPage();
+  let release;
+  const pending = new Promise(resolve => { release = resolve; });
+  try {
+    await reader.clock.install({ time: new Date('2026-12-13T20:00:00Z') });
+    await reader.route('**/updates.json', async route => {
+      await pending;
+      await route.continue();
+    });
+    await reader.goto(site.url + 'protocols/ct-brain/');
+    const note = reader.locator('#study [data-update-note]');
+    await expect(note).toHaveText('Измерения для индекса Эванса раскрываются рядом с описанием желудочков.');
+    await expect(note).toBeVisible();
+    await reader.clock.fastForward(61 * 60_000);
+    await expect(note).toBeHidden();
+  } finally {
+    release();
+    await context.close();
+  }
 });

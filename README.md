@@ -47,6 +47,7 @@
 - Среда для локальных проверок — Node.js 22. Для установки зависимостей используйте `npm ci`. Для браузерных сценариев понадобятся Python 3 и Chromium, который устанавливается командой `npx playwright install chromium`. Playwright сам запускает локальный сервер.
 - Полный прогон включает `npm test`, `npm run test:browser` и `npm --prefix radhelper-workflow run test:browser`. Отдельный сценарий RadHelper запускается командой `npm run test:browser -- <имя файла>`. [Дополнительные проверки Workflow](radhelper-workflow/README.md#проверки).
 - Для проверки офлайн-режима выполните `npm run build:pages`, затем `python3 -m http.server 4182 --bind 127.0.0.1 --directory _site`. Откройте главную и дождитесь статуса «Доступно офлайн» в подвале. Сборке нужен новый каталог. Для другой папки укажите путь после `--` в команде сборки и тот же путь в `--directory`.
+- Сборка и модульная проверка публичных страниц используют Chromium для автоматического рендера карточек Open Graph. Подходит браузер Playwright или установленный Chrome/Chromium из `PATH`. Путь можно задать переменной `RADHELPER_CARD_BROWSER`. PNG сохраняются в выходном каталоге `og/`.
 
 GitHub Actions выбирает проверки по изменённым файлам.
 

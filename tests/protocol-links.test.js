@@ -45,11 +45,13 @@ test("прямая ссылка выбирает вкладку, а кнопка
     clipboard = $("textarea[readonly]").value;
     return true;
   };
-  $(".share-protocol").click();
-  assert.equal(clipboard, "https://radhelper.test/?protocol=ct-brain-short");
+  $(".rh-share-toggle").click();
+  $("[data-share-copy]").click();
+  assert.equal(clipboard, "https://radhelper.ru/?protocol=ct-brain-short");
   $(".tab:not([aria-selected=true])").click();
-  $(".share-protocol").click();
-  assert.equal(clipboard, "https://radhelper.test/?protocol=ct-brain");
+  $(".rh-share-toggle").click();
+  $("[data-share-copy]").click();
+  assert.equal(clipboard, "https://radhelper.ru/?protocol=ct-brain");
   assert.equal(w.location.search, "?protocol=ct-brain");
 
   search(w, "денситометрия");
@@ -71,11 +73,13 @@ test("неизвестная ссылка оставляет доступ к п�
   assert.equal(app.textContent, "Открыть конструктор переломов →");
   assert.equal(app.getAttribute("href"), "pages/fractures.html");
   w.document.execCommand = () => {
-    assert.equal($("textarea[readonly]").value, app.href);
+    assert.equal($("textarea[readonly]").value, "https://radhelper.ru/pages/fractures.html");
     return true;
   };
-  $("#study .share-protocol").click();
-  assert.equal($("#toast").textContent, "Скопировано");
+  $("#study .rh-share-toggle").click();
+  $("#study [data-share-copy]").click();
+  await Promise.resolve();
+  assert.equal($("#study .rh-share-status").textContent, "Ссылка скопирована");
 });
 
 test("сброс очищает текущий вариант, а переходы между вкладками сохраняют данные", async t => {

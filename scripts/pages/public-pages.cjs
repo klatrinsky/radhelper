@@ -6,9 +6,11 @@ const { catalog } = require('../../radhelper-workflow/js/catalog.mjs');
 const { studyMarkup } = require('../../radhelper-workflow/js/study-markup.mjs');
 const { validateStudy } = require('../../radhelper-workflow/js/validate-study.mjs');
 const { widgets } = require('../../radhelper-workflow/js/widgets/index.mjs');
+const { describeCard, openGraphMarkup } = require('./open-graph.cjs');
 
 const escape = text => String(text).replace(/[&<>"']/g, char =>
   ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
+const scriptJson = data => JSON.stringify(data).replace(/</g, '\\u003c');
 
 // These variants retain their tabs but have a distinct clinical purpose.
 const separateProtocols = {
@@ -50,6 +52,7 @@ function writePublicPages(output) {
   const templates = entries('content/templates', readTemplate);
   const findings = entries('content/findings', readTool);
   const guides = entries('content/guides', (_, text) => parse(text));
+  const updates = JSON.parse(read('updates.json'));
   const groups = new Map();
   for (const item of templates) {
     if (!groups.has(item.study)) groups.set(item.study, []);
@@ -121,6 +124,7 @@ function writePublicPages(output) {
 
   const origin = new URL('https://' + read('CNAME').trim() + '/').href;
   const canonical = path => new URL(path, origin).href;
+  const openGraph = new Map(Object.entries(pages).map(([id, page]) => [id, describeCard(id, page)]));
   const registry = Object.fromEntries(Object.entries(pages).map(([key, { path, heading, title, description, audience }]) =>
     [key, { path, heading, title, description, audience }]));
   write('assets/js/public-registry.js', 'window.RH_PUBLIC_REGISTRY = ' + JSON.stringify({ origin, pages: registry, protocols }) + ';\n');
@@ -165,6 +169,7 @@ function writePublicPages(output) {
     if (scripts) html = replace(html, '</title>', '</title>' + scripts);
     return replace(html, '</head>', `<meta name="description" content="${escape(page.description)}">
 <link rel="canonical" href="${canonical(page.path)}">
+${openGraphMarkup(openGraph.get(id), page, canonical)}
 ${offline}
 </head>`);
   }
@@ -301,13 +306,18 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     const indexes = page.item ? [] : ['assets/js/guide-index.js', ...(!lab ? ['assets/js/template-index.js'] : [])];
     const boot = [...indexes, 'assets/js/components.js', ...ordered, 'assets/js/start.js'];
     const scripts = boot.map(src => '<script defer src="' + src + '"></script>').join('\n');
-    const primary = page.item ? JSON.stringify({
+    const primary = page.item ? scriptJson({
       item: page.item,
       group: page.group.map(({ text, tool, searchText, ...item }) => item)
-    }).replace(/</g, '\\u003c') : '';
+    }) : '';
     const data = primary ? '<script id="initial-tool" type="application/json">' + primary + '</script>\n' : '';
+    const updateKeys = page.item?.kind === 'template' ? page.group.map(item => 'protocol:' + item.id) : [];
+    const initialUpdates = Object.fromEntries(updateKeys.filter(key => Object.hasOwn(updates, key))
+      .map(key => [key, updates[key]]));
+    const updateData = Object.keys(initialUpdates).length
+      ? '<script id="initial-updates" type="application/json">' + scriptJson(initialUpdates) + '</script>\n' : '';
     html = html.replace(/<script>\s*if \(document.getElementById\("newsArchive"\).hidden\) \{[\s\S]*?<\/script>/, '');
-    html = replace(html, '</head>', data + scripts + '\n</head>');
+    html = replace(html, '</head>', data + updateData + scripts + '\n</head>');
     return decorate(html, id, { base });
   }
 
@@ -349,6 +359,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
     Object.values(pages).map(page => '  <url><loc>' + escape(canonical(page.path)) + '</loc></url>').join('\n') + '\n</urlset>\n');
   write('robots.txt', 'User-agent: *\nAllow: /\nSitemap: ' + canonical('sitemap.xml') + '\n');
+  return openGraph;
 }
 
 module.exports = { writePublicPages };

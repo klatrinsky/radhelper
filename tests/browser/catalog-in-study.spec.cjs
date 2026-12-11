@@ -9,7 +9,7 @@ for (const colorScheme of ['light', 'dark']) {
     await page.goto('/?protocol=ct-sinus');
 
     const catalog = catalogInStudy(page);
-    const share = page.getByRole('button', { name: 'Скопировать ссылку', exact: true });
+    const share = page.getByRole('button', { name: 'Поделиться', exact: true });
     await expect(summary(catalog)).toHaveText('Все инструменты');
     await expect(summary(catalog)).toBeVisible();
     await expect(catalog).toHaveJSProperty('open', false);

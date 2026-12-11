@@ -40,7 +40,7 @@ function assemble(output) {
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(join(root, file), target);
   }
-  require('./public-pages.cjs').writePublicPages(output);
+  return require('./public-pages.cjs').writePublicPages(output);
 }
 
 function writeWorker(output) {
@@ -73,11 +73,19 @@ function writeWorker(output) {
   return version;
 }
 
-if (require.main === module) {
-  const output = resolve(process.argv[2] || '_site');
-  assemble(output);
-  const version = writeWorker(output);
-  console.log('GitHub Pages: ' + output + ' (' + version + ')');
+async function build(output) {
+  const cards = assemble(output);
+  await require('./open-graph.cjs').renderCards(output, cards);
+  return writeWorker(output);
 }
 
-module.exports = { assemble, writeWorker };
+if (require.main === module) {
+  const output = resolve(process.argv[2] || '_site');
+  build(output).then(version => console.log('GitHub Pages: ' + output + ' (' + version + ')'))
+    .catch(error => {
+      console.error(error);
+      process.exitCode = 1;
+    });
+}
+
+module.exports = { assemble, build, writeWorker };
