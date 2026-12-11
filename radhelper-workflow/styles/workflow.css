@@ -1,6 +1,7 @@
 :root {
   color-scheme: light;
   --bg: #fff; --ink: #1d2326; --muted: #505b60; --line: #d5dcdf; --surface: #f5f6f6;
+  --line-strong: #868b91;
   --accent: #00665f;
   --phase-line: #a8bfbd; --phase-head: #eff6f5;
   --warn: #724b00; --warn-bg: #fff6e3; --err: #9a251d; --err-bg: #fff2ef;
@@ -10,6 +11,7 @@
   :root {
     color-scheme: dark;
     --bg: #181b1d; --ink: #edf0f1; --muted: #b9c2c6; --line: #41494d; --surface: #222729;
+    --line-strong: #767c84;
     --accent: #83d9cb;
     --phase-line: #4c6b68; --phase-head: #21302f;
     --warn: #ffda8c; --warn-bg: #30281b; --err: #ffb6ac; --err-bg: #382523;
@@ -84,9 +86,14 @@ label { display: block; margin-bottom: 3px; font-size: .88rem; font-weight: 620;
 .fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px 12px; align-items: end; margin: 10px 0; }
 .fields.pulmonary-contrast-fields { grid-template-columns: minmax(0, 1fr); }
 .fields input:not([type="radio"]), .fields select { width: 100%; background: var(--surface); }
+#contrast-form :is(input, select):not([aria-invalid="true"]) { border-color: var(--line-strong); }
 [aria-invalid="true"] { border-color: var(--err); }
 .feedback:empty { display: none; }
 .feedback.error { color: var(--err); }
+#contrast-result-status {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip-path: inset(50%); white-space: nowrap;
+}
 .injector { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .89rem; font-variant-numeric: tabular-nums; }
 .injector caption { text-align: left; font-weight: 700; padding-bottom: 4px; }
 .injector th, .injector td { text-align: start; padding: 6px 4px; border-bottom: 1px solid var(--line); }

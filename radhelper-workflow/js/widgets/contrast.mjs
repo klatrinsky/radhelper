@@ -39,6 +39,7 @@ export function setupContrast(section, settings) {
       </div>
       ${fieldNote ? '<p class="mini-note" id="contrast-field-note"></p>' : ""}
       <p class="feedback muted" id="contrast-feedback" role="status"></p>
+      ${settings.protocol === "pe" ? '<div id="contrast-result-status" role="status" aria-atomic="true"></div>' : ""}
       ${settings.coefficients ? '<div class="w-out" role="status"><span class="w-hint">Объём контраста</span><span id="contrast-volume" class="w-num">—</span></div>' : `
       <table class="injector">
         <caption>Программа инжектора</caption>
@@ -82,6 +83,7 @@ export function setupContrast(section, settings) {
   const height = form.querySelector("#height");
   const concentration = form.querySelector("#concentration");
   const feedback = form.querySelector("#contrast-feedback");
+  const resultStatus = form.querySelector("#contrast-result-status");
   const warnings = form.querySelector("#contrast-warnings");
   const details = form.querySelector("#contrast-calculation");
   const bmi = form.querySelector("#contrast-bmi");
@@ -121,6 +123,12 @@ export function setupContrast(section, settings) {
     for (const [field, key, unit, render] of fields) {
       const formatValue = protocol && render === format ? contrastCore.formatOne : render;
       field.textContent = result ? formatValue(result[key]) + unit : "—";
+    }
+    if (resultStatus) {
+      const { formatOne } = contrastCore;
+      const message = result ? `Объём контраста ${result.volume} мл. Скорость ${formatOne(result.flow)} мл/с. ` +
+        `Время введения контраста ${formatOne(result.contrastTime)} с.` : "";
+      if (resultStatus.textContent !== message) resultStatus.textContent = message;
     }
     warnings.replaceChildren(...items.map(item => node("li", item)));
     warnings.hidden = items.length === 0;

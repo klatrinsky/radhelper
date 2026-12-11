@@ -138,6 +138,43 @@ for (const id of ['cta-legs', 'cta-pulmonary']) {
   });
 }
 
+test('КТА лёгочных артерий объявляет изменившуюся программу инжектора без переноса фокуса', async ({ page }) => {
+  await page.goto('./?study=cta-pulmonary#contrast');
+  const form = page.locator('#contrast-form');
+  const concentration = form.locator('#concentration');
+  const weight = form.locator('#weight');
+  const height = form.locator('#height');
+  const status = form.getByRole('status').and(form.locator('#contrast-result-status'));
+  const initialResult = 'Объём контраста 50 мл. Скорость 4,5 мл/с. Время введения контраста 11,1 с.';
+
+  await expect(status).toBeEmpty();
+  await expect(status).toHaveAttribute('aria-atomic', 'true');
+  await concentration.focus();
+  await concentration.selectOption('350');
+  await expect(status).toHaveText(initialResult);
+  await expect(concentration).toBeFocused();
+
+  const resultText = await status.evaluateHandle(element => element.firstChild);
+  await weight.fill('80');
+  await expect(weight).toBeFocused();
+  await height.fill('180');
+  await expect(height).toBeFocused();
+  await expect(form.locator('#contrast-bmi')).toContainText('24,7');
+  expect(await status.evaluate((element, text) => element.firstChild === text, resultText)).toBe(true);
+  await resultText.dispose();
+
+  await height.fill('100');
+  await expect(status).toBeEmpty();
+  await expect(form.locator('#contrast-feedback')).toContainText('Проверьте рост');
+  await expect(height).toBeFocused();
+  await height.fill('180');
+  await expect(status).toHaveText(initialResult);
+
+  await concentration.selectOption('300');
+  await expect(status).toHaveText('Объём контраста 58 мл. Скорость 4,5 мл/с. Время введения контраста 12,9 с.');
+  await expect(form.getByRole('table', { name: 'Программа инжектора' })).toBeVisible();
+});
+
 test('ввод на одной карте не заполняет калькуляторы и чек-лист другой', async ({ page }) => {
   const errors = recordErrors(page);
   await page.goto('./?study=cta-legs');
