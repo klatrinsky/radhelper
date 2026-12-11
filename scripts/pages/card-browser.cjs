@@ -1,5 +1,6 @@
 const { spawn } = require('node:child_process');
-const { accessSync, constants, mkdtempSync, rmSync } = require('node:fs');
+const { accessSync, constants, mkdtempSync } = require('node:fs');
+const { rm } = require('node:fs/promises');
 const { tmpdir } = require('node:os');
 const { delimiter, join } = require('node:path');
 
@@ -107,7 +108,8 @@ async function screenshotCards(cards, design, { width, height }, save) {
   } finally {
     if (child.exitCode === null && child.signalCode === null) child.kill();
     await closed;
-    rmSync(profile, { recursive: true, force: true });
+    // Chromium subprocesses can still write to the profile after the browser exits.
+    await rm(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 100 });
   }
 }
 
