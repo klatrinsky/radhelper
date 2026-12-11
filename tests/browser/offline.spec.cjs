@@ -27,10 +27,11 @@ const test = base.extend({
     const bIndex = join(b, 'index.html');
     writeFileSync(bIndex, readFileSync(bIndex, 'utf8').replace('</head>', '<meta name="test-release" content="B"></head>'));
     appendFileSync(join(b, versionedFile), '\n// Test release B\n');
+    appendFileSync(join(b, 'updates.json'), '\n');
     writeFileSync(join(b, newFile), '// Added in B\n');
     const versionB = writeWorker(b);
 
-    const site = { live: a, offline: false, hold: null, heldResponse: null, failure: null,
+    const site = { live: a, offline: false, hold: null, heldResponse: null, failure: null, downloaded: [],
       cacheA: 'radhelper-offline:' + scope + ':' + versionA,
       cacheB: 'radhelper-offline:' + scope + ':' + versionB };
     const server = createServer((request, response) => {
@@ -39,6 +40,7 @@ const test = base.extend({
       if (!url.pathname.startsWith(scope)) return response.writeHead(404).end();
       const path = decodeURIComponent(url.pathname.slice(scope.length)) + (url.pathname.endsWith('/') ? 'index.html' : '');
       const precache = url.searchParams.has('rh-revision');
+      if (precache) site.downloaded.push(path);
       if (precache && path === site.hold) {
         site.heldResponse = response;
         return;
@@ -121,6 +123,8 @@ test('главная скачивает полную сборку Pages для �
   site.release();
   await expect(status(page)).toBeVisible({ timeout: 15_000 });
   await expect(status(page)).toHaveText('Доступно офлайн');
+  expect(site.downloaded).toContain('assets/img/roi-pa.svg');
+  expect(site.downloaded).not.toContain('radhelper-workflow/illustrations/cta-pulmonary/tracking-axial.svg');
   expect(await status(page).evaluate(el => el.getBoundingClientRect().right)).toBeLessThanOrEqual(page.viewportSize().width);
 
   const session = await context.newCDPSession(page);
@@ -146,7 +150,7 @@ test('главная скачивает полную сборку Pages для �
 
   await offline.goto(site.url);
   await offline.locator('#sideLink').click();
-  await expect(offline).toHaveURL(site.url + '?lab');
+  await expect(offline).toHaveURL(site.url + 'lab/');
   await offline.locator('#labLinks').getByRole('button', { name: 'Расчёт дозы', exact: true }).click();
   const calculator = offline.locator('#dose-dlp');
   await calculator.getByRole('combobox', { name: 'Исследование' })
@@ -164,7 +168,7 @@ test('главная скачивает полную сборку Pages для �
   await expect(contrast.locator('.w-a-more .w-line').first()).toHaveText('Скорость: 3,2 мл/с');
 
   await offline.goto(site.url + 'lab');
-  await expect(offline).toHaveURL(site.url + '?lab');
+  await expect(offline).toHaveURL(site.url + 'lab/');
   await offline.getByRole('link', { name: 'Технологические карты КТ', exact: true }).click();
   await expect(offline.getByRole('group', { name: 'Анатомические области' })).toBeVisible();
   await offline.goto(site.url + 'radhelper-workflow/?study=cta-legs#contrast');
@@ -236,10 +240,12 @@ test('прерванная, неполная или смешанная верс�
   }
 
   site.failure = null;
+  site.downloaded.length = 0;
   await page.clock.fastForward(5 * 60_000);
   await expect.poll(() => registry(page)).toEqual({
     installing: null, waiting: 'installed', caches: [site.cacheA, site.cacheB].sort(),
   });
+  expect(site.downloaded.sort()).toEqual(['assets/js/calculators.js', 'assets/js/release-b.js', 'index.html', 'updates.json'].sort());
   expect(await page.evaluate(([controller, doc]) => controller === navigator.serviceWorker.controller && doc === document,
     [originalController, originalDocument])).toBe(true);
   await expect(area).toHaveValue('74');
@@ -263,4 +269,172 @@ test('прерванная, неполная или смешанная верс�
   expect(await fromCache(updated)).toContain('Test release B');
   expect(await newFileStatus(updated)).toBe(200);
   await expect.poll(() => registry(updated)).toEqual({ installing: null, waiting: null, caches: [site.cacheB] });
+});
+
+test('страницы публичного каталога показывают заголовки, ссылки и содержимое без JavaScript', async ({ browser, page, pagesSite: site }) => {
+  const context = await browser.newContext({
+    javaScriptEnabled: false,
+    viewport: page.viewportSize(),
+  });
+  const reader = await context.newPage();
+  const checks = [
+    ['', 'RadHelper', '#catalog a[href="protocols/ct-brain/"]'],
+    ['protocols/ct-brain/', 'КТ головного мозга', '#study .tpl p'],
+    ['lab/', 'LabHelper', '#labLinks a[href="lab/tools/contrast-volume/"]'],
+    ['lab/tools/contrast-volume/', 'Расчёт объёма контраста', '#contrast-volume .w-rule'],
+    ['protocols/ct-chest-ldct/', 'Низкодозная КТ для скрининга рака лёгкого', 'a[href="guides/lungrads/"]'],
+    ['protocols/ct-abdomen-obstruction/', 'КТ при кишечной непроходимости', '#study .study-hints'],
+    ['findings/lung-nodule/', 'Узел в лёгком', '#study .src'],
+    ['guides/fleischner/', 'Fleischner 2017 — случайные узлы в лёгких', '#fleischner .src a'],
+    ['guides/sos-extravasation/', 'Экстравазация', '#sos-extravasation .body'],
+    ['lab/tools/dose-dlp/', 'Расчёт дозы', '#dose-dlp .w-rule a'],
+    ['pages/fractures.html', 'Конструктор переломов', 'main .hero p'],
+    ['radhelper-workflow/', 'Технологические карты', '#catalog a[href="cards/ct-brain/"]'],
+    ['radhelper-workflow/cards/ct-brain/', 'КТ головного мозга без контрастирования', '#sources a'],
+  ];
+  try {
+    for (const [path, heading, selector] of checks) {
+      expect((await reader.goto(site.url + path)).status()).toBe(200);
+      await expect(reader.locator('h1')).toHaveText(heading);
+      await expect(reader.locator(selector).first()).toBeAttached();
+      await expect.poll(() => reader.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(reader.viewportSize().width);
+    }
+    await reader.locator('.navigation a').first().click();
+    await expect(reader).toHaveURL(site.url + 'radhelper-workflow/cards/ct-brain/#before');
+    await expect(reader.locator('#before')).toBeVisible();
+  } finally {
+    await context.close();
+  }
+});
+
+test('прямые ссылки публичного каталога сохраняют вариант и работают с текущими интерактивными движками', async ({ context, page, pagesSite: site }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(site.url + '?protocol=ct-brain-short');
+  const protocol = site.url + 'protocols/ct-brain/';
+  await expect(page).toHaveURL(protocol + '?protocol=ct-brain-short');
+  await expect(page.getByRole('tab', { name: 'Кратко' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Подробно' }).click();
+  await expect(page).toHaveURL(protocol);
+  await page.locator('summary[data-update-target="details:Измерения для индекса Эванса"]').click();
+  await page.getByRole('textbox', { name: 'Рога', exact: true }).fill('30');
+  await page.getByRole('textbox', { name: 'Череп', exact: true }).fill('140');
+  await page.getByRole('textbox', { name: 'gca', exact: true }).fill('0');
+  await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Исследование выполнено без внутривенного');
+  await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('КТ-признаков острой интракраниальной патологии');
+  await page.getByRole('button', { name: 'Скопировать ссылку', exact: true }).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(protocol);
+
+  await page.goto(site.url + 'lab/#contrast-volume');
+  await expect(page).toHaveURL(site.url + 'lab/tools/contrast-volume/#contrast-volume');
+  const calculator = page.locator('#contrast-volume');
+  await calculator.getByRole('button', { name: '350', exact: true }).click();
+  await calculator.locator('#w-weight').fill('70');
+  await expect(calculator.locator('.w-num').first()).toHaveText('98 мл');
+
+  await expect(status(page)).toBeVisible({ timeout: 15000 });
+
+  await page.goto(site.url + 'radhelper-workflow/?protocol=ct-brain#sequence');
+  const card = site.url + 'radhelper-workflow/cards/ct-brain/';
+  await expect(page).toHaveURL(card + '#sequence');
+  await expect(page.locator('#sequence')).toBeVisible();
+  await page.locator('#quality-checks input').first().check();
+  await expect(page.locator('#quality-status')).toContainText('1 из 3');
+
+  await context.setOffline(true);
+  for (const [path, target] of [
+    ['?protocol=ct-brain-short', '#study [aria-selected="true"]'],
+    ['protocols/ct-brain/', '#study .tpl'],
+    ['?lab#contrast-volume', '#contrast-volume #w-weight'],
+    ['lab/', '#labLinks a'],
+    ['lab/tools/contrast-volume/', '#contrast-volume #w-weight'],
+    ['radhelper-workflow/?study=ct-brain#after', '#after'],
+    ['radhelper-workflow/cards/ct-brain/#sequence', '#sequence'],
+  ]) {
+    await page.goto(site.url + path);
+    await expect(page.locator(target).first()).toBeVisible();
+  }
+});
+
+test('специализированные вкладки, старые справочные адреса и SOS сохраняют поведение', async ({ context, page, pagesSite: site }) => {
+  await page.goto(site.url + '?protocol=ct-chest-ldct');
+  await expect(page).toHaveURL(site.url + 'protocols/ct-chest-ldct/');
+  await expect(page.getByRole('tab', { name: 'Скрининг НДКТ' })).toHaveAttribute('aria-selected', 'true');
+  await page.getByRole('tab', { name: 'Кратко' }).click();
+  await expect(page).toHaveURL(site.url + 'protocols/ct-chest/?protocol=ct-chest-short');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/protocols\/ct-chest\/$/);
+  await page.getByRole('tab', { name: 'Скрининг НДКТ' }).click();
+  await expect(page).toHaveURL(site.url + 'protocols/ct-chest-ldct/');
+  await expect(page.locator('link[rel=canonical]')).toHaveAttribute('href', /\/protocols\/ct-chest-ldct\/$/);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Низкодозная КТ для скрининга рака лёгкого');
+
+  await page.goto(site.url + '?protocol=xr-hand-oa-joints');
+  await expect(page).toHaveURL(site.url + 'pages/hand-oa.html');
+  await page.goto(site.url + '#fleischner');
+  await expect(page).toHaveURL(site.url + 'guides/fleischner/#fleischner');
+  await expect(page.locator('#fleischner')).toHaveAttribute('open', '');
+
+  await page.goto(site.url + '?lab#sos-extravasation');
+  await expect(page).toHaveURL(site.url + 'guides/sos-extravasation/?lab=#sos-extravasation');
+  await expect(page.locator('#sos-extravasation')).toBeVisible();
+
+  await page.goto(site.url + 'lab/tools/contrast-volume/');
+  const contrast = page.locator('#contrast-volume');
+  await contrast.getByRole('button', { name: '350', exact: true }).click();
+  await contrast.locator('#w-weight').fill('70');
+  await page.getByRole('button', { name: /SOS/ }).click();
+  await page.locator('#sosSwitch .sos-next').click();
+  await page.locator('#sosSwitch .sos-return').click();
+  await expect(contrast.locator('#w-weight')).toHaveValue('70');
+  await expect(contrast.locator('.w-num').first()).toHaveText('98 мл');
+
+  await expect(status(page)).toBeVisible({ timeout: 15000 });
+  await context.setOffline(true);
+  for (const [path, target] of [
+    ['?protocol=ct-abdomen-obstruction', '#study .tpl'],
+    ['?protocol=adrenal-mass', '#study .fx'],
+    ['?lab#egfr', '#egfr input[data-age]'],
+    ['radhelper-workflow/?study=cta-pulmonary#after', '#after .step'],
+  ]) {
+    await page.goto(site.url + path);
+    await expect(page.locator(target).first()).toBeVisible();
+  }
+});
+
+test('собранная страница загружает только данные и компоненты выбранного инструмента', async ({
+  browser, page, pagesSite: site,
+}) => {
+  const context = await browser.newContext({ viewport: page.viewportSize(), serviceWorkers: 'block' });
+  const reader = await context.newPage();
+  const requests = [];
+  reader.on('request', request => requests.push(new URL(request.url()).pathname));
+  try {
+    await reader.goto(site.url + 'protocols/ct-brain/');
+    await expect(reader.locator('#study .tpl')).toBeVisible();
+    expect(requests.filter(path => path.endsWith('.md'))).toEqual([]);
+    expect(requests.some(path => path.endsWith('/stroke-template.js'))).toBe(false);
+    await reader.getByRole('tab', { name: 'ОНМК' }).click();
+    await expect(reader.locator('#study')).toHaveAttribute('data-src', 'content/templates/ct-brain-stroke.md');
+    expect(requests.filter(path => path.endsWith('.md'))).toEqual([scope + 'content/templates/ct-brain-stroke.md']);
+    expect(requests.some(path => path.endsWith('/stroke-template.js'))).toBe(true);
+
+    requests.length = 0;
+    await reader.goto(site.url + 'lab/tools/contrast-volume/');
+    await expect(reader.getByRole('button', { name: '350', exact: true })).toBeEnabled();
+    expect(requests.some(path => path.endsWith('/template-engine.js') || path.endsWith('.md'))).toBe(false);
+    await reader.getByRole('button', { name: /^SOS/ }).click();
+    await expect(reader.locator('#sos-anaphylaxis .body .print-btn')).toBeVisible();
+    expect(requests.some(path => path.endsWith('/sos-anaphylaxis.md'))).toBe(false);
+
+    requests.length = 0;
+    await reader.goto(site.url);
+    await expect(reader.locator('#news .news-latest')).toBeVisible();
+    expect(requests.some(path => path.endsWith('/news.md') || path.endsWith('/search-index.json'))).toBe(false);
+    await reader.getByRole('searchbox').fill('кишечная непроходимость');
+    await expect(reader.getByRole('tab', { name: 'Кишечная непроходимость' })).toHaveAttribute('aria-selected', 'true');
+    expect(requests.filter(path => path.endsWith('/search-index.json'))).toHaveLength(1);
+    expect(requests.filter(path => path.endsWith('.md'))).toContain(scope + 'content/templates/ct-abdomen-obstruction.md');
+  } finally { await context.close(); }
 });

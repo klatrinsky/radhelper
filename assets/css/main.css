@@ -167,7 +167,7 @@
     min-height: 48px; padding: 10px 15px; border-radius: 10px; text-decoration: none;
     background: var(--accent); color: var(--card); font-weight: 700; }
   .app-entry a:hover { opacity: .9; }
-  .study h2 { margin: 0; font-size: 1.1rem; line-height: 1.3; }
+  .study :is(h1, h2) { margin: 0; font-size: 1.1rem; line-height: 1.3; }
   .tabs { display: flex; flex-wrap: wrap; gap: 6px; }
   .tab { height: 34px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px;
     background: transparent; color: var(--muted); font-size: 0.85rem; cursor: pointer; }
@@ -433,7 +433,8 @@
     display: block; max-width: 620px; margin: 18px auto 0; padding: 0 16px;
     color: var(--muted); font-size: 0.95rem; line-height: 1.45; overflow-wrap: anywhere;
   }
-  .news h2 { margin: 0 0 6px; font-size: 0.85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .news h2:not(.news-archive-title) { margin: 0 0 6px; font-size: 0.85rem; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
+  .news-archive-title { font-size: 2em; margin-block: 0.67em; }
   .news h3 { margin: 0; font-size: inherit; }
   .news a { color: var(--accent); }
   .news-release { padding: 8px 0; }
@@ -455,7 +456,7 @@
   .news-archive-link { display: inline-block; margin-top: 6px; text-decoration: none; }
   .news-archive-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   .news-thumbnail-link { display: block; width: min(100%, 164px); cursor: zoom-in; }
-  .news-intro .news-thumbnail-link { flex: 0 0 min(30%, 164px); }
+  .news-intro :is(.news-thumbnail-link, [data-news-image]) { flex: 0 0 min(30%, 164px); }
   .news-release li .news-thumbnail-link { margin: 4px 0; }
   .news-thumbnail-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .news-thumbnail { display: block; width: 100%; height: auto; max-height: 140px;
@@ -477,9 +478,9 @@
   .lablinks { display: none; }
   body.home .lablinks:not([hidden]) { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px;
     max-width: 620px; margin: 16px auto 0; padding: 0 16px; }
-  .lablinks button, .news a.news-archive-link, .frequent-links a { padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+  .lablinks :is(button, a), .news a.news-archive-link, .frequent-links a { padding: 9px 14px; border: 1px solid var(--line); border-radius: 12px; background: var(--card);
     color: var(--ink); font: inherit; font-size: 0.95rem; cursor: pointer; }
-  .lablinks button:hover, .news a.news-archive-link:hover, .frequent-links a:hover { border-color: var(--accent); }
+  .lablinks :is(button, a):hover, .news a.news-archive-link:hover, .frequent-links a:hover { border-color: var(--accent); }
   /* Экстренные памятки LabHelper */
   .soslinks { display: none; }
   body.home.lab header.top { padding-top: 46px; }   /* место под ссылку «Помощник рентгенолога» в углу */
@@ -490,10 +491,11 @@
   body.home .side-link:hover { color: var(--accent); border-color: var(--accent); }
   body.home .soslinks:not([hidden]) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
     max-width: 620px; margin: 0 auto 18px; padding: 0 12px; }
-  .soslinks button { min-height: 76px; padding: 10px 12px; border: 0; border-radius: 14px; background: #c0261b;
+  .soslinks :is(button, a) { min-height: 76px; padding: 10px 12px; border: 0; border-radius: 14px; background: #c0261b;
     color: #fff; font: inherit; font-size: 1.1rem; font-weight: 700; line-height: 1.25; cursor: pointer;
     box-shadow: 0 2px 10px rgba(192, 38, 27, .35); -webkit-tap-highlight-color: transparent; }
-  .soslinks button:active { transform: scale(.98); }
+  .soslinks a { display: grid; place-items: center; text-align: center; text-decoration: none; }
+  .soslinks :is(button, a):active { transform: scale(.98); }
   @media (max-width: 360px) { .soslinks:not([hidden]) { grid-template-columns: 1fr; } }
   .sos-fab, .sos-switch { display: none; }
   body.lab:not(.home) .sos-fab:not([hidden]) { display: block; flex: none; min-width: 56px; height: 44px;
@@ -579,3 +581,7 @@
   /* подвал главной: внизу экрана, а если текста много — просто ниже, без наложения */
   body.home { min-height: 100vh; min-height: 100dvh; display: flex; flex-direction: column; }
   body.home footer { margin-top: auto; width: 100%; }
+
+  .lablinks a { text-decoration: none; }
+  #list .sec h1 { margin: 0; }
+  .static-widget { padding: 0; border: 0; min-width: 0; }

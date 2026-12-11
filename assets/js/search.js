@@ -9,10 +9,11 @@
 
   const queryWords = query => tokens(query).filter(w => !STOP.has(w));
 
-  function bindGuideSearch(secs, q, none) {
+  function bindGuideSearch(secs, q, none, loadIndex) {
     const texts = secs.map(s => normalizeSearchText(s.textContent + " " + (s.dataset.words || "")));
+    let indexed = !loadIndex;
 
-    q.addEventListener("input", () => {
+    function apply() {
       const wasHome = document.body.classList.contains("home");
       document.body.classList.toggle("home", !q.value.trim());
       if (wasHome && q.value.trim()) window.scrollTo(0, 0);
@@ -21,17 +22,30 @@
       secs.forEach((s, i) => {
         const ok = words.every(w => texts[i].includes(w));
         s.hidden = !ok;
-        s.open = ok && words.length > 0;      // найденное — сразу раскрыто
+        s.open = ok && words.length > 0;
         if (ok) shown++;
       });
       none.hidden = shown > 0;
+    }
+
+    q.addEventListener("input", () => {
+      if (indexed || !q.value.trim()) {
+        apply();
+        return;
+      }
+      loadIndex().then(index => {
+        if (indexed) return;
+        indexed = true;
+        secs.forEach((section, i) => { texts[i] += " " + normalizeSearchText(index.guides[section.id] || ""); });
+        apply();
+      }, apply);
     });
   }
 
   function groupStudies(variants) {
     const studies = [];
     variants.filter(Boolean).forEach(({ searchText, ...v }) => {
-      v.words = tokens(searchText);
+      v.words = tokens(searchText || [v.study, v.variant, v.modality].join(" "));
       let s = studies.find(x => x.title === v.study);
       if (!s) { s = { title: v.study, modality: v.modality, variants: [] }; studies.push(s); }
       s.variants.push(v);
@@ -83,5 +97,5 @@
     return groups;
   }
 
-  window.RH_SEARCH = { bindGuideSearch, groupStudies, queryWords, rankStudies, bestVariant, groupResults };
+  window.RH_SEARCH = { bindGuideSearch, groupStudies, tokens, queryWords, rankStudies, bestVariant, groupResults };
 })();

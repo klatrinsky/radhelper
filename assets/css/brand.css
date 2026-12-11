@@ -91,3 +91,12 @@ body.protocol-view #list + .feedback-help { display: none; }
   background: var(--bg); color: var(--ink); font: inherit; cursor: pointer;
 }
 .fb-review-actions .fb-continue { background: var(--ink); color: var(--bg); }
+
+.page-brand { display: contents; }
+.rh-logo .brand-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}

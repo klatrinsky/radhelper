@@ -10,12 +10,18 @@
   const FRAGMENT_FIELD = "Fragment";
   const MAX_FRAGMENT_LENGTH = 1200;
 
-  if (!FORM) return;
+  const help = FORM ? "Нашли ошибку или хотите предложить изменение? Выделите текст и нажмите «Поправить»." : "";
+  if (typeof document === "undefined") {
+    window.RH_FEEDBACK_HELP = help;
+    return;
+  }
+  if (!help) return;
 
   document.querySelectorAll("#study, #list, [data-feedback-help]").forEach(target => {
+    if (target.nextElementSibling?.classList.contains("feedback-help")) return;
     const tip = document.createElement("p");
     tip.className = "feedback-help";
-    tip.textContent = "Нашли ошибку или хотите предложить изменение? Выделите текст и нажмите «Поправить».";
+    tip.textContent = help;
     target.insertAdjacentElement("afterend", tip);
   });
 

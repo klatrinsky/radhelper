@@ -126,6 +126,7 @@ export function setupFigureViewer(root, scanMarkers) {
       button.append(source);
     }
     function showError() {
+      if (button.hidden) return false;
       button.disabled = true;
       button.hidden = true;
       const notice = node("p", "Не удалось загрузить иллюстрацию. " + fallback);
@@ -135,9 +136,13 @@ export function setupFigureViewer(root, scanMarkers) {
       return false;
     }
 
-    const loading = loadFigure(source, scanMarkers).then(() => true, showError);
+    let loading;
+    const prepare = () => loading ??= loadFigure(source, scanMarkers).then(() => true, showError);
+    if (source instanceof HTMLImageElement && source.loading === "lazy") {
+      source.addEventListener("error", showError, { once: true });
+    } else prepare();
     button.addEventListener("click", async () => {
-      if (!await loading || dialog.open) return;
+      if (!await prepare() || dialog.open) return;
       let enlarged;
       try {
         enlarged = enlargedDiagram(source);

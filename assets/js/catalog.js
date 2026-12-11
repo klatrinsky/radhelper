@@ -17,18 +17,25 @@ window.RH_RENDER_CATALOG = function renderCatalog(studies, references, protocolU
     if (modality.includes("денсит")) return "dxa";
     return "constructors";
   };
-  const items = studies.map(study => {
-    const [variant] = study.variants;
-    return {
-      title: study.title, href: protocolUrl(variant).href, category: groupFor(variant),
-      catalogGroup: study.variants.find(v => v.catalogGroup)?.catalogGroup,
-      updateKeys: studyUpdateKeys(study)
-    };
+  const site = window.RH_SITE;
+  const items = studies.flatMap(study => {
+    const included = new Set();
+    const catalogGroup = study.variants.find(v => v.catalogGroup)?.catalogGroup;
+    return study.variants.flatMap(variant => {
+      const url = protocolUrl(variant);
+      const key = site?.protocolKey(variant.f.replace(/\.md$/i, ""));
+      const address = key || study.title;
+      if (included.has(address)) return [];
+      included.add(address);
+      return [{ title: key ? site.page(key).heading : study.title, href: url.href,
+        category: groupFor(variant), catalogGroup, updateKeys: studyUpdateKeys(study) }];
+    });
   }).concat(references);
   if (!items.length) return;
 
   const catalog = document.getElementById("catalog");
   const groups = catalog.querySelector(".search-groups");
+  groups.replaceChildren();
   for (const [category, label] of categories) {
     const entries = items.filter(item => item.category === category);
     if (!entries.length) continue;

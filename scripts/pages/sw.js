@@ -1,14 +1,15 @@
 const scope = new URL(self.registration.scope);
 const cachePrefix = 'radhelper-offline:' + scope.pathname + ':';
 const cacheName = cachePrefix + VERSION;
-const assets = new Map(RESOURCES.map(([path]) => {
-  const url = new URL(path, scope);
-  return [url.pathname, url.href];
-}));
-const assetDirectories = [...new Set(RESOURCES
-  .filter(([path]) => path.includes('/'))
-  .map(([path]) => new URL(path.split('/')[0] + '/', scope).pathname))];
-
+const assets = new Map();
+for (const [path, digest, ...aliases] of RESOURCES) {
+  const key = new URL('.offline/' + encodeURIComponent(path) + '/' + encodeURIComponent(digest), scope).href;
+  for (const name of [path, ...aliases]) assets.set(new URL(name, scope).pathname, key);
+}
+const assetDirectories = [...new Set([...assets.keys()].map(path => {
+  const relative = path.slice(scope.pathname.length);
+  return relative.includes('/') ? new URL(relative.split('/')[0] + '/', scope).pathname : null;
+}).filter(Boolean))];
 async function installVersion() {
   const active = self.registration.active;
   if (active?.state === 'activating') {
@@ -25,17 +26,23 @@ async function installVersion() {
   async function download() {
     try {
       for (const [path, digest] of pending) {
-        const key = new URL(path, scope);
-        const url = new URL(key);
+        const key = assets.get(new URL(path, scope).pathname);
+        const previous = await caches.match(key);
+        if (previous) {
+          await cache.put(key, previous);
+          continue;
+        }
+        const url = new URL(path, scope);
         url.searchParams.set('rh-revision', digest);
         const response = await fetch(url, {
           cache: 'no-store',
+          priority: 'low',
           redirect: 'error',
           integrity: 'sha256-' + digest,
           signal: abort.signal,
         });
         if (response.status !== 200) throw new Error('Не удалось загрузить ' + path);
-        await cache.put(key.href, response);
+        await cache.put(key, response);
       }
     } catch (error) {
       abort.abort();

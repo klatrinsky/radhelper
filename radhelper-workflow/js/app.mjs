@@ -1,7 +1,5 @@
 import { $ } from "./dom.mjs";
-import { renderCatalog } from "./anatomy.mjs";
 import { catalog } from "./catalog.mjs";
-import { setupFigureViewer } from "./figures.mjs";
 
 function hashTarget() {
   try {
@@ -41,7 +39,8 @@ function setupNavigation() {
   markPhase();
 }
 
-function showCatalog(message) {
+async function showCatalog(message) {
+  const { renderCatalog } = await import("./anatomy.mjs");
   $("study").hidden = true;
   $("catalog-page").hidden = false;
   const status = $("catalog-status");
@@ -51,11 +50,15 @@ function showCatalog(message) {
 }
 
 const params = new URLSearchParams(location.search);
-const studyId = params.get("study") ?? params.get("protocol");
+const site = window.RH_SITE;
+const fixedCard = site?.entry.startsWith("card:") ? site.entry.slice("card:".length) : null;
+const studyId = fixedCard ?? params.get("study") ?? params.get("protocol");
 const record = catalog.find(study => study.id === studyId);
 if (record) {
   try {
-    const [{ default: study }, { renderStudy }] = await Promise.all([record.load(), import("./render.mjs")]);
+    const [{ default: study }, { renderStudy }, { setupFigureViewer }] = await Promise.all([
+      record.load(), import("./render.mjs"), import("./figures.mjs")
+    ]);
     renderStudy(study, record.id);
     setupFigureViewer($("steps"), study.scanMarkers);
     $("study").hidden = false;

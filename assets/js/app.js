@@ -14,16 +14,31 @@
       return;
     }
 
+    const site = window.RH_SITE;
     const { esc, inline, parse: parseMarkdown, loadHintImages } = window.RH_MARKDOWN;
-    const { GUIDE_DIR: DIR, TEMPLATE_DIR: TDIR, FINDINGS_DIR: FDIR, loadGuides, loadProtocol, loadVariants, createHintReader } = window.RH_LOADER;
-    const { bindGuideSearch, groupStudies, queryWords, rankStudies, bestVariant, groupResults } = window.RH_SEARCH;
+    const { GUIDE_DIR: DIR, TEMPLATE_DIR: TDIR, FINDINGS_DIR: FDIR, loadGuides, loadProtocol, loadVariants, getGuide, initialTool, createHintReader } = window.RH_LOADER;
+    const { bindGuideSearch, groupStudies, tokens, queryWords, rankStudies, bestVariant, groupResults } = window.RH_SEARCH;
     const { copy, bindForm, bindTemplate } = window.RH_CLIPBOARD;
-    const { RH_TEMPLATE: buildTemplate } = window;
     const { mount, identifier } = window.RH_FREQUENT;
     const frequent = mount(window.RH_LAB);
+    let searchIndex;
+    function loadSearchIndex() {
+      if (!searchIndex) searchIndex = fetch("assets/js/search-index.json").then(response => {
+        if (!response.ok) throw new Error(response.status);
+        return response.json();
+      }).catch(error => {
+        searchIndex = null;
+        throw error;
+      });
+      return searchIndex;
+    }
+
 
     document.addEventListener("toggle", event => {
-      if (event.target instanceof HTMLDetailsElement && event.target.open) loadHintImages(event.target);
+      if (event.target instanceof HTMLDetailsElement && event.target.open) {
+        if (window.RH_GUIDE_INDEX && event.target.matches("#list > details.sec")) void activateGuide(event.target);
+        loadHintImages(event.target);
+      }
     }, true);
 
     q.addEventListener("input", () => {
@@ -31,60 +46,128 @@
       document.body.classList.remove("protocol-view");
       const url = new URL(location.href);
       url.searchParams.delete("protocol");
+      if (navigation.fixedProtocol) {
+        url.pathname = site.root.pathname;
+        site.applyMetadata("rad");
+      }
       history.replaceState(null, "", url);
     });
 
     /* ---------- Загрузка ---------- */
     const sections = {};
-    const guidesReady = loadGuides().then(items => {
-      listEl.innerHTML = "";
-      const references = [];
-      items.forEach(({ f, t }) => {
-        if (t !== null) sections[f.replace(/\.md$/i, "")] = t;
-        if (t === null) {
-          listEl.insertAdjacentHTML("beforeend", '<p class="err">Не найден файл ' + esc(DIR + f) + ' — проверьте имя в order.txt</p>');
-          return;
+    function makeGuide(d, id) {
+      const active = id === navigation.selectedGuide;
+      const heading = active ? "h1" : "span";
+      const sec = document.createElement("details");
+      sec.className = d.sos ? "sec sos" : "sec";
+      sec.id = id;
+      if (!d.btn) sec.dataset.nobtn = "1";
+      if (window.RH_LAB) sec.dataset.historyId = identifier(d.historyId, id);
+      sec.dataset.words = d.words;
+      const widget = d.widget || d.html?.match(/class="widget" data-widget="([^"]+)"/)?.[1];
+      if (widget) sec.dataset.widget = widget;
+      sec.innerHTML = "<summary><" + heading + ' class="t">' +
+        inline(active ? site.page(site.entry).heading : d.title || id) + "</" + heading + ">" +
+        (d.sub ? '<span class="s">' + inline(d.sub) + "</span>" : "") + "</summary>" +
+        '<div class="body">' + (d.html || "") +
+        (d.sos ? '<button type="button" class="print-btn">🖨 Распечатать на стену</button>' : "") + "</div>";
+      if (d.html === undefined) sec.dataset.pending = "true";
+      return sec;
+    }
+
+    const guideLoads = new WeakMap();
+    function activateGuide(section) {
+      if (guideLoads.has(section)) return guideLoads.get(section);
+      if (!section.dataset.pending && !section.querySelector(".static-widget, .widget[data-widget]")) return;
+      const body = section.querySelector(".body");
+      const content = section.dataset.pending ? getGuide(section.id + ".md").then(text => {
+        sections[section.id] = text;
+        body.querySelector(".guide-load-error")?.remove();
+        body.insertAdjacentHTML("afterbegin", parseMarkdown(text).html);
+        delete section.dataset.pending;
+      }) : Promise.resolve();
+      const widget = section.dataset.widget;
+      const scripts = widget && !window.RH_WIDGETS ? window.RH_COMPONENTS.load("js/widgets.js") : null;
+      const contrast = widget === "contrast-volume" && !window.RH_CONTRAST
+        ? window.RH_COMPONENTS.load("../radhelper-workflow/js/calculators/contrast-core.js") : null;
+      const ready = Promise.all([content, scripts, contrast]).then(() => {
+        const fallback = section.querySelector(".static-widget");
+        if (fallback) {
+          const live = document.createElement("div");
+          live.className = "widget";
+          live.dataset.widget = widget;
+          fallback.replaceWith(live);
         }
-        const d = parseMarkdown(t);
-        // «Для:» врач (по умолчанию) / лаборант / оба — на чужом входе раздел не показываем
-        if (d.who !== "оба" && d.who !== (window.RH_LAB ? "лаборант" : "врач")) return;
-        if (f === "about.md") {
-          noteEl.innerHTML = '<div class="note">' + d.html + "</div>";
-          loadHintImages(noteEl);
-          return;
-        }
-        const sec = document.createElement("details");
-        sec.className = d.sos ? "sec sos" : "sec";
-        if (!d.btn) sec.dataset.nobtn = "1";
-        sec.id = f.replace(/\.md$/i, "");
-        if (window.RH_LAB) sec.dataset.historyId = identifier(d.historyId, sec.id);
-        sec.dataset.words = d.words;
-        sec.innerHTML = "<summary><span class=\"t\">" + inline(d.title || f) + "</span>" +
-          (d.sub ? '<span class="s">' + inline(d.sub) + "</span>" : "") + "</summary>" +
-          '<div class="body">' + d.html +
-          (d.sos ? '<button type="button" class="print-btn">🖨 Распечатать на стену</button>' : "") + "</div>";
-        listEl.appendChild(sec);
-        if (!window.RH_LAB) {
-          references.push({
-            title: sec.querySelector(".t").textContent,
-            href: location.pathname + "#" + sec.id,
-            updateKeys: "guide:" + sec.id,
-            catalogGroup: d.catalogGroup,
-            category: d.classification || sec.querySelector(".widget") ? "calculations" : "references"
-          });
-        }
+        section.querySelectorAll(".widget[data-widget]").forEach(el => window.RH_WIDGETS[el.dataset.widget](el));
+        loadHintImages(section);
+      }).catch(() => {
+        guideLoads.delete(section);
+        if (body.querySelector(".guide-load-error")) return;
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.className = "guide-load-error pick";
+        retry.textContent = "Не удалось загрузить раздел. Повторить";
+        retry.onclick = () => { retry.remove(); activateGuide(section); };
+        body.prepend(retry);
       });
-      listEl.querySelectorAll(".widget").forEach(el => {
-        const fn = (window.RH_WIDGETS || {})[el.dataset.widget];
-        if (fn) fn(el); else el.innerHTML = '<p class="err">Нет виджета «' + esc(el.dataset.widget) + '» в assets/js/widgets.js</p>';
-      });
-      return references;
-    }).catch(() => {
+      guideLoads.set(section, ready);
+      return ready;
+    }
+
+    function addPublishedGuides(index) {
+      const existing = listEl.firstElementChild;
+      for (const d of index) {
+        if (d.who !== "оба" && d.who !== (window.RH_LAB ? "лаборант" : "врач")) continue;
+        const shell = makeGuide(d, d.id);
+        if (existing?.id === d.id) {
+          Object.assign(existing.dataset, shell.dataset);
+          delete existing.dataset.pending;
+          if (d.sos) existing.querySelector(".body").append(shell.querySelector(".print-btn"));
+          listEl.append(existing);
+        } else listEl.append(shell);
+      }
+    }
+
+    const guidesReady = (site
+      ? (window.RH_GUIDE_INDEX ? Promise.resolve() : window.RH_COMPONENTS.load("js/guide-index.js"))
+        .then(() => addPublishedGuides(window.RH_GUIDE_INDEX))
+      : loadGuides().then(items => {
+        listEl.replaceChildren();
+        for (const { f, t } of items) {
+          const id = f.replace(/\.md$/i, "");
+          if (t === null) {
+            listEl.insertAdjacentHTML("beforeend", '<p class="err">Не найден файл ' + esc(DIR + f) + ' — проверьте имя в order.txt</p>');
+            continue;
+          }
+          sections[id] = t;
+          const d = parseMarkdown(t);
+          if (d.who !== "оба" && d.who !== (window.RH_LAB ? "лаборант" : "врач")) continue;
+          if (f === "about.md") {
+            noteEl.innerHTML = '<div class="note">' + d.html + "</div>";
+            loadHintImages(noteEl);
+            continue;
+          }
+          listEl.append(makeGuide(d, id));
+        }
+        listEl.querySelectorAll(".widget").forEach(el => {
+          const fn = (window.RH_WIDGETS || {})[el.dataset.widget];
+          if (fn) fn(el); else el.innerHTML = '<p class="err">Нет виджета «' + esc(el.dataset.widget) + '» в assets/js/widgets.js</p>';
+        });
+      })).catch(() => {
       listEl.innerHTML = '<p class="err">Не удалось прочитать content/guides/order.txt.</p>';
-      return [];
-    }).then(references => {
+    }).then(() => {
       setup();
-      return references;
+      if (window.RH_LAB) return [];
+      return [...listEl.querySelectorAll("details.sec")].map(sec => {
+        const record = window.RH_GUIDE_INDEX?.find(guide => guide.id === sec.id) || parseMarkdown(sections[sec.id]);
+        return {
+          title: sec.querySelector(".t").textContent,
+          href: site?.url("guide:" + sec.id)?.href || location.pathname + "#" + sec.id,
+          updateKeys: "guide:" + sec.id,
+          catalogGroup: record.catalogGroup,
+          category: record.classification || sec.dataset.widget ? "calculations" : "references"
+        };
+      });
     });
 
     /* ---------- Поиск, «раскрыть всё», ссылки на раздел ---------- */
@@ -92,7 +175,15 @@
       const secs = Array.from(listEl.querySelectorAll(":scope > details.sec"));
       // Применяем текущий запрос к загруженным справочникам, не перестраивая открытую форму.
       if (searchTemplates) q.removeEventListener("input", searchTemplates);
-      bindGuideSearch(secs, q, none);
+      bindGuideSearch(secs, q, none, window.RH_GUIDE_INDEX ? loadSearchIndex : null);
+      if (navigation.selectedGuide) {
+        const active = secs.find(section => section.id === navigation.selectedGuide);
+        if (active) {
+          active.open = true;
+          if (window.RH_GUIDE_INDEX) void activateGuide(active);
+          loadHintImages(active);
+        }
+      }
       secs.forEach(sec => { sec.querySelector(".t").dataset.updateItem = "guide:" + sec.id; });
       if (q.value) q.dispatchEvent(new Event("input"));
       if (searchTemplates) q.addEventListener("input", searchTemplates);
@@ -124,9 +215,12 @@
     const updateKey = v => "protocol:" + protocolId(v);
     const studyUpdateKeys = study => study.variants.map(updateKey).join(" ");
     function protocolUrl(v) {
-      if (v.kind === "page") return new URL(v.page, location.href);
-      const url = new URL(location.pathname, location.origin);
-      url.searchParams.set("protocol", protocolId(v));
+      if (v.kind === "page") return new URL(v.page, document.baseURI);
+      const id = protocolId(v);
+      const published = site?.protocolUrl(id);
+      if (published) return published;
+      const url = site ? new URL(site.root) : new URL(location.pathname, location.origin);
+      url.searchParams.set("protocol", id);
       return url;
     }
 
@@ -149,6 +243,31 @@
       // Keep the live form and its calculation state together for each variant.
       const forms = new Map();
       let current = null;
+      let selection = 0;
+      function select(found, study, index, countOpening) {
+        const ticket = ++selection;
+        const variant = study.variants[index];
+        if (!window.RH_COMPONENTS || variant.ready) {
+          render(found, study, index, countOpening);
+          return studyEl.querySelector('.tabs [aria-selected="true"]');
+        }
+        return prepare(variant).then(() => {
+          if (ticket !== selection) return null;
+          render(found, study, index, countOpening);
+          return studyEl.querySelector('.tabs [aria-selected="true"]');
+        }).catch(() => {
+          if (ticket !== selection) return null;
+          showStatus("Не удалось загрузить шаблон. Повторите попытку.", () => select(found, study, index, countOpening));
+          return null;
+        });
+      }
+      async function prepare(variant) {
+        if (!window.RH_COMPONENTS || variant.ready) return;
+        if (variant.text === undefined) Object.assign(variant, await loadProtocol(protocolId(variant)));
+        if (variant.kind === "tool") await window.RH_COMPONENTS.load("js/findings.js");
+        else if (variant.kind === "template") await window.RH_COMPONENTS.prepare(variant.text);
+        variant.ready = true;
+      }
       function searchChoices(found, active) {
         const pick = (study, index) => '<button type="button" class="pick" data-i="' + index +
           '" aria-pressed="' + (study === active) + '" data-update-item="' + esc(studyUpdateKeys(study)) + '">' +
@@ -167,6 +286,7 @@
       }
       function show(found, words, keep, countOpening) {
         if (!found.length) {
+          selection++;
           restoreCatalog();
           studyEl.hidden = true;
           studyEl.innerHTML = "";
@@ -176,7 +296,7 @@
         }
         if (!keep || !found.includes(current)) current = found[0];
         const s = current;
-        render(found, s, bestVariant(s, words), countOpening);
+        select(found, s, bestVariant(s, words), countOpening);
       }
       function renderTabs(found, s, vi) {
         const tabs = studyEl.querySelector(".tabs");
@@ -195,10 +315,7 @@
           panelGroup.append(panel);
           return panel;
         });
-        window.RH_TABS(tabs, panels, "study-variant", vi, i => {
-          render(found, s, i);
-          return studyEl.querySelector('.tabs [aria-selected="true"]');
-        });
+        window.RH_TABS(tabs, panels, "study-variant", vi, i => select(found, s, i));
       }
       function bindResetConfirmation(button, hasChanges, resetForm) {
         const dialog = document.createElement("dialog");
@@ -228,18 +345,23 @@
         current = s;
         const v = s.variants[vi];
         studyEl.hidden = false;
-        if (document.body.classList.contains("protocol-view") && v.kind === "template") {
-          const url = new URL(location.href);
-          url.searchParams.set("protocol", protocolId(v));
+        delete studyEl.dataset.preview;
+        const pageKey = inProtocolView() && site?.protocolKey(protocolId(v));
+        if (pageKey || (inProtocolView() && v.kind === "template")) {
+          const url = pageKey ? protocolUrl(v) : new URL(location.href);
+          if (!pageKey) url.searchParams.set("protocol", protocolId(v));
+          url.hash = location.hash;
+          if (pageKey) site.applyMetadata(pageKey);
           history.replaceState(null, "", url);
         }
         const source = (v.kind === "tool" ? FDIR : TDIR) + v.f;
         studyEl.dataset.src = source;
         studyEl.dataset.updateScope = updateKey(v);
         const headingUpdate = found.length === 1 && !inProtocolView() ? studyUpdateKeys(s) : updateKey(v);
+        const heading = navigation.fixedProtocol && inProtocolView() ? "h1" : "h2";
         studyEl.innerHTML =
           searchChoices(found, s) +
-          '<div><h2 data-update-item="' + esc(headingUpdate) + '">' + esc(s.title) + "</h2>" +
+          "<div><" + heading + ' data-update-item="' + esc(headingUpdate) + '">' + esc(pageKey ? site.page(pageKey).heading : s.title) + "</" + heading + ">" +
           '<div class="study-meta">' +
             (v.kind === "tool" ? "" : '<button type="button" class="share-protocol">Скопировать ссылку</button>') +
           "</div></div>" +
@@ -270,13 +392,13 @@
           let form = forms.get(source);
           if (form) slot.replaceWith(form.root);
           else {
-            form = { root: slot, api: buildTemplate(v.text, slot) };
+            form = { root: slot, api: window.RH_TEMPLATE(v.text, slot) };
             bindForm(form.root);
             forms.set(source, form);
           }
           tpl = form.api;
         }
-        studyEl.querySelectorAll(".pick").forEach(b => b.onclick = () => render(found, found[+b.dataset.i], 0));
+        studyEl.querySelectorAll(".pick").forEach(b => b.onclick = () => select(found, found[+b.dataset.i], 0));
         renderTabs(found, s, vi);
         if (tpl) bindTemplate(studyEl, tpl);
         const reset = studyEl.querySelector(".reset");
@@ -289,12 +411,19 @@
         if (reset && tpl?.hasChanges) bindResetConfirmation(reset, tpl.hasChanges, resetForm);
         else if (reset) reset.onclick = resetForm;
         const box = studyEl.querySelector(".hints");
-        if (box) Promise.all(v.hints.map(hint)).then(texts => {
+        async function displayHints() {
+          const texts = await Promise.all(v.hints.map(hint));
+          if (window.RH_COMPONENTS && texts.some(text => text?.includes("Виджет: aortic-root-reference-draft"))) {
+            await window.RH_COMPONENTS.load("js/widgets.js").catch(() => null);
+          }
           if (!box.isConnected) return;
           texts.forEach((t, i) => {
             const d = document.createElement("details");
             d.className = "sec";
-            if (t === null) { box.insertAdjacentHTML("beforeend", '<p class="err">Нет подсказки ' + esc(DIR + v.hints[i]) + '.md — проверьте строку «Подсказки:» в ' + esc(TDIR + v.f) + "</p>"); return; }
+            if (t === null) {
+              box.insertAdjacentHTML("beforeend", '<p class="err">Нет подсказки ' + esc(DIR + v.hints[i]) + '.md — проверьте строку «Подсказки:» в ' + esc(TDIR + v.f) + "</p>");
+              return;
+            }
             const p = parseMarkdown(t);
             d.innerHTML = "<summary><span class=\"t\">" + inline(p.title || v.hints[i]) + "</span>" +
               (p.sub ? '<span class="s">' + inline(p.sub) + "</span>" : "") + "</summary>" +
@@ -303,14 +432,39 @@
             if (i === 0) d.open = true;
             box.appendChild(d);
             const referenceDraft = d.querySelector('[data-widget="aortic-root-reference-draft"]');
-            if (referenceDraft) window.RH_WIDGETS["aortic-root-reference-draft"](referenceDraft);
+            if (referenceDraft) {
+              const mountWidget = window.RH_WIDGETS?.["aortic-root-reference-draft"];
+              if (mountWidget) mountWidget(referenceDraft);
+              else referenceDraft.textContent = "Не удалось загрузить калькулятор.";
+            }
           });
           loadHintImages(box);
+        }
+        if (box && window.RH_COMPONENTS) box.parentElement.addEventListener("toggle", function open() {
+          if (!box.parentElement.open) return;
+          box.parentElement.removeEventListener("toggle", open);
+          void displayHints();
         });
+        else if (box) void displayHints();
         frequent.activate(v.kind === "template" ? historyId(v) : null, countOpening);
       }
 
+      let indexed = !site;
       function search(countOpening = true) {
+        if (!indexed && q.value.trim()) {
+          loadSearchIndex().then(index => {
+            if (indexed || !studies.length) return;
+            indexed = true;
+            for (const study of studies) for (const variant of study.variants) {
+              variant.words = tokens(index.templates[protocolId(variant)] || study.title);
+            }
+            search(countOpening);
+          }, () => searchReady(countOpening));
+          return;
+        }
+        searchReady(countOpening);
+      }
+      function searchReady(countOpening) {
         const words = queryWords(q.value);
         if (!words.length) { show([], words); return; }
         const found = rankStudies(studies, words);
@@ -333,11 +487,14 @@
           }));
           if (inProtocolView()) {
             if (!current) return;
-            const id = new URLSearchParams(location.search).get("protocol");
+            const id = studyEl.dataset.src?.split("/").at(-1).replace(/\.md$/, "");
             const study = studies.find(s => s.variants.some(v => protocolId(v) === id));
             if (study) {
+              const activeIndex = study.variants.findIndex(v => protocolId(v) === id);
+              if (window.RH_COMPONENTS) Object.assign(study.variants[activeIndex], current.variants.find(v => protocolId(v) === id));
+              const sameTabs = current.variants.map(protocolId).join(" ") === study.variants.map(protocolId).join(" ");
               current = study;
-              renderTabs([study], study, study.variants.findIndex(v => protocolId(v) === id));
+              if (!sameTabs) renderTabs([study], study, activeIndex);
             }
           } else if (q.value) search(frequent.countInitialOpening || searchRequested);
         }).then(() => guidesReady).then(references => {
@@ -361,25 +518,28 @@
       }
 
       async function openProtocol(id) {
-        showStatus("Загружается шаблон…");
+        if (!studyEl.hasAttribute("data-preview")) showStatus("Загружается шаблон…");
         let variant;
         try {
           variant = await loadProtocol(id);
+          if (variant) await prepare(variant);
         } catch {
           if (inProtocolView()) showStatus("Не удалось загрузить шаблон. Повторите попытку.", () => openProtocol(id));
           return;
         }
         if (!inProtocolView()) return;
         if (variant) {
-          const [study] = groupStudies([variant]);
-          render([study], study, 0, frequent.countInitialOpening);
+          const group = site ? initialTool()?.group : null;
+          const [study] = groupStudies(group ? group.map(item => item.id === id ? variant : item) : [variant]);
+          const selected = study.variants.findIndex(item => protocolId(item) === id);
+          render([study], study, selected, frequent.countInitialOpening);
         } else {
           showStatus("Шаблон по этой ссылке не найден. Воспользуйтесь поиском.");
         }
         startCatalog();
       }
 
-      if (inProtocolView()) openProtocol(new URLSearchParams(location.search).get("protocol"));
+      if (inProtocolView()) openProtocol(navigation.protocol);
       else startCatalog();
       return () => {
         searchRequested = true;

@@ -1,15 +1,5 @@
 (function () {
-  const box = document.getElementById("news");
-  if (!box || location.protocol === "file:") return;
-
-  const lab = window.RH_LAB;
-  const homeUrl = lab ? "./?lab" : "./";
-  const archiveUrl = lab ? "./?lab&updates" : "./?updates";
-  const params = new URLSearchParams(location.search);
-  const oldArchiveLink = location.hash === "#newsArchive";
-  const archive = oldArchiveLink || params.has("updates");
-  const historyView = document.getElementById("newsArchive");
-  const { startOf, isActive, watch } = window.RH_PUBLICATION;
+  const { startOf } = window.RH_PUBLICATION;
   const day = 86400000;
   const badgeDays = 7;
   const dateFormat = new Intl.DateTimeFormat("ru-RU", {
@@ -77,8 +67,7 @@
       .sort((a, b) => b.start - a.start);
   }
 
-  const images = [];
-  const thumbnail = config => config ? `<span data-news-image="${images.push(config) - 1}"></span>` : "";
+  const thumbnail = config => config ? `<span data-news-image="${esc(config.src)}" data-alt="${esc(config.alt)}"${config.dark ? ` data-dark="${esc(config.dark)}"` : ""}></span>` : "";
   function heading(release) {
     return `<span class="news-title">${esc(release.title)}</span> <span class="news-badge" hidden>Новое</span>
       <span class="news-period">${dateFormat.formatRange(release.monday, release.monday + 6 * day)}</span>`;
@@ -97,9 +86,9 @@
       ).join("") + "</ul>"
     ).join("");
   }
-  function render(release, latest) {
+  function render(release, latest, archiveUrl) {
     if (latest) {
-      return `<article class="news-release news-latest" id="${release.id}">
+      return `<article class="news-release news-latest" id="${release.id}" data-news-start="${release.start}">
         <h3>${heading(release)}</h3>${intro(release)}
         ${release.paragraphs.length ? "" : changes(release)}</article>`;
     }
@@ -109,6 +98,26 @@
       <a href="${archiveUrl}#${release.id}">Ссылка на выпуск</a></p></details>`;
   }
 
+  function latestMarkup(release, archiveUrl) {
+    return '<h2 id="newsTitle">Что нового</h2>' + render(release, true, archiveUrl) +
+      `<a class="news-archive-link" href="${archiveUrl}">Предыдущие обновления</a>`;
+  }
+
+  if (typeof document === "undefined") {
+    window.RH_NEWS_MARKUP = { parseNews, latestMarkup };
+    return;
+  }
+  const box = document.getElementById("news");
+  if (!box || location.protocol === "file:") return;
+
+  const lab = window.RH_LAB;
+  const homeUrl = lab ? "./?lab" : "./";
+  const archiveUrl = lab ? "./?lab&updates" : "./?updates";
+  const params = new URLSearchParams(location.search);
+  const oldArchiveLink = location.hash === "#newsArchive";
+  const archive = oldArchiveLink || params.has("updates");
+  const historyView = document.getElementById("newsArchive");
+  const { isActive, watch } = window.RH_PUBLICATION;
   function addThumbnails(root) {
     const zoom = document.getElementById("newsImage");
     const modal = typeof zoom?.showModal === "function";
@@ -118,7 +127,7 @@
     let zoomed;
 
     root.querySelectorAll("[data-news-image]").forEach(slot => {
-      const { alt, src, dark } = images[slot.dataset.newsImage];
+      const { alt, newsImage: src, dark } = slot.dataset;
       const link = document.createElement("a");
       const image = document.createElement("img");
       link.className = "news-thumbnail-link";
@@ -160,7 +169,7 @@
       });
     });
 
-    if (images.some(image => image.dark)) {
+    if (renderImages.length) {
       const render = () => renderImages.forEach(update => update());
       theme?.addEventListener("change", render);
       new MutationObserver(render).observe(document.documentElement, {
@@ -178,7 +187,7 @@
     document.body.classList.add("news-history");
     document.getElementById("q").removeAttribute("autofocus");
     document.title = "История обновлений " + name;
-    historyView.querySelector("h1").textContent = document.title;
+    historyView.querySelector("h1, h2").textContent = document.title;
     historyView.hidden = false;
     if (oldArchiveLink) history.replaceState(null, "", archiveUrl);
   } else if (!lab && params.has("news-search")) {
@@ -191,6 +200,19 @@
   }
 
   const root = archive ? historyView.querySelector(".news-all") : box;
+  function enhance(starts) {
+    addThumbnails(root);
+    const badges = [...root.querySelectorAll(".news-badge")];
+    if (starts.length) watch(starts, now => badges.forEach((badge, index) => {
+      badge.hidden = !isActive(starts[index], now, badgeDays);
+    }), badgeDays);
+  }
+
+  const latest = box.querySelector("[data-news-start]");
+  if (!archive && latest && box.dataset.audience === (lab ? "lab" : "rad")) {
+    enhance([Number(latest.dataset.newsStart)]);
+    return;
+  }
   const source = lab ? "content/news_lab.md" : "content/news.md";
   fetch(source, { cache: "no-cache" }).then(response => {
     if (!response.ok) throw new Error("Не удалось загрузить выпуски");
@@ -198,7 +220,8 @@
   }).then(text => {
     const releases = parseNews(text);
     const shown = archive ? releases : releases.slice(0, 1);
-    root.innerHTML = shown.map((release, index) => render(release, !archive && index === 0)).join("");
+    root.innerHTML = archive ? shown.map(release => render(release, false, archiveUrl)).join("")
+      : shown.length ? latestMarkup(shown[0], archiveUrl) : "";
     if (archive) {
       if (!shown.length) root.textContent = "Выпусков пока нет.";
       const openLinkedRelease = () => {
@@ -210,16 +233,9 @@
       openLinkedRelease();
       window.addEventListener("hashchange", openLinkedRelease);
     } else if (shown.length) {
-      root.insertAdjacentHTML("afterbegin", '<h2 id="newsTitle">Что нового</h2>');
-      root.insertAdjacentHTML("beforeend", `<a class="news-archive-link" href="${archiveUrl}">Предыдущие обновления</a>`);
       root.hidden = false;
     }
-    addThumbnails(root);
-    const badges = [...root.querySelectorAll(".news-badge")];
-    const starts = shown.map(release => release.start);
-    if (starts.length) watch(starts, now => badges.forEach((badge, index) => {
-      badge.hidden = !isActive(starts[index], now, badgeDays);
-    }), badgeDays);
+    enhance(shown.map(release => release.start));
   }).catch(() => {
     if (archive) root.textContent = "Не удалось загрузить историю обновлений.";
   });

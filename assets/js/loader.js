@@ -6,10 +6,20 @@
   const FINDINGS_DIR = "content/findings/";
   const orderFiles = txt => txt.split("\n").map(s => s.trim()).filter(s => s && !s.startsWith("#"));
 
-  const getGuide = f => fetch(GUIDE_DIR + f, { cache: "no-cache" }).then(r => {
-    if (!r.ok) throw new Error(r.status);
-    return r.text();
-  });
+  const guideFiles = new Map();
+  function getGuide(file) {
+    if (!guideFiles.has(file)) {
+      const pending = fetch(GUIDE_DIR + file, { cache: window.RH_SITE ? "default" : "no-cache" }).then(response => {
+        if (!response.ok) throw new Error(response.status);
+        return response.text();
+      }).catch(error => {
+        guideFiles.delete(file);
+        throw error;
+      });
+      guideFiles.set(file, pending);
+    }
+    return guideFiles.get(file);
+  }
 
   function loadGuides() {
     return getGuide("order.txt").then(txt => {
@@ -84,7 +94,7 @@
   const variantFiles = new Map();
   function getVariantFile(path) {
     if (!variantFiles.has(path)) {
-      variantFiles.set(path, fetch(path, { cache: "no-cache" }).then(response => {
+      variantFiles.set(path, fetch(path, { cache: window.RH_SITE ? "default" : "no-cache" }).then(response => {
         if (!response.ok) throw new Error("HTTP " + response.status);
         return response.text();
       }).catch(error => {
@@ -105,8 +115,23 @@
     return variant;
   });
 
+  let initial;
+  function initialTool() {
+    initial ??= JSON.parse(document.getElementById("initial-tool")?.textContent || "null");
+    return initial;
+  }
+
   async function loadProtocol(id) {
     if (!/^[a-z0-9_-]+$/i.test(id)) return null;
+    if (window.RH_SITE) {
+      const first = initialTool();
+      if (first?.item.id === id) return first.item;
+      const record = (window.RH_TEMPLATE_INDEX || first?.group || []).find(item => item.id === id);
+      if (!record) return null;
+      const [dir, parse] = variantSources[record.kind === "tool" ? 1 : 0];
+      if (record.kind === "tool") await window.RH_COMPONENTS.load("js/findings.js");
+      return readVariant(dir, parse, record.f);
+    }
     for (const [dir, read] of variantSources) {
       const files = await readOrder(dir);
       const file = files.find(name => name.replace(/\.md$/i, "") === id);
@@ -115,10 +140,15 @@
     return null;
   }
 
-  function loadVariants() {
+  async function loadVariants() {
+    if (window.RH_SITE && !window.RH_TEMPLATE_INDEX) await window.RH_COMPONENTS.load("js/template-index.js");
+    const index = window.RH_TEMPLATE_INDEX;
+    if (index) return Promise.resolve([
+      index.filter(item => item.kind !== "tool"), index.filter(item => item.kind === "tool")
+    ]);
     return Promise.all(variantSources.map(([dir, read]) => readOrder(dir)
       .then(files => Promise.all(files.map(file => readVariant(dir, read, file).catch(() => null))), () => [])));
   }
 
-  window.RH_LOADER = { GUIDE_DIR, TEMPLATE_DIR, FINDINGS_DIR, loadGuides, loadProtocol, loadVariants, createHintReader };
+  window.RH_LOADER = { GUIDE_DIR, TEMPLATE_DIR, FINDINGS_DIR, loadGuides, loadProtocol, loadVariants, orderFiles, readTemplate, readTool, getGuide, initialTool, createHintReader };
 })();

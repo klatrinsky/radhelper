@@ -40,28 +40,30 @@ function assemble(output) {
     mkdirSync(dirname(target), { recursive: true });
     copyFileSync(join(root, file), target);
   }
-  for (const entry of ['index.html', 'radhelper-workflow/index.html']) {
-    const path = join(output, entry);
-    const prefix = relative(dirname(path), output) || '.';
-    const tags = '<link rel="manifest" href="' + prefix + '/manifest.webmanifest">\n' +
-      '<script defer src="' + prefix + '/assets/js/offline.js"></script>\n';
-    const html = readFileSync(path, 'utf8');
-    if (!html.includes('</head>')) throw new Error('В странице отсутствует </head>: ' + entry);
-    writeFileSync(path, html.replace('</head>', tags + '</head>'));
-  }
+  require('./public-pages.cjs').writePublicPages(output);
 }
 
 function writeWorker(output) {
   const files = readdirSync(output, { recursive: true, withFileTypes: true })
     .filter(entry => entry.isFile())
     .map(entry => relative(output, join(entry.parentPath, entry.name)))
-    .filter(file => /^(assets|content|lab|pages|radhelper-workflow)\//.test(file) ||
+    .filter(file => /^(assets|content|lab|pages|protocols|findings|guides|radhelper-workflow)\//.test(file) ||
       /^(index\.html|manifest\.webmanifest|updates\.json|LICENSE)$/.test(file))
     .sort();
-  const resources = files.map(file => [
-    file.split('/').map(encodeURIComponent).join('/'),
-    sha256(readFileSync(join(output, file))),
-  ]);
+  const byDigest = new Map();
+  for (const file of files) {
+    const path = file.split('/').map(encodeURIComponent).join('/');
+    const bytes = readFileSync(join(output, file));
+    const digest = sha256(bytes);
+    // Keep path-dependent documents and modules at their own response URL.
+    const imageType = file.match(/\.(png|jpe?g|webp|svg)$/i)?.[1].toLowerCase().replace('jpeg', 'jpg');
+    const shareable = imageType && (imageType !== 'svg' || !/href\s*=|url\s*\(/i.test(bytes.toString()));
+    const identity = shareable ? imageType + ':' + digest : path;
+    const copies = byDigest.get(identity);
+    if (copies) copies.push(path);
+    else byDigest.set(identity, [path, digest]);
+  }
+  const resources = [...byDigest.values()];
   const worker = readFileSync(join(__dirname, 'sw.js'), 'utf8');
   const inventory = JSON.stringify(resources);
   const version = createHash('sha256').update(worker).update(inventory).digest('base64url');

@@ -43,7 +43,10 @@
       });
       tab.addEventListener("click", () => {
         if (renderTab && i !== selected) {
-          renderTab(i).focus();
+          const target = renderTab(i);
+          if (target?.then) {
+            target.then(next => { if (next && (list.contains(document.activeElement) || document.activeElement === document.body)) next.focus(); });
+          } else target?.focus();
           return;
         }
         select(i);

@@ -1,15 +1,24 @@
 (function () {
-  // Вход для лаборантов: адрес с ?lab (короткий вход /lab/ перекидывает сюда же).
-  // Свой заголовок и подсказка в поле, только разделы с «Для: лаборант» или «Для: оба», без шаблонов заключений.
-  window.RH_LAB = /(^|[?&])lab(=|&|$)/i.test(location.search.slice(1));
-  if (window.RH_LAB) document.body.classList.add("lab");
-  const hasProtocol = !window.RH_LAB && new URLSearchParams(location.search).has("protocol");
-  if (hasProtocol) document.body.classList.add("protocol-view");
-  else if (!location.hash || (!window.RH_LAB && location.hash === "#radhelper")) document.body.classList.add("home");
+  const site = window.RH_SITE;
+  const entry = site?.entry;
+  const selectedGuide = entry?.startsWith("guide:") ? entry.slice("guide:".length) : null;
+  const fixedProtocol = /^(protocol|finding):/.test(entry) ? entry.split(":")[1] : null;
+  const params = new URLSearchParams(location.search);
+  const requestedProtocol = params.get("protocol");
+  const protocol = fixedProtocol
+    ? (site.protocolKey(requestedProtocol) === entry ? requestedProtocol : fixedProtocol)
+    : requestedProtocol;
+  window.RH_LAB = entry === "lab" || site?.page(entry)?.audience === "лаборант" ||
+    /(^|[?&])lab(=|&|$)/i.test(location.search.slice(1));
+  const hasProtocol = !window.RH_LAB && (Boolean(fixedProtocol) || params.has("protocol"));
+  document.body.classList.toggle("lab", window.RH_LAB);
+  document.body.classList.toggle("protocol-view", hasProtocol);
+  document.body.classList.toggle("home", !hasProtocol && !selectedGuide &&
+    (!location.hash || (!window.RH_LAB && location.hash === "#radhelper")));
 
   function configureEntry() {
     if (window.RH_LAB) {
-      document.title = "Помощник лаборанта";
+      if (entry !== "lab" && !selectedGuide) document.title = "Помощник лаборанта";
       document.getElementById("q").removeAttribute("autofocus");
       document.querySelector("footer p").textContent = "Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.";
       const side = document.getElementById("sideLink");
@@ -33,7 +42,8 @@
     const title = section => section.querySelector("summary .t").textContent;
     let returnSection = null;
     frequent.setEntries(catalog.map(s => ({
-      id: historyIds.get(s.id), title: title(s), href: "#" + s.id
+      id: historyIds.get(s.id), title: title(s), href: site && s.id === "contrast-volume"
+        ? site.url("guide:" + s.id).href : location.pathname + location.search + "#" + s.id
     })));
     q.addEventListener("input", () => {
       returnSection = null;
@@ -50,12 +60,12 @@
         const other = sos.find(s => s !== section);
         nextGuide.hidden = !other;
         if (other) {
-          nextGuide.href = "#" + other.id;
+          nextGuide.href = location.pathname + location.search + "#" + other.id;
           nextGuide.textContent = title(other);
         }
         returnLink.hidden = !returnSection;
         if (returnSection) {
-          returnLink.href = "#" + returnSection.id;
+          returnLink.href = location.pathname + location.search + "#" + returnSection.id;
           returnLink.textContent = "← " + title(returnSection);
         }
       } else {
@@ -65,7 +75,9 @@
       document.body.classList.remove("home");
       secs.forEach(s => { s.hidden = s !== section; s.open = !s.hidden; });
       none.hidden = true;
-      if (location.hash !== "#" + section.id) history.replaceState(null, "", "#" + section.id);
+      if (selectedGuide !== section.id && location.hash !== "#" + section.id) {
+        history.replaceState(null, "", location.pathname + location.search + "#" + section.id);
+      }
       window.scrollTo(0, 0);
       if (focusHeading) section.querySelector("summary").focus({ preventScroll: true });
       frequent.activate(historyIds.get(section.id) ?? null, countOpening);
@@ -73,13 +85,21 @@
     const navigateTo = section => {
       const hash = "#" + section.id;
       // Меняем адрес и открываем раздел за один обработчик, чтобы старый toggle не перезаписал адрес.
-      if (location.hash !== hash) history.pushState(null, "", hash);
+      if (location.hash !== hash) history.pushState(null, "", location.pathname + location.search + hash);
       only(section);
     };
     const btns = list => list.map(s => '<button type="button" data-id="' + s.id + '" data-update-item="guide:' + s.id + '">' +
       s.querySelector("summary .t").innerHTML + "</button>").join("");
     const nav = document.getElementById("labLinks");
     nav.innerHTML = btns(catalog);
+    const guideButton = site && nav.querySelector('[data-id="contrast-volume"]');
+    if (guideButton) {
+      const link = document.createElement("a");
+      link.href = site.url("guide:contrast-volume");
+      link.dataset.updateItem = guideButton.dataset.updateItem;
+      link.innerHTML = guideButton.innerHTML;
+      guideButton.replaceWith(link);
+    }
     nav.hidden = false;
     const sosNav = document.getElementById("sosLinks");
     sosNav.innerHTML = btns(sos);
@@ -100,20 +120,28 @@
 
     // Прямые ссылки из новостей и переходы по истории внутри входа лаборанта.
     const openLinkedSection = countOpening => {
-      const section = secs.find(s => "#" + s.id === location.hash);
+      const section = secs.find(s => "#" + s.id === location.hash || (!location.hash && s.id === selectedGuide));
       if (section) only(section, countOpening);
       else if (!location.hash) document.getElementById("homeBtn").click();
     };
-    if (location.hash) openLinkedSection(frequent.countInitialOpening);
+    if (location.hash || selectedGuide) openLinkedSection(frequent.countInitialOpening);
     window.addEventListener("hashchange", () => openLinkedSection(true));
   }
 
   function bindSectionLinks(secs, q) {
     // В LabHelper адресом управляет bindLabSections: отложенный toggle может затереть адрес при переходе по истории.
     if (!window.RH_LAB) {
+      if (selectedGuide) {
+        secs.forEach(section => {
+          section.hidden = section.id !== selectedGuide;
+          section.open = !section.hidden;
+        });
+      }
       // открытый раздел попадает в адрес — ссылкой можно поделиться
       secs.forEach(s => s.addEventListener("toggle", () => {
-        if (s.open && !q.value) history.replaceState(null, "", "#" + s.id);
+        if (s.open && !q.value && s.id !== selectedGuide) {
+          history.replaceState(null, "", location.pathname + location.search + "#" + s.id);
+        }
       }));
       const findSection = hash => secs.find(s => "#" + s.id === hash);
       const openLinkedSection = () => {
@@ -150,6 +178,12 @@
     const fine = window.matchMedia && matchMedia("(pointer: fine)").matches;   // мышь, а не палец: ставить курсор в поиск
 
     function home(hash = "") {
+      if (selectedGuide || (fixedProtocol && document.body.classList.contains("protocol-view"))) {
+        const url = site.url(window.RH_LAB ? "lab" : "rad");
+        url.hash = hash;
+        location.assign(url);
+        return;
+      }
       q.value = "";
       q.dispatchEvent(new Event("input"));
       document.body.classList.add("home");
@@ -170,5 +204,5 @@
     q.addEventListener("keydown", e => { if (e.key === "Escape" && (q.value || document.body.classList.contains("protocol-view"))) { e.preventDefault(); home(); } });
   }
 
-  window.RH_NAVIGATION = { configureEntry, bindLabSections, bindSectionLinks, bindHome };
+  window.RH_NAVIGATION = { configureEntry, bindLabSections, bindSectionLinks, bindHome, protocol, fixedProtocol, selectedGuide };
 })();

@@ -58,7 +58,7 @@ RH_WIDGETS["aortic-root-reference-draft"] = function (el) {
   update();
 };
 
-RH_WIDGETS.egfr = function (el) {
+RH_WIDGETS.egfr = function (el, { markupOnly = false } = {}) {
   el.innerHTML = `
     <label class="w-field"><span class="w-label">Возраст, лет</span>
       <input class="w-input" data-age type="number" min="18" step="1" inputmode="numeric"></label>
@@ -71,6 +71,8 @@ RH_WIDGETS.egfr = function (el) {
     <div class="w-out" role="status">
       <span class="w-num">—</span><span class="w-hint"></span><strong class="w-egfr-notice" hidden>Сообщить врачу</strong>
     </div>`;
+  if (markupOnly) return;
+
   const age = el.querySelector("[data-age]");
   const sex = el.querySelector("[data-sex]");
   const creatinine = el.querySelector("[data-creatinine]");
@@ -119,7 +121,7 @@ RH_WIDGETS.egfr = function (el) {
 
 /* Интерфейс расчёта РКП. Медицинская логика КТА лёгочных артерий,
    всей аорты и ног общая с Workflow (contrast-core.js). */
-RH_WIDGETS["contrast-volume"] = function (el) {
+RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
   el.dataset.updateScope = "guide:contrast-volume";
   const core = globalThis.RH_CONTRAST;
   const { maxVolume: MAX, maxFlow: FLOW_MAX, saline: SALINE, referenceConcentration: REF,
@@ -168,6 +170,15 @@ RH_WIDGETS["contrast-volume"] = function (el) {
       '<div class="w-out w-a-out" aria-live="polite"></div>' +
       '<div class="w-a-more"></div>' +
     "</div>";
+
+  if (markupOnly) {
+    const references = new Map(Object.values(core.protocols).flatMap(protocol =>
+      protocol.sources.map(([label, url]) => [url, label])));
+    el.innerHTML += '<details><summary>Медицинские источники</summary><ul>' +
+      [...references].map(([url, label]) => '<li><a href="' + url + '">' + label + "</a></li>").join("") +
+      "</ul></details>";
+    return;
+  }
 
   const $ = s => el.querySelector(s);
   const wPlain = $("#w-weight"), wA = $("#w-a-weight"), hA = $("#w-a-height");
@@ -304,7 +315,7 @@ RH_WIDGETS["contrast-volume"] = function (el) {
    используем ориентировочный k=0,0062 из Saltybaeva et al., Radiology 2014 (PMID 24937693).
    Для КТ кисти k=0,00022 по Radiation Exposure in Patients with Isolated Limb Trauma, 2020 (PMCID 7696613).
    Эти два коэффициента являются литературной оценкой, не нормативным расчётом по таблице 6.1 МУ. */
-RH_WIDGETS["dose-dlp"] = function (el) {
+RH_WIDGETS["dose-dlp"] = function (el, { markupOnly = false } = {}) {
   const REGIONS = {                                    // таблица 6.1 МУ: область → коэффициент, мЗв/(мГр·см)
     head:       { name: "голова",                  ph: "Head 16", k: 0.0014,  t: "0,0014" },
     neck:       { name: "шея",                     ph: "Head 16", k: 0.0060,  t: "0,0060" },
@@ -372,6 +383,8 @@ RH_WIDGETS["dose-dlp"] = function (el) {
       '<a href="' + SRC_HAND + '" target="_blank" rel="noopener">КТ кисти (J. Clin. Med., 2020)</a>. ' +
       'Эти значения — ориентировочная оценка эффективной дозы, а не нормативный коэффициент МУ.</div>';
 
+  if (markupOnly) return;
+
   const rows = el.querySelector(".w-rows"), out = el.querySelector(".w-out"), sum = el.querySelector(".w-sum");
   let n = 0;
 
@@ -437,7 +450,7 @@ RH_WIDGETS["dose-dlp"] = function (el) {
    грудная клетка: HU-порога для рутинной КТ в литературе нет — чек-лист ошибок.
    MAX_HU 1000 — не порог качества, а защита от опечатки / ROI на кальцинате.
    Поле: { k, label, opt — необязательное, check — галочка «вижу проблему», fix — что делать }. */
-RH_WIDGETS["quality-check"] = function (el) {
+RH_WIDGETS["quality-check"] = function (el, { markupOnly = false } = {}) {
   const hu = (k, label, opt) => ({ k, label, opt });
   const chk = (k, label, fix, plan) => ({ k, label, check: true, fix, plan });
   const CHEST = [
@@ -483,6 +496,8 @@ RH_WIDGETS["quality-check"] = function (el) {
     '<div class="w-out" aria-live="polite"></div>' +
     '<div class="w-a-more w-qmore"></div>' +
     '<div class="w-rule">Кружок — на полпросвета, не на стенке, не на кальцинате.</div>';
+
+  if (markupOnly) return;
 
   const phaseBox = el.querySelector(".w-qphase"), box = el.querySelector(".w-qfields"),
         out = el.querySelector(".w-out"), more = el.querySelector(".w-qmore");

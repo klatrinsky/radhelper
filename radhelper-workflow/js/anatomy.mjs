@@ -13,7 +13,8 @@ const studiesByZone = {
 function studyItem({ id, title }) {
   const item = node("li");
   const link = node("a", title);
-  link.href = "?study=" + encodeURIComponent(id);
+  const site = window.RH_SITE;
+  link.href = site?.url("card:" + id) || "?study=" + encodeURIComponent(id);
   item.append(link);
   return item;
 }
