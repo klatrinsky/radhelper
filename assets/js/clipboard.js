@@ -69,7 +69,9 @@
           first.el.scrollIntoView({ block: "center", behavior: "smooth" });
         }
         if (!required.length) setLabel("Всё равно скопировать");
-        toast("Не заполнено: " + names.slice(0, 4).join(", ") + (names.length > 4 ? " и ещё " + (names.length - 4) : ""), 4000);
+        const message = first?.message || "Не заполнено: " + names.slice(0, 4).join(", ") +
+          (names.length > 4 ? " и ещё " + (names.length - 4) : "");
+        toast(message, 4000);
         setTimeout(() => {
           if (armed && Date.now() - armed >= 8000) {
             armed = 0;

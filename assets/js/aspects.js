@@ -196,6 +196,9 @@
 
     return {
       scores,
+      normalSides(code) {
+        return Object.keys(marks).filter(side => marks[side].get(code) === "normal").map(side => sides[side]);
+      },
       updateGuidance(bleeding) {
         const results = scores();
         guidance.hidden = !results.length;

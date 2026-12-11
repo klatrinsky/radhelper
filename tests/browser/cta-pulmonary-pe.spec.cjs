@@ -10,6 +10,42 @@ const impression = page => page.getByRole('button', { name: 'Скопирова�
 const reset = page => page.getByRole('button', { name: 'Сбросить', exact: true });
 const resetConfirmation = page => page.getByRole('dialog', { name: 'Сбросить заполненную форму?' });
 
+test('норма КТА копирует отношение ПЖ/ЛЖ отдельно от выбранной врачом оценки размеров ПЖ', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(normalUrl);
+  await expect(page.getByRole('tab', { name: 'Норма', selected: true })).toBeVisible();
+  const ratio = page.getByRole('textbox', { name: 'Соотношение ПЖ/ЛЖ', exact: true });
+  const size = page.getByRole('button', { name: '+ Размеры правого желудочка', exact: true });
+  const notEnlarged = page.getByRole('button', { name: 'Правый желудочек не расширен.', exact: true });
+  const enlarged = page.getByRole('button', { name: 'Правый желудочек расширен.', exact: true });
+  await expect(ratio).toHaveValue('');
+  await expect(size).toBeVisible();
+  await page.getByText('Лёгочный ствол не расширен (', { exact: false }).getByRole('textbox').fill('28');
+  await ratio.fill('1,4');
+  await report(page).click();
+  await expect.poll(() => clipboard(page)).toContain('Соотношение ПЖ/ЛЖ — 1,4.');
+  expect(await clipboard(page)).not.toMatch(/Правый желудочек (?:не )?расширен/);
+
+  await ratio.fill('0,9');
+  await size.press('Enter');
+  await report(page).click();
+  await expect.poll(() => clipboard(page)).toContain('Соотношение ПЖ/ЛЖ — 0,9.\nПравый желудочек не расширен.');
+
+  await notEnlarged.click();
+  await ratio.fill('1,4');
+  await expect(enlarged).toBeVisible();
+  await report(page).click();
+  await expect.poll(() => clipboard(page)).toContain('Соотношение ПЖ/ЛЖ — 1,4.\nПравый желудочек расширен.');
+  expect(await clipboard(page)).not.toContain('Правый желудочек не расширен.');
+
+  await enlarged.click();
+  await expect(size).toBeVisible();
+  await expect(ratio).toHaveValue('1,4');
+  await impression(page).click();
+  await expect.poll(() => clipboard(page)).toBe('КТ-признаков тромбоэмболии лёгочных артерий не выявлено.');
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
 test('заполненная ТЭЛА сбрасывается только после подтверждения и сохраняет фокус', async ({ page, isMobile }) => {
   if (!isMobile) await page.setViewportSize({ width: 1366, height: 768 });
   await page.goto(embolismUrl);

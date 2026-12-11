@@ -210,8 +210,8 @@
         const line = `ASPECTS ${side} — ${score} ${unit}`;
         const zones = affected.join(", ");
         description.push(zones ? `${line} (${zones}).` : `${line}.`);
-        const finding = signs && !/гиподенсив|снижени[ея] плотности/i.test(signs)
-          ? "ранних ишемических изменений" : "гиподенсивных изменений";
+        const finding = /гиподенсив|снижени[ея] плотности/i.test(signs)
+          ? "гиподенсивных изменений" : "ранних ишемических изменений";
         const where = affected.length === 1 ? "в зоне" : "в зонах";
         conclusion.push(zones ? `МСКТ-признаки ${finding} ${where} ${zones} ${side} (${line}).` : `${line}.`);
       }
@@ -240,7 +240,22 @@
     });
     refresh();
 
+    function insularConflict() {
+      if (ischemia.value !== "yes" ||
+          !/(?<!\p{L})(?:островков\p{L}*\s+кор\p{L}+|островк[аеу])(?!\p{L})/iu.test(value("ischemia-location"))) return;
+      const side = value("ischemia-side");
+      const conflicts = aspects.normalSides("I").filter(normalSide => side === normalSide || side === "с обеих сторон");
+      if (!conflicts.length) return;
+      return {
+        el: field("ischemia-location"),
+        required: true,
+        message: `Убедительные признаки ишемии в островковой коре противоречат отметке зоны I «Без изменений» ${conflicts.join(" и ")}. Проверьте локализацию и схему ASPECTS.`
+      };
+    }
+
     return () => {
+      const conflict = insularConflict();
+      if (conflict) return [conflict];
       const required = ["bleeding", "ischemia", ...structureFields];
       if (!bleedingFields.hidden) required.push("type", "bleeding-side", "bleeding-location");
       if (!ischemiaFields.hidden) required.push("ischemia-side", "ischemia-location");

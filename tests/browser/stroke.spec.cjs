@@ -179,9 +179,11 @@ test('ASPECTS на двух уровнях оценивается вручную
   expect(withRecommendation).toContain('Рекомендации: Срочная консультация невролога.');
   expect(withRecommendation).toContain('МРТ головного мозга с DWI');
   const conclusionText = await copyText(page, 'Скопировать заключение');
-  expect(conclusionText).toContain('МСКТ-признаки гиподенсивных изменений в зонах I, M4 слева (ASPECTS слева — 8 баллов).');
+  expect(conclusionText).toContain('МСКТ-признаки ранних ишемических изменений в зонах I, M4 слева (ASPECTS слева — 8 баллов).');
   expect(conclusionText).not.toContain('Рекомендации:');
   const signs = page.getByLabel('Наблюдаемые признаки');
+  await signs.fill('снижение плотности');
+  await expect(conclude).toContainText('МСКТ-признаки гиподенсивных изменений в зонах I, M4 слева');
   await signs.fill('сглаженность борозд');
   await expect(conclude).toContainText('МСКТ-признаки ранних ишемических изменений в зонах I, M4 слева');
   await signs.fill('');
@@ -208,7 +210,7 @@ test('ASPECTS на двух уровнях оценивается вручную
   await expect(status).toContainText('ASPECTS слева — 8/10');
   await mode.selectOption('affected');
   await zone('right', 'C').press('Enter');
-  await expect(conclude).toContainText('МСКТ-признаки гиподенсивных изменений в зоне C справа (ASPECTS справа — 9 баллов).');
+  await expect(conclude).toContainText('МСКТ-признаки ранних ишемических изменений в зоне C справа (ASPECTS справа — 9 баллов).');
   await mode.selectOption('normal');
   await zone('right', 'C').press('Enter');
   await page.getByRole('tab', { name: 'Кратко' }).click();
@@ -226,4 +228,52 @@ test('ASPECTS на двух уровнях оценивается вручную
   await page.getByText('Схема ASPECTS', { exact: true }).click();
   await expect(status).toContainText('Слева — оценено 0 из 10');
   await expect(status).toContainText('Справа — оценено 0 из 10');
+});
+
+test('противоречие между ишемией островковой коры и зоной I блокирует копирование', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(protocol);
+  await quick(page).click();
+  await page.getByRole('combobox', { name: 'Ранние КТ-признаки ишемии', exact: true }).selectOption('yes');
+  const side = page.getByLabel('Сторона ишемических изменений');
+  const location = page.getByLabel('Локализация ишемических изменений');
+  await side.selectOption('справа');
+  await location.fill('в островковой коре');
+  await page.getByText('Схема ASPECTS', { exact: true }).click();
+  const scheme = page.locator('.aspects-picker');
+  const mode = scheme.getByLabel('Отметка зоны');
+  const island = scheme.locator('[data-side="right"][data-zone="I"]');
+  const status = scheme.getByRole('status');
+  const warning = /противоречат отметке зоны I «Без изменений» справа/;
+  await scheme.getByLabel('Сторона для подтверждения').selectOption('right');
+  await scheme.getByRole('button', { name: 'Подтвердить отсутствие изменений в остальных зонах' }).click();
+  await expect(status).toContainText('ASPECTS справа — 10/10');
+  await page.evaluate(() => navigator.clipboard.writeText('Проверка буфера'));
+  for (const buttonName of ['Скопировать протокол', 'Скопировать заключение', 'Скопировать заключение']) {
+    await page.getByRole('button', { name: buttonName, exact: true }).click();
+    await expect(page.locator('#toast')).toContainText(warning);
+    await expect(location).toBeFocused();
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Проверка буфера');
+  }
+
+  await side.selectOption('слева');
+  expect(await copyText(page, 'Скопировать заключение')).toContain('ASPECTS справа — 10 баллов');
+  await side.selectOption('справа');
+  await location.fill('в бассейне задней мозговой артерии');
+  expect(await copyText(page, 'Скопировать заключение')).toContain('ASPECTS справа — 10 баллов');
+
+  await location.fill('в островковой коре');
+  await island.press('Enter');
+  await expect(status).toContainText('ASPECTS справа — 9/10');
+  expect(await copyText(page, 'Скопировать протокол')).toContain('ASPECTS справа — 9 баллов (I).');
+  expect(await copyText(page, 'Скопировать заключение')).toContain(
+    'МСКТ-признаки ранних ишемических изменений в зоне I справа (ASPECTS справа — 9 баллов).'
+  );
+
+  await scheme.locator('[data-side="right"][data-zone="C"]').press('Enter');
+  await mode.selectOption('normal');
+  await island.press('Enter');
+  await expect(status).toContainText('ASPECTS справа — 9/10');
+  await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
+  await expect(page.locator('#toast')).toContainText(warning);
 });
