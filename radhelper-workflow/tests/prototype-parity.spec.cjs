@@ -163,8 +163,8 @@ for (const [id, file] of prototypes) {
       const originalTheme = original.locator('#theme');
       if (await originalTheme.count()) await originalTheme.selectOption(theme);
       const layout = p => p.locator('.phase-title').first().evaluate(element => {
-        const { color, backgroundColor, fontSize, paddingLeft } = getComputedStyle(element);
-        return { color, backgroundColor, fontSize, paddingLeft, width: element.getBoundingClientRect().width };
+        const { fontSize, paddingLeft } = getComputedStyle(element);
+        return { fontSize, paddingLeft, width: element.getBoundingClientRect().width };
       });
       expect(await layout(page)).toEqual(await layout(original));
     }

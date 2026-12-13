@@ -15,6 +15,17 @@ function recordErrors(page) {
   return errors;
 }
 
+async function computedBackgroundColor(page, color) {
+  return page.evaluate(color => {
+    const sample = document.createElement('span');
+    sample.style.backgroundColor = color;
+    document.body.append(sample);
+    const backgroundColor = getComputedStyle(sample).backgroundColor;
+    sample.remove();
+    return backgroundColor;
+  }, color);
+}
+
 test('каталог ведёт к зарегистрированным картам, доступен возврат и обрабатывается неизвестный адрес', async ({ page }) => {
   const { catalog } = await import('../js/catalog.mjs');
   const errors = recordErrors(page);
@@ -72,11 +83,18 @@ for (const [id, title, figureCount] of studies) {
     }
 
     const root = page.locator('html');
-    await expect(root).toHaveCSS('color-scheme', 'dark');
-    await page.emulateMedia({ colorScheme: 'light' });
-    await expect(root).toHaveCSS('color-scheme', 'light');
-    await page.emulateMedia({ colorScheme: 'dark' });
-    await expect(root).toHaveCSS('color-scheme', 'dark');
+    const phaseTitle = page.locator('.phase-title').first();
+    for (const [theme, accent, card] of [
+      ['dark', 'rgb(127, 178, 238)', '#1b1e22'],
+      ['light', 'rgb(29, 95, 168)', '#ffffff'],
+      ['dark', 'rgb(127, 178, 238)', '#1b1e22'],
+    ]) {
+      await page.emulateMedia({ colorScheme: theme });
+      await expect(root).toHaveCSS('color-scheme', theme);
+      await expect(phaseTitle).toHaveCSS('color', accent);
+      const background = await computedBackgroundColor(page, `color-mix(in srgb, ${accent} 7%, ${card})`);
+      await expect(phaseTitle).toHaveCSS('background-color', background);
+    }
 
     const buttons = page.getByRole('button', { name: /^Увеличить/ });
     const viewer = page.getByRole('dialog');
@@ -114,11 +132,13 @@ for (const id of ['cta-legs', 'cta-pulmonary']) {
     await expect(verdict).toHaveAttribute('data-tone', 'idle');
     if (isLegs) await page.getByRole('radio', { name: 'Да' }).check();
 
-    for (const [theme, green, red] of [
-      ['light', 'rgb(216, 241, 223)', 'rgb(255, 242, 239)'],
-      ['dark', 'rgb(36, 63, 47)', 'rgb(56, 37, 35)'],
+    for (const [theme, card, good, error] of [
+      ['light', '#ffffff', '#1e7a3c', '#b42318'],
+      ['dark', '#1b1e22', '#6fcf8a', '#ff8a80'],
     ]) {
       await page.emulateMedia({ colorScheme: theme });
+      const green = await computedBackgroundColor(page, `color-mix(in srgb, ${good} 12%, ${card})`);
+      const red = await computedBackgroundColor(page, `color-mix(in srgb, ${error} 10%, ${card})`);
       await hu.fill('199');
       await expect(title).toHaveText(isLegs ? 'Слабо' : 'Слабое усиление');
       await expect(verdict).toHaveCSS('background-color', red);
