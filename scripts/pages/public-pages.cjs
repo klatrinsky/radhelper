@@ -309,7 +309,8 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     const widget = page.guide && widgetType(page.guide.html);
     const optional = new Set([...components.optional, 'js/findings.js', 'js/widgets.js']);
     const ordered = [];
-    html = html.replace(/<script src="([^"]+)"><\/script>\n/g, (_, src) => {
+    html = html.replace(/<script src="([^"]+)"><\/script>\n/g, (tag, src) => {
+      if (src === 'radhelper-workflow/js/theme.js') return tag;
       const file = src.replace(/^assets\//, '');
       if (optional.has(file) || src.endsWith('/contrast-core.js') || (selected && file === 'js/news.js')) return '';
       ordered.push(src);
