@@ -91,8 +91,8 @@ for (const lab of [false, true]) {
     await page.reload();
     await expect(archive.getByText('Четвёртая запись.')).toBeVisible();
     expect(await archive.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-    const back = archive.getByRole('link', { name: lab ? '← На главную' : 'На главную RadHelper', exact: true });
-    if (!lab) await expect(back.locator('img')).toHaveAttribute('src', 'assets/img/brand-slice.png');
+    const back = archive.getByRole('link', { name: lab ? 'LabHelper — на главную' : 'На главную RadHelper', exact: true });
+    await expect(back.locator('img')).toHaveAttribute('src', lab ? 'radhelper-workflow/illustrations/brand-cat.png' : 'assets/img/brand-slice.png');
     await back.click();
     await expect(page).toHaveURL(lab ? home : '/#radhelper');
     await expect(page.getByRole('link', { name: 'История обновлений' })).toBeVisible();

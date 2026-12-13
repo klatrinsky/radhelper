@@ -1,39 +1,27 @@
 :root { --rh-nav-padding: 8px; }
 
 .rh-logo {
-  --letter: #000;
+  --letter: #1f2328;
   --teal: #007a80;
   display: inline-flex;
   align-items: center;
+  gap: .375em;
   width: max-content;
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
   font-size: 24px;
+  letter-spacing: -.055em;
+  text-decoration: none;
   outline-offset: 4px;
 }
-.rh-logo img { width: 1.25em; height: auto; margin-right: .24em; }
-.rh-logo span { display: block; height: 1em; mask-size: 100% 100%; mask-repeat: no-repeat; }
-.rh-rad { width: 1.68em; background: var(--letter); mask-image: url("../img/brand-rad.png"); }
-.rh-lab { width: 1.61em; background: var(--letter); mask-image: url("../img/brand-lab.png"); }
-.rh-helper { width: 2.54em; background: var(--teal); mask-image: url("../img/brand-helper.png"); }
+.rh-logo img { width: 1.25em; height: auto; }
+.rh-wordmark { color: var(--letter); font-weight: 760; }
+.rh-wordmark em { color: var(--teal); font-style: normal; }
 .rh-nav-logo { flex: none; height: 44px; font-size: clamp(16px, 4vw, 23px); }
-body.lab #homeBtn,
-body.lab #newsArchive .rh-nav-logo,
-body:not(.lab) .lab-news-home { display: none; }
-.home-btn { flex: none; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; font-size: clamp(16px, 4vw, 23px); }
-body:not(.lab) #labHomeLink { display: none; }
+body.lab #homeBtn, body:not(.lab) #labHomeLink { display: none; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rh-logo { --letter: #f4f6f7; --teal: #4dd5ce; }
+  :root:not([data-theme="light"]) .rh-logo { --letter: #e6e8eb; --teal: #4dd5ce; }
 }
-:root[data-theme="dark"] .rh-logo { --letter: #f4f6f7; --teal: #4dd5ce; }
-@media (hover: hover) {
-  .rh-logo img { filter: grayscale(1); }
-  .rh-logo .rh-helper { background: var(--letter); }
-  .rh-logo:is(:hover, :focus-visible) img { filter: grayscale(0); }
-  .rh-logo:is(:hover, :focus-visible) .rh-helper { background: var(--teal); }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .rh-logo img { transition: filter 200ms; }
-  .rh-helper { transition: background-color 200ms; }
-}
+:root[data-theme="dark"] .rh-logo { --letter: #e6e8eb; --teal: #4dd5ce; }
 
 .feedback-help {
   margin: 20px 12px 28px; text-align: center; color: var(--muted); font-size: .85rem; line-height: 1.5;

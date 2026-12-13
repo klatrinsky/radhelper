@@ -98,6 +98,60 @@ test('LabHelper рассчитывает дозу КТ коленных суст
 });
 
 for (const colorScheme of ['light', 'dark']) {
+  test(`поля СКФ в LabHelper и КТА ног совпадают в теме ${colorScheme}`, async ({ page }) => {
+    const data = ['60', 'male', '88,4'];
+    const selectors = ['[data-age]', '[data-sex]', '[data-creatinine]'];
+    const styleProperties = [
+      'height', 'fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'color',
+      'paddingInlineStart', 'backgroundColor', 'borderTopWidth', 'borderTopStyle',
+      'borderTopColor', 'borderTopLeftRadius', 'outlineStyle', 'outlineWidth', 'outlineColor', 'outlineOffset',
+    ];
+    const snapshots = [];
+    await page.emulateMedia({ colorScheme });
+
+    for (const url of ['/?lab#egfr', '/radhelper-workflow/?study=cta-legs#egfr']) {
+      await page.goto(url);
+      const calculator = page.locator('#egfr');
+      const [age, sex, creatinine] = selectors.map(selector => calculator.locator(selector));
+      await expect(calculator.locator('.w-num')).toHaveText('—');
+      await age.fill(data[0]);
+      await sex.selectOption(data[1]);
+      await creatinine.fill(data[2]);
+      await expect(calculator.locator('.w-num')).toHaveText('86,1');
+      await expect(calculator.locator('.w-hint')).toHaveText('мл/мин/1,73 м²');
+
+      await age.focus();
+      const fields = [];
+      for (const field of [age, sex, creatinine]) {
+        await expect(field).toBeFocused();
+        await expect(field).toHaveCSS('height', '48px');
+        await expect(field).toHaveCSS('border-radius', '10px');
+        await expect(field).toHaveCSS('outline-width', '2px');
+        await expect(field).toHaveCSS('outline-style', 'solid');
+        fields.push(await field.evaluate((input, properties) => {
+          const style = getComputedStyle(input);
+          const label = getComputedStyle(input.previousElementSibling);
+          return {
+            input: properties.map(property => style[property]),
+            label: [label.fontFamily, label.fontSize, label.fontWeight, label.lineHeight, label.color],
+          };
+        }, styleProperties));
+        const bounds = await field.boundingBox();
+        expect(bounds.x).toBeGreaterThanOrEqual(3);
+        expect(bounds.x + bounds.width + 3).toBeLessThanOrEqual(page.viewportSize().width);
+        await page.keyboard.press('Tab');
+      }
+      snapshots.push(fields);
+    }
+
+    expect(snapshots[1]).toEqual(snapshots[0]);
+    const invalid = page.locator('#egfr [data-creatinine]');
+    await invalid.fill('0');
+    await expect(invalid).toHaveAttribute('aria-invalid', 'true');
+    await expect(invalid).toHaveCSS('border-top-color', colorScheme === 'light' ? 'rgb(180, 35, 24)' : 'rgb(255, 138, 128)');
+    await expect(page.locator('#egfr .w-num')).toHaveText('—');
+  });
+
   test(`LabHelper открывает Workflow и принимает возврат в теме ${colorScheme}`, async ({ page, hasTouch }) => {
     const follow = link => hasTouch ? link.tap() : link.click();
     const entry = page.getByRole('link', { name: 'Карты КТ', exact: true });

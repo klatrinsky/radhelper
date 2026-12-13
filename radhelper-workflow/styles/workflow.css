@@ -108,7 +108,13 @@ label { display: block; margin-bottom: 3px; font-size: .88rem; font-weight: 620;
 .egfr-panel h4 { margin: 0; font-size: 1rem; }
 .egfr-panel .w-field { min-width: 0; margin: 0; }
 .egfr-panel .w-field:last-child { grid-column: 1 / -1; }
-.egfr-panel .w-label { display: block; margin-bottom: 4px; }
+.egfr-panel .w-label {
+  display: block; margin-bottom: 4px;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+  font-weight: 400; line-height: 1.5;
+}
+:where(.egfr-panel) :is(input, select) { font: revert; }
+.egfr-panel .w-input { max-width: none; }
 .egfr-panel .w-num { font-size: 1.25rem; font-weight: 740; margin-right: .35em; }
 .egfr-panel .w-hint { font-size: .87rem; }
 .egfr-panel .w-egfr-notice {

@@ -1,4 +1,4 @@
-.home-headline, .home-subtitle, .home-quick, .home-actions, .home-brand,
+.home-headline, .home-subtitle, .home-quick, .home-actions,
 .home-submit, .home-tools, .home-results-title, .home-footer,
 body:not(.lab) .lab-copy, body.lab .rad-copy { display: none; }
 
@@ -37,16 +37,10 @@ body:is(.home, .home-searching) .home-nav-inner {
   justify-content: space-between;
   gap: 20px;
 }
-.home-nav .rh-logo { text-decoration: none; }
-body:is(.home, .home-searching) .home-nav .rh-logo {
-  gap: 9px; color: var(--ink); font-size: 24px; letter-spacing: -.055em;
-}
+body:is(.home, .home-searching) .home-nav .rh-logo { font-size: 24px; }
 body:is(.home, .home-searching) .home-nav .rh-logo img {
-  width: 28px; height: 32px; margin: 0; object-fit: contain; filter: none;
+  width: 28px; height: 32px; object-fit: contain;
 }
-body:is(.home, .home-searching) .home-nav .rh-logo span { display: none; }
-body:is(.home, .home-searching) .home-brand { display: block; font-weight: 760; }
-.home-brand em { color: var(--teal); font-style: normal; }
 body:is(.home, .home-searching) .home-actions { display: flex; align-items: center; gap: 14px; }
 .home-actions :is(a, button) {
   border: 1px solid var(--line); border-radius: 7px; color: var(--accent); background: transparent;

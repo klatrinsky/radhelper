@@ -77,7 +77,7 @@ test('норма, выбор степени для одного сустава �
   await expect(page.locator('#pending')).toBeVisible();
   await expect(protocol).toBeEmpty();
   await expect(conclusion).toBeEmpty();
-  await page.getByRole('button', { name: 'Скопировать протокол' }).click();
+  await page.getByRole('button', { name: 'Скопировать протокол' }).press('Enter');
   await expect(page.locator('#toast')).toContainText('Не заполнено');
   await expect(grade).toBeFocused();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(normalConclusion);
@@ -98,6 +98,99 @@ test('норма, выбор степени для одного сустава �
   await expect(conclusion).toHaveText(normalConclusion);
   await toggle.click();
   await expect(grade).toHaveValue('');
+});
+
+for (const [colorScheme, accent, card, border, warning, header] of [
+  ['light', 'rgb(29, 95, 168)', 'rgb(255, 255, 255)', 'rgb(134, 139, 145)', 'rgb(255, 246, 224)', 'rgb(238, 241, 244)'],
+  ['dark', 'rgb(127, 178, 238)', 'rgb(27, 30, 34)', 'rgb(118, 124, 132)', 'rgb(46, 39, 21)', 'rgb(35, 39, 45)'],
+]) {
+  test(`состояния кнопок и клавиатурный фокус в теме ${colorScheme}`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto(toolUrl);
+    const reset = page.getByRole('button', { name: 'Сбросить', exact: true });
+    const copyProtocol = page.getByRole('button', { name: 'Скопировать протокол', exact: true });
+    const copyConclusion = page.getByRole('button', { name: 'Скопировать заключение', exact: true });
+    const right = joint(page, 'Правая кисть', 'ДМФС II');
+    const left = joint(page, 'Левая кисть', 'ДМФС II');
+
+    await expect(reset).toBeDisabled();
+    await expect(reset).toHaveCSS('background-color', header);
+    await expect(copyProtocol).toHaveCSS('background-color', accent);
+    await expect(copyConclusion).toHaveCSS('border-top-color', accent);
+    await expect(right.toggle).toHaveCSS('background-color', card);
+    await expect(right.toggle).toHaveCSS('border-top-color', border);
+
+    await copyProtocol.focus();
+    await page.keyboard.press('Tab');
+    await expect(right.toggle).toBeFocused();
+    await expect(right.toggle).toHaveCSS('outline-color', accent);
+    await expect(right.toggle).toHaveCSS('outline-width', '2px');
+    await page.keyboard.press('Space');
+    await expect(right.toggle).toHaveCSS('background-color', accent);
+    await expect(right.grade).toHaveCSS('background-color', warning);
+    await expect(reset).toBeEnabled();
+    await expect(copyProtocol).toBeDisabled();
+    await expect(copyConclusion).toBeDisabled();
+    await expect(copyProtocol).toHaveCSS('background-color', header);
+    await expect(copyConclusion).toHaveCSS('background-color', header);
+
+    await page.keyboard.press('Shift+Tab');
+    await expect(copyProtocol).toBeFocused();
+    await expect(copyProtocol).toHaveCSS('outline-color', accent);
+    await expect(copyProtocol).toHaveCSS('outline-width', '2px');
+    await page.keyboard.press('Shift+Tab');
+    await expect(reset).toBeFocused();
+    await expect(reset).toHaveCSS('outline-color', accent);
+    await expect(reset).toHaveCSS('outline-width', '2px');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Tab');
+    await expect(right.grade).toBeFocused();
+    await expect(right.grade).toHaveCSS('outline-color', accent);
+    await right.grade.selectOption('II');
+    await expect(right.toggle).toHaveCSS('background-color', accent);
+    await expect(right.grade).toHaveCSS('background-color', header);
+    await left.toggle.click();
+    await expect(left.toggle).toHaveCSS('background-color', accent);
+    await expect(left.grade).toHaveCSS('background-color', warning);
+    await expect(right.grade).toHaveCSS('background-color', header);
+
+    await page.locator('.study-hints summary').focus();
+    await page.keyboard.press('Shift+Tab');
+    await expect(copyConclusion).toBeFocused();
+    await expect(copyConclusion).toHaveCSS('outline-color', accent);
+    await expect(copyConclusion).toHaveCSS('outline-width', '2px');
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await page.keyboard.press('Enter');
+    await expect(left.grade).toBeFocused();
+    await expect(page.locator('#toast')).toContainText('Не заполнено');
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('');
+
+    await left.grade.selectOption('II');
+    await expect(left.toggle).toHaveCSS('background-color', accent);
+    await expect(copyProtocol).toBeEnabled();
+    await expect(copyConclusion).toBeEnabled();
+    await expectCopy(page, 'протокол', 'В дистальных межфаланговых суставах II пальцев обеих кистей отмечаются краевые остеофиты без сужения суставных щелей.');
+    await expectCopy(page, 'заключение', 'Рентгенологические признаки остеоартроза II степени по Kellgren–Lawrence в дистальных межфаланговых суставах II пальцев обеих кистей.');
+
+    await reset.press('Enter');
+    await expect(reset).toBeDisabled();
+    await expect(right.toggle).toBeFocused();
+    await expect(right.toggle).toHaveCSS('background-color', card);
+    await expect(left.toggle).toHaveCSS('background-color', card);
+    await expect(page.getByRole('combobox')).toHaveCount(0);
+    await expect(copyProtocol).toBeEnabled();
+    await expect(copyConclusion).toBeEnabled();
+    await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+  });
+}
+
+test('шаблон использует сохранённую тему RadHelper', async ({ page }) => {
+  await page.emulateMedia({ colorScheme: 'light' });
+  await page.addInitScript(() => localStorage.setItem('rh-theme', 'dark'));
+  await page.goto(toolUrl);
+  await expect(page.locator('html')).toHaveCSS('color-scheme', 'dark');
+  await expect(page.getByRole('button', { name: 'Скопировать протокол', exact: true })).toHaveCSS('background-color', 'rgb(127, 178, 238)');
 });
 
 test('группировка по суставам, сторонам и степеням, снятие выбора и сброс', async ({ page }) => {

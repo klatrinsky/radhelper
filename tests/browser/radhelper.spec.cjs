@@ -75,7 +75,7 @@ test('Логотип LabHelper ведёт на главную из памято�
   await expect(page).toHaveURL('/?lab#retrieve');
   await expect(labLogo).toBeVisible();
   await expect(labLogo.locator('img')).toHaveAttribute('src', 'radhelper-workflow/illustrations/brand-cat.png');
-  await expect(labLogo.locator('.rh-lab')).toBeVisible();
+  await expect(labLogo.locator('.rh-wordmark')).toHaveText('LabHelper');
   await expect(labLogo).toHaveAttribute('href', './?lab');
   await labLogo.click();
   await expect(page).toHaveURL('/?lab');
@@ -363,6 +363,7 @@ test('отдельные страницы открываются напряму�
   const pages = {
     'disc-location': 'Локализация выпячивания диска',
     fractures: 'Конструктор переломов',
+    'hand-oa': 'Остеоартроз суставов кистей',
     'leg-arteries': 'Артерии нижних конечностей',
     'lung-segments': 'Рентгенография ОГК',
     terms: 'Условия использования RadHelper',
@@ -375,9 +376,14 @@ test('отдельные страницы открываются напряму�
     await expect(logo).toHaveJSProperty('href', new URL('/#radhelper', page.url()).href);
     await expect(logo).toHaveCSS('height', '44px');
     await expect(logo.locator('img')).toHaveAttribute('src', '../assets/img/brand-slice.png');
-    for (const [theme, color] of [['light', 'rgb(0, 0, 0)'], ['dark', 'rgb(244, 246, 247)']]) {
+    for (const [theme, color, accent] of [
+      ['light', 'rgb(31, 35, 40)', 'rgb(0, 122, 128)'],
+      ['dark', 'rgb(230, 232, 235)', 'rgb(77, 213, 206)'],
+    ]) {
       await page.emulateMedia({ colorScheme: theme });
-      await expect(logo.locator('.rh-rad')).toHaveCSS('background-color', color);
+      await expect(logo.locator('.rh-wordmark')).toHaveCSS('color', color);
+      await expect(logo.locator('em')).toHaveCSS('color', accent);
+      await expect(logo.locator('img')).toHaveCSS('filter', 'none');
       const { x, width } = await logo.boundingBox();
       expect(x).toBeGreaterThanOrEqual(0);
       expect(x + width).toBeLessThanOrEqual(page.viewportSize().width);
@@ -387,6 +393,53 @@ test('отдельные страницы открываются напряму�
     await expect(page.locator('#catalog')).toBeVisible();
   }
 });
+
+test('рабочие страницы используют цветные логотипы главных', async ({ page }) => {
+  for (const [name, routes] of [
+    ['RadHelper', ['/', brainProtocol, '/?updates']],
+    ['LabHelper', ['/?lab', '/?lab#egfr', '/?lab#retrieve', '/?lab&updates']],
+  ]) {
+    const accessibleName = name === 'RadHelper' ? 'На главную RadHelper' : 'LabHelper — на главную';
+    const logo = page.getByRole('link', { name: accessibleName, exact: true });
+    const colors = new Map();
+    for (const [index, path] of routes.entries()) {
+      await page.goto(path);
+      await expect(logo.locator('.rh-wordmark')).toHaveText(name);
+      await expect(logo.locator('img')).toHaveCSS('filter', 'none');
+      await expect(logo).toHaveCSS('height', '44px');
+      const source = await logo.locator('img').getAttribute('src');
+      expect(source).toBe(name === 'RadHelper' ? 'assets/img/brand-slice.png' : 'radhelper-workflow/illustrations/brand-cat.png');
+      for (const colorScheme of ['light', 'dark']) {
+        await page.emulateMedia({ colorScheme });
+        const color = await logo.locator('em').evaluate(el => getComputedStyle(el).color);
+        if (index === 0) colors.set(colorScheme, color);
+        else expect(color).toBe(colors.get(colorScheme));
+      }
+    }
+  }
+});
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`переломы и условия использования используют общую палитру в теме ${colorScheme}`, async ({ page }) => {
+    const [bg, ink, line, accent] = colorScheme === 'light'
+      ? ['rgb(247, 247, 245)', 'rgb(31, 35, 40)', 'rgb(220, 223, 227)', 'rgb(29, 95, 168)']
+      : ['rgb(18, 20, 23)', 'rgb(230, 232, 235)', 'rgb(46, 51, 58)', 'rgb(127, 178, 238)'];
+    await page.emulateMedia({ colorScheme: colorScheme === 'light' ? 'dark' : 'light' });
+    await page.addInitScript(theme => localStorage.setItem('rh-theme', theme), colorScheme);
+    for (const [path, header, link] of [
+      ['fractures', '.topbar', 'footer a[href="../"]'],
+      ['terms', 'header', '#license-text a[href="https://radhelper.ru/"]'],
+    ]) {
+      await page.goto('/pages/' + path + '.html');
+      await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme);
+      await expect(page.locator('body')).toHaveCSS('background-color', bg);
+      await expect(page.locator('main')).toHaveCSS('color', ink);
+      await expect(page.locator(header)).toHaveCSS('border-bottom-color', line);
+      await expect(page.locator(link)).toHaveCSS('color', accent);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+    }
+  });
+}
 
 test('поиск открывает подходящий шаблон', async ({ page }) => {
   await page.goto('/');

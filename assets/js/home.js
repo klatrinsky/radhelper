@@ -4,13 +4,6 @@
   const system = window.matchMedia?.("(prefers-color-scheme: dark)");
   const key = "rh-theme";
 
-  try {
-    const saved = localStorage.getItem(key);
-    if (saved === "dark" || saved === "light") root.dataset.theme = saved;
-  } catch {
-    // При недоступном хранилище тема действует до перезагрузки.
-  }
-
   const isDark = () => root.dataset.theme === "dark" || (!root.dataset.theme && system?.matches);
   function updateThemeButton() {
     const dark = isDark();

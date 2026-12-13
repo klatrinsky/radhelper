@@ -3,6 +3,8 @@
   const protocol = root.querySelector("#protocol");
   const conclusion = root.querySelector("#conclusion");
   const pending = root.querySelector("#pending");
+  const reset = root.querySelector(".reset");
+  const copyButtons = root.querySelectorAll(".copy, .copy-conclusion");
   const digits = ["II", "III", "IV", "V"];
   const groups = [
     { title: "Дистальные межфаланговые", abbreviation: "ДМФС", joints: digits,
@@ -43,7 +45,7 @@
               return `
                 <span class="joint-choice">
                   <button type="button" class="ms-chip" aria-label="${label}" aria-pressed="false">${joint}</button>
-                  <select class="sel" aria-label="Степень · ${side.title} · ${label}" hidden>
+                  <select class="sel" aria-label="Степень · ${side.title} · ${label}" required hidden>
                     <option value="">Степень</option>${gradeOptions}
                   </select>
                 </span>`;
@@ -93,6 +95,9 @@
     const chosen = joints.filter(({ grade }) => !grade.hidden);
     pending.hidden = chosen.every(({ grade }) => grade.value);
     pending.textContent = pending.hidden ? "" : "Укажите степень для всех выбранных суставов.";
+    reset.disabled = !chosen.length;
+    // Кнопки остаются в порядке Tab, чтобы показать, какие степени нужно заполнить.
+    for (const button of copyButtons) button.setAttribute("aria-disabled", String(!pending.hidden));
     const descriptions = [];
     const conclusions = [];
     for (const grade of grades.toReversed()) {
@@ -118,7 +123,7 @@
     });
     grade.addEventListener("change", render);
   }
-  root.querySelector(".reset").addEventListener("click", () => {
+  reset.addEventListener("click", () => {
     for (const { chip, grade } of joints) {
       chip.setAttribute("aria-pressed", "false");
       grade.hidden = true;
@@ -126,6 +131,7 @@
       grade.classList.remove("miss");
     }
     render();
+    joints[0].chip.focus();
   });
   window.RH_CLIPBOARD.bindForm(root);
   window.RH_CLIPBOARD.bindTemplate(root, {

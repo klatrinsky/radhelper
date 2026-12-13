@@ -7,30 +7,39 @@
   <link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/css/base.css">
   <link rel="stylesheet" href="../assets/css/brand.css">
+  <link rel="stylesheet" href="../radhelper-workflow/styles/palette.css">
   <link rel="stylesheet" href="../assets/css/main.css">
   <link rel="stylesheet" href="../radhelper-workflow/styles/share.css">
   <script defer src="../assets/js/clipboard.js"></script>
   <script defer src="../radhelper-workflow/js/share.js"></script>
+  <script src="../assets/js/theme.js"></script>
   <script defer src="../assets/js/hand-oa.js"></script>
   <style>
-    :root { color-scheme: light dark; }
+    @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { color-scheme: dark; } }
+    :root[data-theme="dark"] { color-scheme: dark; }
     main.wrap { padding-block: 20px 36px; }
     h1 { margin: 0 0 12px; font-size: clamp(1.35rem, 4vw, 1.8rem); line-height: 1.2; }
     h2 { margin: 0 0 4px; font-size: 1rem; }
     .sheet-bar .btns { margin-left: auto; }
+    .sheet-bar .reset { border: 1px solid var(--line-strong); border-radius: 8px; color: var(--ink); }
+    .sheet :is(button:disabled, button[aria-disabled="true"]) {
+      border: 1px solid var(--line); background: var(--head); color: var(--muted); cursor: not-allowed;
+    }
     .hands { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; padding: 14px; }
     .joint-group { margin: 0 0 8px; padding: 0; border: 0; min-inline-size: 0; }
     .joint-group legend { padding: 0; font-size: .85rem; color: var(--muted); }
     .joint-group .ms-box { display: flex; padding-top: 3px; }
     .joint-choice { display: inline-flex; gap: 4px; align-items: center; }
     .joint-choice .ms-chip { min-width: 38px; min-height: 34px; }
+    .joint-choice .ms-chip[aria-pressed="false"] { border-color: var(--line-strong); }
     .joint-choice .sel { min-height: 34px; font-size: 1rem; }
-    .joint-choice .sel.miss { outline: 2px solid var(--err); outline-offset: 1px; }
+    .joint-choice .sel:invalid { border-bottom-color: var(--warn); background: var(--warn-bg); color: var(--warn); }
+    .joint-choice .sel.miss { border-bottom-color: var(--err); }
     .joint-choice :focus-visible, .reset:focus-visible, .copy:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
     .tpl { border-top: 1px solid var(--line); font: inherit; white-space: normal; }
     .tpl p { margin: 0 0 4px; white-space: pre-line; }
     .tpl-conclusion { border-inline-start: 0; background: var(--head); }
-    #pending { color: var(--muted); font-size: .9rem; }
+    #pending { color: var(--warn); font-size: .9rem; }
     .study-hints { margin-top: 12px; font-size: .9rem; }
     .study-hints a { color: var(--accent); }
     .study-hints ul { padding-inline-start: 1.25em; }
@@ -44,7 +53,7 @@
 <body>
   <header class="top">
     <div class="wrap bar">
-      <a class="rh-logo rh-nav-logo" href="../#radhelper" aria-label="На главную RadHelper"><img src="../assets/img/brand-slice.png" alt=""><span class="rh-rad"></span><span class="rh-helper"></span></a>
+      <a class="rh-logo rh-nav-logo" href="../#radhelper" aria-label="На главную RadHelper"><img src="../assets/img/brand-slice.png" alt=""><b class="rh-wordmark">Rad<em>Helper</em></b></a>
     </div>
   </header>
   <main class="wrap">
@@ -54,7 +63,7 @@
     <div class="sheet" id="hand-oa">
       <div class="sheet-bar actions">
         <div class="btns">
-          <button type="button" class="reset">Сбросить</button>
+          <button type="button" class="reset" disabled>Сбросить</button>
           <button type="button" class="copy">Скопировать протокол</button>
         </div>
       </div>
