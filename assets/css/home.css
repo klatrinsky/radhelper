@@ -157,6 +157,7 @@ body:is(.home, .home-searching) .home-footer {
   body:is(.home, .home-searching) .home-nav .rh-logo img { width: 21px; height: 25px; }
   body:is(.home, .home-searching) .home-actions { gap: 6px; }
   .home-actions :is(a, button) { font-size: 13px; padding: 7px; }
+  .home-actions .side-link { white-space: normal; }
   #homeTheme { min-width: 32px; padding-inline: 6px; }
   body:is(.home, .home-searching) > main.wrap { padding-bottom: 24px; }
   body:is(.home, .home-searching) .home-hero { margin-top: 20px; border-radius: 11px; padding: 21px 16px 16px; }
