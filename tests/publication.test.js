@@ -41,16 +41,26 @@ test('опубликованные метки имеют даты и ведут 
   }
 });
 
-test('выпуски датированы, имеют уникальные адреса и укладываются в редакционный лимит', () => {
+test('записи и выпуски датированы, имеют уникальные адреса и укладываются в редакционный лимит', () => {
   for (const source of ['content/news.md', 'content/news_lab.md']) {
     const ids = new Set();
     const releases = read(source).split(/^# /m).slice(1);
     assert.ok(releases.length > 0, source);
-    for (const [index, release] of releases.entries()) {
+    let firstRelease = true;
+    for (const release of releases) {
       const [heading, ...lines] = release.split(/\r?\n/);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(heading)) {
+        assert.notEqual(startOf(heading), null, heading);
+        const id = 'news-' + heading;
+        assert.equal(ids.has(id), false, heading);
+        ids.add(id);
+        assert.match(lines.find(line => line.trim()) ?? '', /^[-*] /, heading);
+        continue;
+      }
       const match = heading.match(/\{date=([^ ]+) week=([^ }]+)(?: id=([a-z0-9-]+))?\}$/);
       assert.ok(match, heading);
-      const [, date, week, id = date] = match;
+      const [, date, week, releaseId = date] = match;
+      const id = 'release-' + releaseId;
       assert.notEqual(startOf(date), null, heading);
       assert.notEqual(startOf(week), null, heading);
       assert.equal(new Date(week).getUTCDay(), 1, heading);
@@ -58,7 +68,7 @@ test('выпуски датированы, имеют уникальные ад�
       ids.add(id);
       const editorial = lines.join('\n').split(/^## /m)[0].split('\n')
         .filter(line => line.trim() && !/^(?:!\[|> |[-*] )/.test(line));
-      if (index === 0 || editorial.length) {
+      if (firstRelease || editorial.length) {
         assert.ok(editorial.length, heading);
         assert.ok(Array.from(editorial.join('\n\n')).length <= 5000, heading);
         assert.match(editorial.join('\n'), /\]\((?:\?|\.\/)/, heading);
@@ -66,6 +76,7 @@ test('выпуски датированы, имеют уникальные ад�
         assert.ok(lines.some(line => /^[-*] /.test(line)), heading);
       }
       assert.ok(lines.filter(line => line.startsWith('![')).length <= 1, heading);
+      firstRelease = false;
     }
   }
 });

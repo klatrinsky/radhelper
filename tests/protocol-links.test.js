@@ -320,8 +320,13 @@ test("история сохраняет полные записи, анонсы 
     assert.equal(archive.hidden, false);
     assert.equal($("#news"), null);
     const source = read("content/" + filename);
-    const dates = [...new Set([...source.matchAll(/\{date=(\d{4}-\d{2}-\d{2})/g)].map(match => match[1]))].sort().reverse();
+    const datedEntries = [...source.matchAll(/^# (\d{4}-\d{2}-\d{2})\r?$/gm)].map(match => match[1]);
+    const releaseDates = [...source.matchAll(/\{date=(\d{4}-\d{2}-\d{2})/g)].map(match => match[1]);
+    const dates = [...new Set([...datedEntries, ...releaseDates])].sort().reverse();
     assert.deepEqual([...archive.querySelectorAll("h2 time")].map(time => time.dateTime), dates);
+    for (const date of datedEntries) {
+      assert.equal(archive.querySelector(`#news-${date}`)?.closest(".news-day").querySelector("time").dateTime, date);
+    }
     assert.equal(archive.querySelector("details"), null);
     const entries = source.split("\n").filter(line => /^[-*] /.test(line));
     assert.equal(archive.querySelectorAll("li").length, entries.length);
