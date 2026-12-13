@@ -6,6 +6,19 @@
   const noIschemia = "Ранние КТ-признаки ишемии " + mcaTerritories + " не выявлены.";
   const negativeConclusion = "Внутричерепное кровоизлияние и ранние КТ-признаки ишемии " + mcaTerritories + " не выявлены.";
   const sideOptions = '<option value="">Выберите сторону</option><option>справа</option><option>слева</option><option>с обеих сторон</option>';
+  const locationSides = new Map([
+    ["справа", "справа"], ["правой", "справа"], ["правого", "справа"], ["правом", "справа"],
+    ["слева", "слева"], ["левой", "слева"], ["левого", "слева"], ["левом", "слева"]
+  ]);
+  const namedAspectsZones = [
+    ["I", /^(?:островков(?:ая|ой) кор[аеы]|остров(?:ок|к[аеу]))$/u],
+    ["C", /^головк[аеи] хвостатого ядра$/u],
+    ["L", /^чечевицеобразн(?:ое ядро|ом ядре|ого ядра)$/u],
+    ["IC", /^внутренн(?:яя капсула|ей капсул[еы])$/u]
+  ];
+  const corticalAspectsZones = {
+    передн: ["M1", "M4"], латеральн: ["M2", "M5"], задн: ["M3", "M6"]
+  };
 
   const structureFields = ["mass-effect", "midline", "ventricles", "cisterns"];
   const ventricularFindings = {
@@ -16,6 +29,19 @@
     compressed: "Базальные цистерны сдавлены.",
     effaced: "Базальные цистерны не прослеживаются."
   };
+
+  function aspectsZoneForLocation(location, side) {
+    // Проверяем только однозначную локализацию. Сторону берём из поля формы.
+    const words = location.toLowerCase().replace(/[.,;:]+$/, "").split(/\s+/);
+    if (words.some(word => locationSides.has(word) && locationSides.get(word) !== side)) return;
+    const region = words.filter(word => !locationSides.has(word)).join(" ")
+      .replace(/^во? (?:области )?/u, "");
+    const code = region.match(/^(?:зон[ае] )?([a-zмс]+\d?)(?: по aspects)?$/u)?.[1];
+    if (code) return code.toUpperCase().replace("М", "M").replace("С", "C");
+    const cortical = region.match(/^(передн|латеральн|задн)(?:ей|ой|яя|ая) корков(?:ой зоне|ая зона) (на уровне|выше) базальных ядер$/u);
+    if (cortical) return corticalAspectsZones[cortical[1]][cortical[2] === "выше" ? 1 : 0];
+    return namedAspectsZones.find(([, pattern]) => pattern.test(region))?.[0];
+  }
 
   window.createStrokeTemplate = function (root, onChange) {
     root.className = "stroke-template";
@@ -131,6 +157,13 @@
       if (ischemia.value === "no" && (mark === "affected" || mark === "doubtful")) ischemia.value = "";
       refresh();
     });
+    const locations = root.querySelector("#stroke-locations");
+    locations.append(
+      new Option("", "в головке хвостатого ядра"),
+      new Option("", "в чечевицеобразном ядре"),
+      new Option("", "во внутренней капсуле"),
+      ...aspects.codes.map(code => new Option("", "в зоне " + code + " по ASPECTS"))
+    );
 
     function location(kind) {
       const side = value(kind + "-side");
@@ -240,21 +273,23 @@
     });
     refresh();
 
-    function insularConflict() {
-      if (ischemia.value !== "yes" ||
-          !/(?<!\p{L})(?:островков\p{L}*\s+кор\p{L}+|островк[аеу])(?!\p{L})/iu.test(value("ischemia-location"))) return;
+    function aspectsConflict() {
+      if (ischemia.value !== "yes") return;
       const side = value("ischemia-side");
-      const conflicts = aspects.normalSides("I").filter(normalSide => side === normalSide || side === "с обеих сторон");
+      if (!side || side === "midline") return;
+      const zone = aspectsZoneForLocation(value("ischemia-location"), side);
+      if (!zone) return;
+      const conflicts = aspects.normalSides(zone).filter(normalSide => side === normalSide || side === "с обеих сторон");
       if (!conflicts.length) return;
       return {
         el: field("ischemia-location"),
         required: true,
-        message: `Убедительные признаки ишемии в островковой коре противоречат отметке зоны I «Без изменений» ${conflicts.join(" и ")}. Проверьте локализацию и схему ASPECTS.`
+        message: `Убедительные признаки ишемии противоречат отметке зоны ${zone} «Без изменений» ${conflicts.join(" и ")}. Проверьте локализацию и схему ASPECTS.`
       };
     }
 
     return () => {
-      const conflict = insularConflict();
+      const conflict = aspectsConflict();
       if (conflict) return [conflict];
       const required = ["bleeding", "ischemia", ...structureFields];
       if (!bleedingFields.hidden) required.push("type", "bleeding-side", "bleeding-location");

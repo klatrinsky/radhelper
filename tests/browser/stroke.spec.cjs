@@ -277,3 +277,88 @@ test('противоречие между ишемией островковой 
   await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
   await expect(page.locator('#toast')).toContainText(warning);
 });
+
+test('ASPECTS проверяет локализацию во всех десяти зонах и сохраняет введённые данные', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(protocol);
+  await quick(page).click();
+  await page.getByRole('combobox', { name: 'Ранние КТ-признаки ишемии', exact: true }).selectOption('yes');
+  const side = page.getByLabel('Сторона ишемических изменений');
+  const location = page.getByLabel('Локализация ишемических изменений');
+  const signs = page.getByLabel('Наблюдаемые признаки');
+  await side.selectOption('справа');
+  await signs.fill('снижение плотности');
+  await page.getByText('Схема ASPECTS', { exact: true }).click();
+  const scheme = page.locator('.aspects-picker');
+  await scheme.getByLabel('Сторона для подтверждения').selectOption('right');
+  await scheme.getByRole('button', { name: 'Подтвердить отсутствие изменений в остальных зонах' }).click();
+  const status = scheme.getByRole('status');
+  const toast = page.locator('#toast');
+  const copyConclusion = page.getByRole('button', { name: 'Скопировать заключение', exact: true });
+
+  await page.evaluate(() => navigator.clipboard.writeText('Прежний текст'));
+  const cases = [
+    ['C', 'в головке правого хвостатого ядра'],
+    ['I', 'в области островка'],
+    ['L', 'в чечевицеобразном ядре'],
+    ['IC', 'во внутренней капсуле'],
+    ['M1', 'в передней корковой зоне на уровне базальных ядер'],
+    ['M2', 'в латеральной корковой зоне на уровне базальных ядер'],
+    ['M3', 'в задней корковой зоне на уровне базальных ядер'],
+    ['M4', 'в передней корковой зоне выше базальных ядер'],
+    ['M5', 'в зоне М5 по ASPECTS'],
+    ['M6', 'в задней корковой зоне выше базальных ядер']
+  ];
+  for (const [zone, text] of cases) {
+    await location.fill(text);
+    await copyConclusion.click();
+    await expect(toast).toContainText(`отметке зоны ${zone} «Без изменений» справа`);
+    await expect(location).toHaveValue(text);
+  }
+  await expect(side).toHaveValue('справа');
+  await expect(signs).toHaveValue('снижение плотности');
+  const caudate = scheme.locator('[data-side="right"][data-zone="C"]');
+  await expect(scheme.locator('[data-side="right"][data-state="normal"]')).toHaveCount(10);
+  await expect(status).toContainText('ASPECTS справа — 10/10');
+  await location.fill('в головке хвостатого ядра');
+  await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect(toast).toContainText('отметке зоны C «Без изменений» справа');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('Прежний текст');
+
+  await caudate.press('Enter');
+  await expect(caudate).toHaveAttribute('data-state', 'affected');
+  expect(await copyText(page, 'Скопировать протокол')).toContain('ASPECTS справа — 9 баллов (C).');
+  expect(await copyText(page, 'Скопировать заключение')).toContain('в зоне C справа (ASPECTS справа — 9 баллов).');
+});
+
+test('ASPECTS учитывает только однозначную зону на выбранной стороне', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(protocol);
+  await quick(page).click();
+  await page.getByRole('combobox', { name: 'Ранние КТ-признаки ишемии', exact: true }).selectOption('yes');
+  await page.getByText('Схема ASPECTS', { exact: true }).click();
+  const scheme = page.locator('.aspects-picker');
+  await scheme.getByLabel('Сторона для подтверждения').selectOption('right');
+  await scheme.getByRole('button', { name: 'Подтвердить отсутствие изменений в остальных зонах' }).click();
+  const location = page.getByLabel('Локализация ишемических изменений');
+  const side = page.getByLabel('Сторона ишемических изменений');
+
+  for (const [selectedSide, text] of [
+    ['слева', 'в головке хвостатого ядра'],
+    ['midline', 'в зоне C по ASPECTS'],
+    ['справа', 'в бассейне средней мозговой артерии'],
+    ['справа', 'в хвостатом ядре'],
+    ['справа', 'в головке хвостатого ядра или в островковой коре'],
+    ['справа', 'в латеральной корковой зоне'],
+    ['справа', 'в головке левого хвостатого ядра']
+  ]) {
+    await side.selectOption(selectedSide);
+    await location.fill(text);
+    expect(await copyText(page, 'Скопировать заключение')).toContain('ASPECTS справа — 10 баллов');
+  }
+
+  await location.fill('в зоне C по ASPECTS');
+  await side.selectOption('с обеих сторон');
+  await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
+  await expect(page.locator('#toast')).toContainText('отметке зоны C «Без изменений» справа');
+});

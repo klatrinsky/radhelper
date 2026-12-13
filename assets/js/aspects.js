@@ -31,7 +31,7 @@
       ]
     }
   ];
-  const codes = levels.flatMap(({ zones }) => zones.map(([code]) => code));
+  const codes = Object.freeze(levels.flatMap(({ zones }) => zones.map(([code]) => code)));
   const stateNames = {
     affected: "Ранние ишемические изменения",
     doubtful: "Сомнительно",
@@ -195,6 +195,7 @@
     update();
 
     return {
+      codes,
       scores,
       normalSides(code) {
         return Object.keys(marks).filter(side => marks[side].get(code) === "normal").map(side => sides[side]);
