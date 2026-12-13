@@ -192,14 +192,25 @@ test('ссылки из выпуска врача открывают нужны�
   const url = '/?updates#release-2026-12-04';
   await page.goto(url);
   const links = page.locator('#release-2026-12-04 a[href^="./?protocol="]');
-  await expect(links).toHaveCount(17);
-  const hrefs = await links.evaluateAll(items => [...new Set(items.map(item => item.search))]);
-  expect(hrefs.length).toBe(8);
-  for (const href of hrefs) {
+  const protocols = [
+    'cta-bca-stenosis',
+    'cta-legs',
+    'cta-thoracoabdominal-aorta',
+    'ct-spine-lumbar',
+    'xr-pelvis',
+    'xr-shoulder',
+    'xr-shoulder-oa',
+    'xr-spine-lumbar'
+  ];
+  const hrefs = protocols.map(protocol => `?protocol=${protocol}`);
+  await expect.poll(() =>
+    links.evaluateAll(items => [...new Set(items.map(item => item.search))].sort())
+  ).toEqual([...hrefs].sort());
+  for (const protocol of protocols) {
+    const href = `?protocol=${protocol}`;
     await page.goto(url);
     await page.locator(`#release-2026-12-04 a[href="./${href}"]`).first().click();
     await expect(page).toHaveURL('/' + href);
-    const protocol = new URLSearchParams(href).get('protocol');
     await expect(page.locator('#study')).toHaveAttribute('data-src', `content/templates/${protocol}.md`);
     await expect(page.locator('#news')).toBeHidden();
   }
