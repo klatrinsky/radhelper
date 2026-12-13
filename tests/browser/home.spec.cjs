@@ -104,10 +104,10 @@ test('главная ведёт к шаблонам, справочникам, �
   await tools(page).getByRole('link', { name: 'КТ головного мозга без контрастирования' }).click();
   await expect(page).toHaveURL('/radhelper-workflow/?study=ct-brain');
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('КТ головного мозга без контрастирования');
-  await page.getByRole('link', { name: 'На главную LabHelper' }).click();
+  await page.getByRole('link', { name: 'LabHelper — на главную' }).click();
   await expect(page).toHaveURL('/?lab');
   await quick(page).getByRole('link', { name: 'Карты КТ', exact: true }).click();
   await expect(page).toHaveURL('/radhelper-workflow/');
-  await page.getByRole('link', { name: 'На главную LabHelper' }).click();
+  await page.getByRole('link', { name: 'LabHelper — на главную' }).click();
   await expect(tools(page)).toBeVisible();
 });

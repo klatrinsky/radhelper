@@ -52,7 +52,7 @@ test('На главной RadHelper логотип расположен в ша�
   await expect.poll(async () => (await logo.boundingBox()).width).toBe(homeLogo.width);
 });
 
-test('Логотип LabHelper ведёт на главную из справочных и экстренных разделов', async ({ page }) => {
+test('Логотип LabHelper ведёт на главную из памяток и Workflow', async ({ page }) => {
   const labLogo = page.getByRole('link', { name: 'LabHelper — на главную' });
   const radLogo = page.getByRole('link', { name: 'На главную RadHelper' });
 
@@ -63,7 +63,7 @@ test('Логотип LabHelper ведёт на главную из справо�
   await page.getByRole('link', { name: 'Для лаборанта' }).click();
   await expect(labLogo).toBeVisible();
   await expect(radLogo).toBeHidden();
-  await expect(labLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-cat.png');
+  await expect(labLogo.locator('img')).toHaveAttribute('src', 'radhelper-workflow/illustrations/brand-cat.png');
   await expect(labLogo.locator('img')).toHaveJSProperty('naturalWidth', 328);
   await expect(labLogo).toHaveAttribute('href', './?lab');
   const { x, width } = await labLogo.boundingBox();
@@ -74,7 +74,7 @@ test('Логотип LabHelper ведёт на главную из справо�
   await page.getByRole('button', { name: 'Как подтянуть старое исследование' }).click();
   await expect(page).toHaveURL('/?lab#retrieve');
   await expect(labLogo).toBeVisible();
-  await expect(labLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-cat.png');
+  await expect(labLogo.locator('img')).toHaveAttribute('src', 'radhelper-workflow/illustrations/brand-cat.png');
   await expect(labLogo.locator('.rh-lab')).toBeVisible();
   await expect(labLogo).toHaveAttribute('href', './?lab');
   await labLogo.click();
@@ -86,6 +86,15 @@ test('Логотип LabHelper ведёт на главную из справо�
   await labLogo.click();
   await expect(page).toHaveURL('/?lab');
   await expect(page.locator('#labLinks')).toBeVisible();
+
+  for (const route of ['/radhelper-workflow/', '/radhelper-workflow/?study=ct-brain']) {
+    await page.goto(route);
+    await expect(labLogo).toBeVisible();
+    await expect(page.getByRole('link', { name: 'На главную LabHelper', exact: true })).toHaveCount(0);
+    await expect(labLogo.locator('img')).toHaveJSProperty('naturalWidth', 328);
+    await labLogo.press('Enter');
+    await expect(page).toHaveURL('/?lab');
+  }
 });
 
 test('подвал показывает условия и четыре подписанные иконки в одном ряду', async ({ page }) => {
@@ -184,6 +193,31 @@ test('подвал центрирует ссылки и иконки в разд
         y + height <= sos.y || sos.y + sos.height <= y,
         url
       ).toBe(true);
+    }
+  }
+});
+
+test('общие иконки подвала видны на главных, в архивах и отдельных инструментах', async ({ page }) => {
+  const routes = [
+    '/', '/lab/', '/?updates', '/?lab&updates',
+    '/pages/fractures.html', '/pages/hand-oa.html', '/pages/disc-location.html',
+    '/pages/leg-arteries.html', '/pages/lung-segments.html', '/pages/terms.html',
+    '/radhelper-workflow/', '/radhelper-workflow/?study=ct-brain',
+  ];
+  const contacts = page.getByRole('contentinfo').getByRole('navigation', { name: 'Контакты и поддержка проекта' });
+  const links = contacts.getByRole('link');
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme });
+    for (const route of routes) {
+      await page.goto(route);
+      await expect(contacts, route).toBeVisible();
+      await expect(links).toHaveCount(4);
+      await expect(contacts.locator('img')).toHaveJSProperty('naturalWidth', 108);
+      for (const link of await links.all()) {
+        await expect(link).toHaveCSS('color', colorScheme === 'dark' ? 'rgb(127, 178, 238)' : 'rgb(29, 95, 168)');
+        await expect(link).toHaveCSS('width', '44px');
+        await expect(link.locator('svg, img')).toHaveCSS('width', '22px');
+      }
     }
   }
 });
@@ -640,6 +674,7 @@ test('SOS открывает памятки с клавиатуры и возв�
   const navigation = page.getByRole('navigation', { name: 'Навигация по экстренным памяткам' });
   await expect(page).toHaveURL('/?lab#sos-anaphylaxis');
   await expect(anaphylaxis).toBeFocused();
+  await expect(page.locator('#sos-anaphylaxis a[href^="tel:"]')).toHaveCount(0);
   await expect(sos).toBeHidden();
   await expect(extravasation).toBeHidden();
   await page.keyboard.press('Shift+Tab');

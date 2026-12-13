@@ -135,7 +135,7 @@ body.home-searching .sos-fab:not([hidden]) { display: none; }
 .home-tools .soslinks :is(a, button):hover { text-decoration: underline; }
 
 body:is(.home, .home-searching) footer.wrap { width: 100%; max-width: none; margin: 0; padding: 0; }
-body:is(.home, .home-searching) footer > :is(p, .footer-links) { display: none; }
+body:is(.home, .home-searching) footer > p { display: none; }
 body:is(.home, .home-searching) .home-footer {
   display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px 22px; padding-block: 18px;
   border-top: 1px solid var(--line); color: var(--muted); font-size: 14px;

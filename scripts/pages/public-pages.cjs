@@ -2,6 +2,7 @@ const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs'
 const { dirname, join, relative } = require('node:path');
 const { runInNewContext } = require('node:vm');
 const components = require('../../assets/js/components.js');
+const footerLinks = require('../../radhelper-workflow/js/footer-links.js');
 const { catalog } = require('../../radhelper-workflow/js/catalog.mjs');
 const { studyMarkup } = require('../../radhelper-workflow/js/study-markup.mjs');
 const { validateStudy } = require('../../radhelper-workflow/js/validate-study.mjs');
@@ -27,6 +28,11 @@ function replace(html, marker, value) {
 function writePublicPages(output) {
   const read = path => readFileSync(join(output, path), 'utf8');
   function write(path, value) {
+    if (path.endsWith('.html') && value.includes(footerLinks.marker)) {
+      const script = /<script defer src="([^"]*)js\/footer-links\.js"><\/script>\n/;
+      const [, workflowPath] = value.match(script);
+      value = replace(value, footerLinks.marker, footerLinks.render(workflowPath)).replace(script, '');
+    }
     const file = join(output, path);
     mkdirSync(dirname(file), { recursive: true });
     writeFileSync(file, value);
@@ -260,7 +266,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
         'Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.');
     }
     const secondaryLogo = lab ? 'brand-slice.png' : 'brand-cat.png';
-    html = html.replace(/src="(assets\/img\/(brand-cat|brand-slice)\.png)"/g, (_, src, name) => {
+    html = html.replace(/src="((?:assets\/img\/|radhelper-workflow\/illustrations\/)(brand-cat|brand-slice)\.png)"/g, (_, src, name) => {
       const [, width, height] = name === 'brand-cat' ? [name, 328, 370] : [name, 164, 185];
       return `src="${src}" width="${width}" height="${height}"${src.endsWith(secondaryLogo) ? ' loading="lazy"' : ''}`;
     });
@@ -368,6 +374,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     const file = 'pages/' + id + '.html';
     write(file, replace(read(file), '</head>', '<meta name="robots" content="noindex">\n</head>'));
   }
+  for (const file of ['pages/hand-oa.html', 'pages/terms.html']) write(file, read(file));
 
   write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

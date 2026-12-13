@@ -1,21 +1,3 @@
-
-  :root {
-    --bg: #f7f7f5; --card: #ffffff; --ink: #1f2328; --muted: #5f6670;
-    --line: #dcdfe3; --line-strong: #868b91; --head: #eef1f4; --accent: #1d5fa8;
-    --warn-bg: #fff6e0; --warn: #7a5200; --err: #b42318; --good: #1e7a3c;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) {
-      --bg: #121417; --card: #1b1e22; --ink: #e6e8eb; --muted: #9aa3ad;
-      --line: #2e333a; --line-strong: #767c84; --head: #23272d; --accent: #7fb2ee;
-      --warn-bg: #2e2715; --warn: #e9c46a; --err: #ff8a80; --good: #6fcf8a;
-    }
-  }
-  :root[data-theme="dark"] {
-      --bg: #121417; --card: #1b1e22; --ink: #e6e8eb; --muted: #9aa3ad;
-      --line: #2e333a; --line-strong: #767c84; --head: #23272d; --accent: #7fb2ee;
-      --warn-bg: #2e2715; --warn: #e9c46a; --err: #ff8a80; --good: #6fcf8a;
-    }
   * { box-sizing: border-box; }
   html { -webkit-text-size-adjust: 100%; scroll-padding-top: 76px; }
   body { margin: 0; background: var(--bg); color: var(--ink);
@@ -388,32 +370,9 @@
 
   .empty { text-align: center; color: var(--muted); padding: 24px 0; }
   footer.wrap { color: var(--muted); text-align: center; font-size: 0.72rem;
-    padding: 16px 12px max(32px, env(safe-area-inset-bottom)); }
+    padding: 16px 12px 0; }
   footer p { margin: 0 0 4px; }
   footer a { color: inherit; }
-  .footer-links { display: inline-flex; gap: 8px; margin-top: 8px; vertical-align: top; }
-  .footer-links a {
-    position: relative; display: grid; place-items: center; width: 44px; height: 44px;
-    border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--accent);
-    text-decoration: none;
-  }
-  .footer-links svg { display: block; width: 22px; height: 22px; }
-  .footer-links img { display: block; border-radius: 50%; }
-  .footer-links a::after {
-    content: attr(aria-label); position: absolute; top: calc(100% + 6px); left: 50%;
-    transform: translateX(-50%); padding: 4px 8px; border-radius: 6px;
-    background: var(--ink); color: var(--bg); font-size: 0.75rem; white-space: nowrap;
-    visibility: hidden; pointer-events: none;
-  }
-  .footer-links a:first-child::after { left: 0; transform: none; }
-  .footer-links a:last-child::after { left: auto; right: 0; transform: none; }
-  .footer-links a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .footer-links a:focus-visible::after { visibility: visible; }
-  @media (hover: hover) {
-    .footer-links a:hover { border-color: var(--accent); background: var(--head); }
-    .footer-links a:hover::after { visibility: visible; }
-  }
-
   /* Стартовая страница: только строка поиска */
   #newsArchive:not([hidden]) {
     display: block; max-width: 720px; margin: 18px auto 0; padding: 0 16px;

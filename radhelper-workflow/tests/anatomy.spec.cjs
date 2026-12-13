@@ -58,19 +58,24 @@ test('наведение, выбор и закрытие карточки раб
   const abdomen = map.getByRole('button', { name: 'Живот', exact: true }).locator('.anatomy-region');
   const panel = page.locator('#anatomy-panel');
 
-  for (const [theme, neutral, hover, selected] of [
-    ['light', 'rgb(239, 246, 245)', 'rgb(222, 238, 235)', 'rgb(191, 229, 221)'],
-    ['dark', 'rgb(33, 48, 47)', 'rgb(41, 66, 63)', 'rgb(51, 91, 84)'],
-  ]) {
+  const palette = new Set();
+  for (const theme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: theme });
-    await expect(shape).toHaveCSS('fill', neutral);
+    const fill = () => shape.evaluate(element => getComputedStyle(element).fill);
+    const neutral = await fill();
+    expect(palette.has(neutral)).toBe(false);
+    palette.add(neutral);
+    let hover;
     if (!hasTouch) {
       await shape.hover();
-      await expect(shape).toHaveCSS('fill', hover);
+      hover = await fill();
+      expect(hover).not.toBe(neutral);
       await expect(panel).toBeHidden();
     }
     await activate(shape, hasTouch);
-    await expect(shape).toHaveCSS('fill', selected);
+    const selected = await fill();
+    expect(selected).not.toBe(neutral);
+    if (!hasTouch) expect(selected).not.toBe(hover);
 
     await activate(torso.locator('.anatomy-label'), hasTouch);
     await expect(head).toHaveAttribute('aria-expanded', 'false');
@@ -106,12 +111,10 @@ test('Tab, Enter, пробел и Escape управляют схемой и сс
   const head = map.getByRole('button', { name: 'Голова' });
   const neck = map.getByRole('button', { name: 'Шея' });
   const panel = page.locator('#anatomy-panel');
-  const back = page.getByRole('link', { name: 'На главную LabHelper' });
-  await expect(back).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'Перейти к содержанию' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(back).toBeFocused();
+  await expect(page.getByRole('link', { name: 'LabHelper — на главную' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(head).toBeFocused();
   await expect(head.locator('.anatomy-label')).toHaveCSS('stroke-dasharray', '4px, 2px');

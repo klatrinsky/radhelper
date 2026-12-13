@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
   <title>RadHelper Workflow</title>
+  <link rel="stylesheet" href="./styles/palette.css">
   <link rel="stylesheet" href="./styles/workflow.css">
   <link rel="stylesheet" href="./styles/share.css">
   <link rel="stylesheet" href="../assets/css/updates.css">
@@ -12,19 +13,24 @@
   <script src="../assets/js/updates.js" data-config="../updates.json" defer></script>
   <script defer src="./js/share.js"></script>
   <script type="module" src="./js/app.mjs"></script>
+
+<link rel="stylesheet" href="./styles/footer-links.css">
+<script defer src="./js/footer-links.js"></script>
 </head>
 <body>
   <a class="skip" href="#workflow">Перейти к содержанию</a>
   <header class="top">
     <div class="wrap">
-      <div class="brand"><strong>Rad<span>Helper</span></strong><small>Workflow</small></div>
+      <a class="brand" href="../?lab" aria-label="LabHelper — на главную">
+        <img src="./illustrations/brand-cat.png" width="328" height="370" alt="">
+        <b>Lab<em>Helper</em></b>
+      </a>
     </div>
   </header>
 
   <main class="wrap" id="workflow">
     <noscript><p class="aside">Для отображения технологических карт и работы калькуляторов включите JavaScript в браузере.</p></noscript>
     <div id="catalog-page" hidden>
-      <nav class="catalog-nav" aria-label="Навигация Workflow"><a href="../?lab">На главную LabHelper</a></nav>
       <div class="study-heading">
         <h1 data-update-item="tool:radhelper-workflow">Технологические карты</h1>
         <p class="prototype-label">Экспериментальная версия. Не для клинического применения</p>
@@ -98,7 +104,6 @@
     </div>
     <div id="study" hidden>
       <nav class="catalog-nav" aria-label="Навигация Workflow">
-        <a href="../?lab">На главную LabHelper</a>
         <a href="./">К каталогу исследований</a>
       </nav>
       <div class="study-heading">
@@ -125,5 +130,8 @@
       <button type="button" class="w-del" aria-label="Убрать строку">−</button>
     </div>
   </template>
+<footer>
+  <div data-footer-links></div>
+</footer>
 </body>
 </html>

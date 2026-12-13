@@ -1,0 +1,72 @@
+.footer-links {
+  --footer-card: #ffffff;
+  --footer-line: #dcdfe3;
+  --footer-hover: #eef1f4;
+  --footer-accent: #1d5fa8;
+  --footer-tooltip-bg: #1f2328;
+  --footer-tooltip-ink: #f7f7f5;
+  display: flex;
+  justify-content: center;
+  gap: 8px;
+  margin: 8px 0 0;
+  padding-bottom: max(30px, env(safe-area-inset-bottom));
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .footer-links {
+    --footer-card: #1b1e22;
+    --footer-line: #2e333a;
+    --footer-hover: #23272d;
+    --footer-accent: #7fb2ee;
+    --footer-tooltip-bg: #e6e8eb;
+    --footer-tooltip-ink: #121417;
+  }
+}
+:root[data-theme="dark"] .footer-links {
+  --footer-card: #1b1e22;
+  --footer-line: #2e333a;
+  --footer-hover: #23272d;
+  --footer-accent: #7fb2ee;
+  --footer-tooltip-bg: #e6e8eb;
+  --footer-tooltip-ink: #121417;
+}
+
+.footer-links a {
+  position: relative;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--footer-line);
+  border-radius: 10px;
+  background: var(--footer-card);
+  color: var(--footer-accent);
+  text-decoration: none;
+}
+.footer-links :is(svg, img) { display: block; width: 22px; height: 22px; }
+.footer-links img { border-radius: 50%; }
+.footer-links a::after {
+  content: attr(aria-label);
+  position: absolute;
+  z-index: 1;
+  top: calc(100% + 6px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--footer-tooltip-bg);
+  color: var(--footer-tooltip-ink);
+  font: 12px/1.3 system-ui, sans-serif;
+  white-space: nowrap;
+  visibility: hidden;
+  pointer-events: none;
+}
+.footer-links a:first-child::after { left: 0; transform: none; }
+.footer-links a:last-child::after { left: auto; right: 0; transform: none; }
+.footer-links a:focus-visible { outline: 2px solid var(--footer-accent); outline-offset: 2px; }
+.footer-links a:focus-visible::after { visibility: visible; }
+@media (hover: hover) {
+  .footer-links a:hover { border-color: var(--footer-accent); background: var(--footer-hover); }
+  .footer-links a:hover::after { visibility: visible; }
+}

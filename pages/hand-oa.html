@@ -37,6 +37,9 @@
     @media (max-width: 620px) { .hands { grid-template-columns: 1fr; } }
     @media (pointer: coarse) { .joint-choice :is(.ms-chip, .sel) { min-width: 44px; min-height: 44px; } }
   </style>
+
+<link rel="stylesheet" href="../radhelper-workflow/styles/footer-links.css">
+<script defer src="../radhelper-workflow/js/footer-links.js"></script>
 </head>
 <body>
   <header class="top">
@@ -92,5 +95,8 @@
     </details>
   </main>
   <div class="toast" id="toast" role="status" hidden></div>
+<footer>
+  <div data-footer-links></div>
+</footer>
 </body>
 </html>

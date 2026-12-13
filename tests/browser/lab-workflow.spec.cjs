@@ -101,7 +101,7 @@ for (const colorScheme of ['light', 'dark']) {
   test(`LabHelper открывает Workflow и принимает возврат в теме ${colorScheme}`, async ({ page, hasTouch }) => {
     const follow = link => hasTouch ? link.tap() : link.click();
     const entry = page.getByRole('link', { name: 'Карты КТ', exact: true });
-    const back = page.getByRole('link', { name: 'На главную LabHelper' });
+    const back = page.getByRole('link', { name: 'LabHelper — на главную' });
     const toc = page.locator('#labLinks');
 
     await page.emulateMedia({ colorScheme });

@@ -39,7 +39,9 @@ async function renderCards(output, cards) {
     }
     return dataUrls.get(file);
   }
-  const brand = name => asset('assets/img/brand-' + name + '.png', 'png');
+  const brand = name => asset(name === 'cat'
+    ? 'radhelper-workflow/illustrations/brand-cat.png'
+    : 'assets/img/brand-' + name + '.png', 'png');
   const sketch = file => asset('radhelper-workflow/illustrations/' + file, 'webp');
   const layout = readFileSync(join(__dirname, 'open-graph.css'), 'utf8');
   const aspectsCss = readFileSync(join(output, 'assets/css/stroke.css'), 'utf8');
