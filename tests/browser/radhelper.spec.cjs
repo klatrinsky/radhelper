@@ -32,7 +32,7 @@ test('страницы загружаются и работают без зап�
   expect(externalRequests).toEqual([]);
 });
 
-test('На главной RadHelper логотип крупнее и расположен над поиском', async ({ page }) => {
+test('На главной RadHelper логотип расположен в шапке над поиском', async ({ page }) => {
   const logo = page.getByRole('link', { name: 'На главную RadHelper', exact: true });
   const search = page.getByRole('searchbox', { name: 'Поиск' });
   await page.goto('/#radhelper');
@@ -45,7 +45,7 @@ test('На главной RadHelper логотип крупнее и распо�
 
   await search.fill('денситометрия');
   await expect(logo).toHaveCSS('height', '44px');
-  expect((await logo.boundingBox()).width).toBeLessThan(homeLogo.width);
+  expect((await logo.boundingBox()).width).toBe(homeLogo.width);
   await logo.click();
   await expect(page).toHaveURL('/#radhelper');
   await expect(search).toHaveValue('');
@@ -60,7 +60,7 @@ test('Логотип LabHelper ведёт на главную из справо�
   await expect(radLogo).toBeVisible();
   await expect(radLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-slice.png');
   await expect(labLogo).toBeHidden();
-  await page.getByRole('link', { name: 'Помощник лаборанта →' }).click();
+  await page.getByRole('link', { name: 'Для лаборанта' }).click();
   await expect(labLogo).toBeVisible();
   await expect(radLogo).toBeHidden();
   await expect(labLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-cat.png');
@@ -70,6 +70,7 @@ test('Логотип LabHelper ведёт на главную из справо�
   expect(x).toBeGreaterThanOrEqual(0);
   expect(x + width).toBeLessThanOrEqual(page.viewportSize().width);
 
+  await page.locator('#labLinks').getByText('Памятки и контроль качества', { exact: true }).click();
   await page.getByRole('button', { name: 'Как подтянуть старое исследование' }).click();
   await expect(page).toHaveURL('/?lab#retrieve');
   await expect(labLogo).toBeVisible();
@@ -98,13 +99,13 @@ test('подвал показывает условия и четыре подп�
   const contacts = footer.getByRole('navigation', { name: 'Контакты и поддержка проекта' });
   const terms = footer.getByRole('link', { name: 'Условия использования RadHelper' });
   const homePages = [
-    ['/', 'Справочный материал для врачей и ординаторов, не клиническая рекомендация.'],
-    ['/?lab', 'Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.'],
+    [brainProtocol, 'Справочный материал для врачей и ординаторов, не клиническая рекомендация.'],
+    ['/?lab#retrieve', 'Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.'],
   ];
   const supportsHover = await page.evaluate(() => matchMedia('(hover: hover)').matches);
   for (const [url, notice] of homePages) {
     await page.goto(url);
-    await expect(page.locator('#news h2')).toHaveText('Что нового');
+    await expect(contacts).toBeVisible();
     await expect(footer.locator('p')).toHaveText([
       notice,
       '© 2026 Е. А. Круглов · Условия использования RadHelper',
@@ -153,12 +154,12 @@ test('подвал показывает условия и четыре подп�
   await expect(page).toHaveURL('/pages/terms.html');
 });
 
-test('подвал центрирует ссылки и иконки на главных страницах и в разделах', async ({ page }) => {
+test('подвал центрирует ссылки и иконки в разделах', async ({ page }) => {
   const footer = page.getByRole('contentinfo');
   const contacts = footer.getByRole('navigation', { name: 'Контакты и поддержка проекта' });
   const termsLine = footer.locator('p').filter({ hasText: 'Условия использования RadHelper' });
 
-  for (const url of ['/', '/?lab', brainProtocol, '/?lab#retrieve', '/?lab#sos-anaphylaxis']) {
+  for (const url of [brainProtocol, '/?lab#retrieve', '/?lab#sos-anaphylaxis']) {
     await page.goto(url);
     if (url === brainProtocol) {
       await expect(page.getByRole('tab', { name: 'Кратко', selected: true })).toBeVisible();
@@ -214,19 +215,18 @@ test('группы каталога открываются независимо,
   await page.goto('/');
   const catalog = page.locator('#catalog');
   await expect(catalog).toBeVisible();
-  await expect(catalog).toHaveJSProperty('open', false);
-  await catalog.getByText('Все инструменты', { exact: true }).press('Enter');
-  await expect(catalog.locator('.search-group > summary')).toHaveText([
-    'Компьютерная томография и ангиография',
+  await expect(catalog).toHaveJSProperty('open', true);
+  await expect(catalog.locator('.search-group > summary strong')).toHaveText([
+    'КТ и ангиография',
     'Рентгенография',
     'Маммография',
     'Денситометрия',
-    'Интерактивные конструкторы',
-    'Калькуляторы и классификации',
-    'Справочники и памятки'
+    'Шкалы и калькуляторы',
+    'Справочники и схемы',
+    'Интерактивные конструкторы'
   ]);
   await expect(catalog.locator('.search-group[open]')).toHaveCount(0);
-  await catalog.getByText('Компьютерная томография и ангиография', { exact: true }).click();
+  await catalog.getByText('КТ и ангиография', { exact: true }).click();
   await catalog.locator('summary').getByText('Маммография', { exact: true }).click();
   await expect(catalog.locator('.search-group[open]')).toHaveCount(2);
   await expect(catalog.getByRole('link', { name: 'Маммография', exact: true })).toBeVisible();
@@ -244,7 +244,7 @@ test('группы каталога открываются независимо,
       await expect(section.getByRole('link')).toHaveCount(await section.locator('a').count());
     }
   }
-  const ct = catalog.locator('.search-group').filter({ hasText: 'Компьютерная томография и ангиография' });
+  const ct = catalog.locator('.search-group').filter({ hasText: 'КТ и ангиография' });
   await expect(ct.locator('.catalog-subgroup > summary')).toHaveCount(6);
   const head = ct.getByText('Голова', { exact: true });
   const brain = ct.locator('a[href$="?protocol=ct-brain"]');
@@ -276,7 +276,7 @@ test('группы каталога открываются независимо,
   await expect(page.locator('#study #catalog')).toHaveAttribute('data-catalog-test', 'home');
   await expect(catalog).toHaveJSProperty('open', false);
   await search.clear();
-  await expect(page.locator('header > #catalog')).toHaveAttribute('data-catalog-test', 'home');
+  await expect(page.locator('.home-tools > #catalog')).toHaveAttribute('data-catalog-test', 'home');
   await brain.click();
   await expect(page).toHaveURL(/\?protocol=ct-brain$/);
   await expect(page.getByRole('tab', { name: 'Подробно', selected: true })).toBeVisible();
@@ -285,8 +285,7 @@ test('группы каталога открываются независимо,
 test('каталог ведёт к справочным разделам и обоим типам конструкторов', async ({ page }) => {
   await page.goto('/');
   const catalog = page.locator('#catalog');
-  await catalog.getByText('Все инструменты', { exact: true }).click();
-  await catalog.getByText('Калькуляторы и классификации', { exact: true }).click();
+  await catalog.getByText('Шкалы и калькуляторы', { exact: true }).click();
   await catalog.getByText('Оценка риска', { exact: true }).click();
   await catalog.getByRole('link', { name: /Bosniak 2019/ }).click();
   await expect(page).toHaveURL(/#bosniak$/);
@@ -302,7 +301,6 @@ test('каталог ведёт к справочным разделам и об
 
   await page.getByRole('link', { name: 'На главную RadHelper', exact: true }).click();
   await expect(page).toHaveURL('/#radhelper');
-  await catalog.getByText('Все инструменты', { exact: true }).click();
   await catalog.getByText('Интерактивные конструкторы', { exact: true }).click();
   await catalog.getByText('Случайные находки', { exact: true }).click();
   await catalog.getByRole('link', { name: 'Образование печени', exact: true }).click();
@@ -310,7 +308,6 @@ test('каталог ведёт к справочным разделам и об
   await expect(page.locator('#study .finding')).toBeVisible();
 
   await page.goto('/');
-  await catalog.getByText('Все инструменты', { exact: true }).click();
   await catalog.getByText('Интерактивные конструкторы', { exact: true }).click();
   await catalog.getByText('Описание переломов', { exact: true }).click();
   await catalog.getByRole('link', { name: 'Конструктор переломов', exact: true }).click();
@@ -594,6 +591,7 @@ test('памятка лаборанта загружает только свои
   await expect(roi).toHaveJSProperty('src', '');
   expect(imageRequests).toEqual([]);
 
+  await page.locator('#labLinks').getByText('Памятки и контроль качества', { exact: true }).click();
   await page.getByRole('button', { name: 'Как подтянуть старое исследование' }).click();
   await expect.poll(() => retrieve.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
   await expect(roi).toHaveJSProperty('src', '');

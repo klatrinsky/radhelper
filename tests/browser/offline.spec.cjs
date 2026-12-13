@@ -151,6 +151,7 @@ test('главная скачивает полную сборку Pages для �
   await offline.goto(site.url);
   await offline.locator('#sideLink').click();
   await expect(offline).toHaveURL(site.url + 'lab/');
+  await offline.locator('#labLinks').getByText('Калькуляторы', { exact: true }).click();
   await offline.locator('#labLinks').getByRole('button', { name: 'Расчёт дозы', exact: true }).click();
   const calculator = offline.locator('#dose-dlp');
   await calculator.getByRole('combobox', { name: 'Исследование' })
@@ -169,7 +170,7 @@ test('главная скачивает полную сборку Pages для �
 
   await offline.goto(site.url + 'lab');
   await expect(offline).toHaveURL(site.url + 'lab/');
-  await offline.getByRole('link', { name: 'Технологические карты КТ', exact: true }).click();
+  await offline.getByRole('link', { name: 'Карты КТ', exact: true }).click();
   await expect(offline.getByRole('group', { name: 'Анатомические области' })).toBeVisible();
   await offline.goto(site.url + 'radhelper-workflow/?study=cta-legs#contrast');
   await offline.locator('#concentration').selectOption('400');
@@ -278,9 +279,9 @@ test('страницы публичного каталога показываю�
   });
   const reader = await context.newPage();
   const checks = [
-    ['', 'RadHelper', '#catalog a[href="protocols/ct-brain/"]'],
+    ['', 'Что описываем?', '#catalog a[href="protocols/ct-brain/"]'],
     ['protocols/ct-brain/', 'КТ головного мозга', '#study .tpl p'],
-    ['lab/', 'LabHelper', '#labLinks a[href="lab/tools/contrast-volume/"]'],
+    ['lab/', 'Что нужно для исследования?', '#labLinks a[href="lab/tools/contrast-volume/"]'],
     ['lab/tools/contrast-volume/', 'Расчёт объёма контраста', '#contrast-volume .w-rule'],
     ['protocols/ct-chest-ldct/', 'Низкодозная КТ для скрининга рака лёгкого', 'a[href="guides/lungrads/"]'],
     ['protocols/ct-abdomen-obstruction/', 'КТ при кишечной непроходимости', '#study .study-hints'],
@@ -349,7 +350,7 @@ test('прямые ссылки публичного каталога сохра
     ['?protocol=ct-brain-short', '#study [aria-selected="true"]'],
     ['protocols/ct-brain/', '#study .tpl'],
     ['?lab#contrast-volume', '#contrast-volume #w-weight'],
-    ['lab/', '#labLinks a'],
+    ['lab/', '#labLinks summary'],
     ['lab/tools/contrast-volume/', '#contrast-volume #w-weight'],
     ['radhelper-workflow/?study=ct-brain#after', '#after'],
     ['radhelper-workflow/cards/ct-brain/#sequence', '#sequence'],
@@ -431,7 +432,7 @@ test('собранная страница загружает только дан
 
     requests.length = 0;
     await reader.goto(site.url);
-    await expect(reader.locator('#news .news-latest')).toBeVisible();
+    await expect(reader.getByRole('link', { name: 'История обновлений' })).toBeVisible();
     expect(requests.some(path => path.endsWith('/news.md') || path.endsWith('/search-index.json'))).toBe(false);
     await reader.getByRole('searchbox').fill('кишечная непроходимость');
     await expect(reader.getByRole('tab', { name: 'Кишечная непроходимость' })).toHaveAttribute('aria-selected', 'true');

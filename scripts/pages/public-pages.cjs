@@ -35,7 +35,7 @@ function writePublicPages(output) {
   const browser = {};
   browser.window = browser;
   for (const script of ['assets/js/loader.js', 'assets/js/markdown.js', 'assets/js/findings.js',
-    'radhelper-workflow/js/calculators/contrast-core.js', 'assets/js/widgets.js', 'assets/js/publication.js', 'assets/js/news.js', 'assets/js/feedback.js']) {
+    'radhelper-workflow/js/calculators/contrast-core.js', 'assets/js/widgets.js', 'assets/js/feedback.js']) {
     runInNewContext(read(script), browser, { filename: script });
   }
   const { orderFiles, readTemplate, readTool } = browser.RH_LOADER;
@@ -153,6 +153,7 @@ function writePublicPages(output) {
       'Для работы калькуляторов и интерактивных схем включите JavaScript в браузере.');
   const link = (href, text) => `<a href="${escape(href)}">${escape(text)}</a>`;
   const list = links => '<ul>' + links.map(value => '<li>' + value + '</li>').join('') + '</ul>';
+  const category = (title, links) => '<details class="search-group"><summary><strong>' + escape(title) + '</strong></summary>' + list(links) + '</details>';
   const listMarker = '<div id="list"><p class="empty">Загрузка…</p></div>';
 
   function decorate(html, id, { base = '', prefix = './', runtime = true } = {}) {
@@ -234,20 +235,27 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     let html = replace(radSource, '<body>', '<body class="' + state + '">')
       .replaceAll('href="./?lab"', 'href="./lab/"')
       .replace('<h1>История обновлений</h1>', '<h2 class="news-archive-title">История обновлений</h2>');
-    if (!selected) {
-      const latest = browser.RH_NEWS_MARKUP.parseNews(read(lab ? 'content/news_lab.md' : 'content/news.md'))[0];
-      if (latest) {
-        const archive = lab ? './?lab&updates' : './?updates';
-        html = replace(html, 'id="news" aria-labelledby="newsTitle" hidden></section>',
-          'id="news" aria-labelledby="newsTitle" data-audience="' + (lab ? 'lab' : 'rad') + '">' +
-          browser.RH_NEWS_MARKUP.latestMarkup(latest, archive) + '</section>');
+    if (selected) {
+      html = html.replace(/<h1 class="home-headline">(.*?)<\/h1>/, '<h2 class="home-headline">$1</h2>');
+    } else {
+      const other = lab ? 'rad' : 'lab';
+      const unused = new RegExp('<span class="' + other + '-copy">[^<]*</span>');
+      html = html.replace(/<h1 class="home-headline">.*?<\/h1>/, heading => heading.replace(unused, ''));
+    }
+    for (const id of ['ct-chest', 'ct-brain-stroke', 'cta-pulmonary-pe', 'xr-chest']) {
+      const key = protocols[id];
+      if (key) {
+        const path = pages[key].path + (key === 'protocol:' + id ? '' : '?protocol=' + id);
+        html = html.replace('href="./?protocol=' + id + '"', 'href="' + path + '"');
       }
-      const logo = lab ? /<a class="rh-logo rh-home lab-home"[^\n]*<\/a>/ : /<a class="rh-logo rh-nav-logo" id="homeBtn"[^\n]*<\/a>/;
-      html = html.replace(logo, brand => '<h1 class="page-brand">' +
-        brand.replace('</a>', '<span class="brand-text">' + page.heading + '</span></a>') + '</h1>');
+    }
+    for (const id of ['contrast-volume', 'egfr', 'dose-dlp']) {
+      html = html.replace('href="./?lab#' + id + '"', 'href="' + pages['guide:' + id].path + '"');
     }
     if (lab) {
-      html = replace(html, 'href="./lab/">Помощник лаборанта →', 'href="./">Помощник рентгенолога →');
+      html = replace(html, 'class="home-history" href="./?updates"', 'class="home-history" href="./?lab&amp;updates"');
+      html = replace(html, 'id="sideLink" href="./lab/"', 'id="sideLink" href="./"');
+      html = replace(html, 'placeholder="КТ грудной клетки, ТЭЛА…"', 'placeholder="Контраст, СКФ, КТ головы…"');
       html = replace(html, 'Справочный материал для врачей и ординаторов, не клиническая рекомендация.',
         'Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.');
     }
@@ -267,18 +275,24 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
       const labGuides = guides.filter(guide => guide.who !== 'врач');
       const guideLinks = list => list.map(guide => {
         const entry = pages['guide:' + guide.id];
-        return link(entry.path, entry.heading);
-      }).join('');
+        return link(entry.path + (guide.who === 'оба' ? '?lab' : ''),
+          guide.id === 'sos-anaphylaxis' ? 'Анафилаксия' : entry.heading);
+      });
       html = replace(html, 'aria-label="Экстренные ситуации" hidden></nav>',
-        'aria-label="Экстренные ситуации">' + guideLinks(labGuides.filter(guide => guide.sos)) + '</nav>');
-      html = replace(html, 'aria-label="Разделы" hidden></nav>',
-        'aria-label="Разделы">' + guideLinks(labGuides.filter(guide => guide.btn && !guide.sos)) +
-        '<noscript>' + guideLinks(labGuides.filter(guide => !guide.btn && !guide.sos)) + '</noscript></nav>');
+        'aria-label="Экстренные ситуации">' + guideLinks(labGuides.filter(guide => guide.sos)).join('') + '</nav>');
+      const calculators = new Set(['contrast-volume', 'egfr', 'dose-dlp']);
+      const regularGuides = labGuides.filter(guide => !guide.sos);
+      html = replace(html, 'id="labLinks" hidden></div>',
+        'id="labLinks">' +
+        category('Технологические карты КТ', [link(cardPrefix, 'Все технологические карты'),
+          ...catalog.map(card => link(pages['card:' + card.id].path, card.title))]) +
+        category('Калькуляторы', guideLinks(regularGuides.filter(guide => calculators.has(guide.id)))) +
+        category('Памятки и контроль качества', guideLinks(regularGuides.filter(guide => !calculators.has(guide.id)))) + '</div>');
     } else {
       const links = Object.values(pages).filter(entry => entry.item || entry.audience && entry.audience !== 'лаборант');
-      html = replace(html, 'id="catalog" hidden>', 'id="catalog">');
-      html = replace(html, '<div class="search-groups"></div>',
-        '<div class="search-groups">' + list(links.map(entry => link(entry.path, entry.heading))) + '</div>');
+      html = replace(html, 'id="catalog" open hidden>', 'id="catalog" open>');
+      html = replace(html, '<div class="search-groups home-categories"></div>',
+        '<div class="search-groups home-categories">' + category('Каталог RadHelper', links.map(entry => link(entry.path, entry.heading))) + '</div>');
     }
     html = html.replace(listMarker, '<div id="list"></div>');
     if (browser.RH_FEEDBACK_HELP) html = replace(html, '<p class="empty" id="none"',

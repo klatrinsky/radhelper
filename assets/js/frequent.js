@@ -87,7 +87,7 @@
       history.clear();
       refresh();
       if (section.hidden) {
-        document.querySelector(lab ? "#labLinks button" : "#catalog > summary")?.focus();
+        document.querySelector(lab ? "#labLinks summary" : "#catalog .search-group > summary")?.focus();
       }
     });
     window.addEventListener("storage", event => {

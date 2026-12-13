@@ -17,22 +17,20 @@
     (!location.hash || (!window.RH_LAB && location.hash === "#radhelper")));
 
   function configureEntry() {
+    const q = document.getElementById("q");
+    q.placeholder = window.RH_LAB ? "Контраст, СКФ, КТ головы…" : "КТ грудной клетки, ТЭЛА…";
     if (window.RH_LAB) {
       if (entry !== "lab" && !selectedGuide) document.title = "Помощник лаборанта";
-      document.getElementById("q").removeAttribute("autofocus");
       document.querySelector("footer p").textContent = "Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.";
-      const side = document.getElementById("sideLink");
-      side.href = "./"; side.textContent = "Помощник рентгенолога →";
-    } else if (hasProtocol) {
-      document.getElementById("q").removeAttribute("autofocus");
+      document.getElementById("sideLink").href = "./";
+      document.querySelector(".home-history").href = "./?lab&updates";
     }
   }
 
   function bindLabSections(secs, q, none, frequent) {
-    // Лаборант: на главной — кнопки всех разделов, чтобы не набирать слова руками
     if (!window.RH_LAB) return;
 
-    const catalog = secs.filter(s => !s.classList.contains("sos") && !s.dataset.nobtn);
+    const catalog = secs.filter(s => !s.classList.contains("sos"));
     const sos = secs.filter(s => s.classList.contains("sos"));
     const sosButton = document.getElementById("sosFab");
     const sosSwitch = document.getElementById("sosSwitch");
@@ -72,7 +70,7 @@
         returnSection = section;
       }
       q.value = "";
-      document.body.classList.remove("home");
+      document.body.classList.remove("home", "home-searching");
       secs.forEach(s => { s.hidden = s !== section; s.open = !s.hidden; });
       none.hidden = true;
       if (selectedGuide !== section.id && location.hash !== "#" + section.id) {
@@ -88,26 +86,72 @@
       if (location.hash !== hash) history.pushState(null, "", location.pathname + location.search + hash);
       only(section);
     };
-    const btns = list => list.map(s => '<button type="button" data-id="' + s.id + '" data-update-item="guide:' + s.id + '">' +
-      s.querySelector("summary .t").innerHTML + "</button>").join("");
     const nav = document.getElementById("labLinks");
-    nav.innerHTML = btns(catalog);
-    const guideButton = site && nav.querySelector('[data-id="contrast-volume"]');
-    if (guideButton) {
-      const link = document.createElement("a");
-      link.href = site.url("guide:contrast-volume");
-      link.dataset.updateItem = guideButton.dataset.updateItem;
-      link.innerHTML = guideButton.innerHTML;
-      guideButton.replaceWith(link);
-    }
-    nav.hidden = false;
     const sosNav = document.getElementById("sosLinks");
-    sosNav.innerHTML = btns(sos);
+    const guideControl = section => {
+      const canonical = site && section.id === "contrast-volume";
+      const control = document.createElement(canonical ? "a" : "button");
+      if (canonical) control.href = site.url("guide:" + section.id);
+      else {
+        control.type = "button";
+        control.dataset.id = section.id;
+      }
+      control.dataset.updateItem = "guide:" + section.id;
+      control.append(...section.querySelector(".t").cloneNode(true).childNodes);
+      return control;
+    };
+    const calculatorIds = new Set(["contrast-volume", "egfr", "dose-dlp"]);
+    const categories = [
+      ["Калькуляторы", "Контраст, функция почек и доза", catalog.filter(s => calculatorIds.has(s.id))],
+      ["Памятки и контроль качества", "Инжектор, катетеры и параметры КТ", catalog.filter(s => !calculatorIds.has(s.id))]
+    ];
+    const workflow = window.RH_CATALOG.category("Технологические карты КТ", "Укладка, сканирование, реконструкции");
+    const workflowList = document.createElement("ul");
+    const appendRow = (list, control) => {
+      const row = list.appendChild(document.createElement("li"));
+      row.append(control);
+    };
+    const workflowLink = document.createElement("a");
+    workflowLink.href = "./radhelper-workflow/";
+    workflowLink.textContent = "Все технологические карты";
+    appendRow(workflowList, workflowLink);
+    workflow.append(workflowList);
+    workflow.addEventListener("toggle", () => {
+      void import("../../radhelper-workflow/js/catalog.mjs").then(({ catalog }) => {
+        for (const card of catalog) {
+          const link = document.createElement("a");
+          link.href = site?.url("card:" + card.id) || "./radhelper-workflow/?study=" + encodeURIComponent(card.id);
+          link.textContent = card.title;
+          appendRow(workflowList, link);
+        }
+      }).catch(() => { /* Ссылка на каталог Workflow доступна сразу. */ });
+    }, { once: true });
+    nav.replaceChildren(workflow, ...categories.map(([label, caption, entries]) => {
+      const group = window.RH_CATALOG.category(label, caption);
+      const list = document.createElement("ul");
+      for (const section of entries) appendRow(list, guideControl(section));
+      group.append(list);
+      return group;
+    }));
+    nav.hidden = false;
+    sosNav.replaceChildren(...sos.map(section => {
+      const control = guideControl(section);
+      if (section.id === "sos-anaphylaxis") control.textContent = "Анафилаксия";
+      return control;
+    }));
     sosNav.hidden = !sos.length;
     [nav, sosNav].forEach(n => n.addEventListener("click", e => {
-      const b = e.target.closest("button");
-      if (b) only(secs.find(s => s.id === b.dataset.id));
+      const b = e.target.closest("button[data-id]");
+      if (b) navigateTo(secs.find(s => s.id === b.dataset.id));
     }));
+    document.querySelector(".home-quick .lab-copy").addEventListener("click", event => {
+      const link = event.target.closest("a[href]");
+      if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const section = secs.find(s => "#" + s.id === link.hash);
+      if (!section) return;
+      event.preventDefault();
+      navigateTo(section);
+    });
     if (sos.length) sosButton.addEventListener("click", () => navigateTo(sos[0]));
     sosSwitch.addEventListener("click", e => {
       const link = e.target.closest("a[href]");
@@ -147,7 +191,7 @@
       const openLinkedSection = () => {
         const target = findSection(location.hash);
         if (!target || document.body.classList.contains("protocol-view")) return;
-        document.body.classList.remove("home");
+        document.body.classList.remove("home", "home-searching");
         target.open = true;
         target.scrollIntoView();
       };

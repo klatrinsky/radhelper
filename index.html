@@ -13,6 +13,7 @@
 <meta name="theme-color" content="#f7f7f5" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121417" media="(prefers-color-scheme: dark)">
 <link rel="stylesheet" href="assets/css/main.css">
+<link rel="stylesheet" href="assets/css/home.css">
 <link rel="stylesheet" href="radhelper-workflow/styles/share.css">
 <link rel="stylesheet" href="assets/css/updates.css">
 <link rel="stylesheet" href="assets/css/willis.css">
@@ -27,32 +28,42 @@
 <script src="assets/js/navigation.js"></script>
 
 <header class="top">
-  <a class="side-link" id="sideLink" href="./?lab">Помощник лаборанта →</a>
-  <nav class="soslinks" id="sosLinks" aria-label="Экстренные ситуации" hidden></nav>
-  <a class="rh-logo rh-home lab-home" href="./?lab" aria-label="LabHelper — на главную"><img src="assets/img/brand-cat.png" alt=""><span class="rh-lab"></span><span class="rh-helper"></span></a>
   <div class="wrap bar">
-    <a class="rh-logo rh-nav-logo" id="homeBtn" href="./#radhelper" aria-label="На главную RadHelper"><img src="assets/img/brand-slice.png" alt=""><span class="rh-rad"></span><span class="rh-helper"></span></a>
-    <p class="rh-tagline">Инструменты для рентгенологов и <a href="./?lab">рентгенолаборантов</a>.</p>
-    <a class="home-btn rh-logo" id="labHomeLink" href="./?lab" aria-label="LabHelper — на главную"><img src="assets/img/brand-cat.png" alt=""><span class="rh-lab"></span><span class="rh-helper"></span></a>
-    <input id="q" type="search" placeholder="Что описываем?" autofocus autocomplete="off" enterkeyhint="search" aria-label="Поиск">
+    <div class="home-nav">
+      <div class="home-wrap home-nav-inner">
+        <a class="rh-logo rh-nav-logo" id="homeBtn" href="./#radhelper" aria-label="На главную RadHelper"><img src="assets/img/brand-slice.png" alt=""><span class="rh-rad"></span><span class="rh-helper"></span><b class="home-brand">Rad<em>Helper</em></b></a>
+        <a class="home-btn rh-logo" id="labHomeLink" href="./?lab" aria-label="LabHelper — на главную"><img src="assets/img/brand-cat.png" alt=""><span class="rh-lab"></span><span class="rh-helper"></span><b class="home-brand">Lab<em>Helper</em></b></a>
+        <div class="home-actions">
+          <a class="side-link" id="sideLink" href="./?lab"><span class="rad-copy">Для лаборанта</span><span class="lab-copy">Для рентгенолога</span> <span aria-hidden="true">→</span></a>
+          <button type="button" id="homeTheme" hidden aria-label="Включить тёмную тему">☾</button>
+        </div>
+      </div>
+    </div>
+    <div class="home-wrap home-hero">
+      <h1 class="home-headline"><span class="rad-copy">Что описываем?</span><span class="lab-copy">Что нужно для исследования?</span></h1>
+      <p class="home-subtitle"><span class="rad-copy">Шаблоны описаний и заключений, классификации и калькуляторы.</span><span class="lab-copy">Технологические карты КТ, расчёты и памятки для рентгенолаборантов.</span></p>
+      <form class="home-search" role="search">
+        <input id="q" type="search" placeholder="КТ грудной клетки, ТЭЛА…" autocomplete="off" enterkeyhint="search" aria-label="Поиск">
+        <button type="submit" class="home-submit">Найти</button>
+      </form>
+      <div class="home-quick">
+        <span>Быстрый доступ</span>
+        <nav class="rad-copy" aria-label="Быстрый доступ">
+          <a href="./?protocol=ct-chest">КТ ОГК</a>
+          <a href="./?protocol=ct-brain-stroke">КТ при ОНМК</a>
+          <a href="./?protocol=cta-pulmonary-pe">КТ при ТЭЛА</a>
+          <a href="./?protocol=xr-chest">Рентгенография ОГК</a>
+        </nav>
+        <nav class="lab-copy" aria-label="Быстрый доступ">
+          <a class="lab-workflow-entry" href="./radhelper-workflow/" data-update-item="tool:radhelper-workflow">Карты КТ</a>
+          <a href="./?lab#contrast-volume">Объём контраста</a>
+          <a href="./?lab#egfr">Расчёт СКФ</a>
+          <a href="./?lab#dose-dlp">Доза КТ</a>
+        </nav>
+      </div>
+    </div>
     <button type="button" class="sos-fab" id="sosFab" aria-label="SOS — экстренные ситуации" title="Анафилаксия, экстравазация" hidden>SOS</button>
   </div>
-  <section class="frequent wrap" id="frequentlyUsed" aria-labelledby="frequentTitle" hidden>
-    <div class="frequent-heading">
-      <h2 id="frequentTitle">Часто используемые</h2>
-      <button type="button">Очистить историю</button>
-    </div>
-    <div class="frequent-links"></div>
-  </section>
-  <details class="catalog wrap" id="catalog" hidden>
-    <summary>Все инструменты</summary>
-    <div class="search-groups"></div>
-  </details>
-  <div class="app-entry lab-workflow-entry">
-    <a href="./radhelper-workflow/" data-update-item="tool:radhelper-workflow">Технологические карты КТ</a>
-  </div>
-  <nav class="lablinks" id="labLinks" aria-label="Разделы" hidden></nav>
-  <section class="news" id="news" aria-labelledby="newsTitle" hidden></section>
 </header>
 
 <nav class="sos-switch wrap" id="sosSwitch" aria-label="Навигация по экстренным памяткам" hidden>
@@ -61,10 +72,29 @@
 </nav>
 
 <main class="wrap">
+  <section class="home-wrap home-tools" aria-labelledby="homeToolsTitle">
+    <div class="home-section-head">
+      <h2 id="homeToolsTitle">Все инструменты</h2>
+      <nav class="soslinks" id="sosLinks" aria-label="Экстренные ситуации" hidden></nav>
+    </div>
+    <details class="catalog" id="catalog" open hidden>
+      <summary>Все инструменты</summary>
+      <div class="search-groups home-categories"></div>
+    </details>
+    <div class="home-categories" id="labLinks" hidden></div>
+    <section class="frequent" id="frequentlyUsed" aria-labelledby="frequentTitle" hidden>
+      <div class="frequent-heading">
+        <h2 id="frequentTitle">Часто используемые</h2>
+        <button type="button">Очистить историю</button>
+      </div>
+      <div class="frequent-links"></div>
+    </section>
+  </section>
+  <h2 class="home-wrap home-results-title">Результаты поиска</h2>
   <div id="note"></div>
   <section class="study" id="study" hidden></section>
   <div id="list"><p class="empty">Загрузка…</p></div>
-  <p class="empty" id="none" hidden>Ничего не найдено.</p>
+  <p class="empty" id="none" role="status" hidden>Ничего не найдено.</p>
 </main>
 
 <main class="news news-archive" id="newsArchive" hidden>
@@ -77,6 +107,13 @@
 <footer class="wrap">
   <p>Справочный материал для врачей и ординаторов, не клиническая рекомендация.</p>
   <p>© 2026 Е. А. Круглов · <a href="pages/terms.html">Условия использования RadHelper</a></p>
+  <div class="home-wrap home-footer">
+    <span>© 2026 Е. А. Круглов</span>
+    <nav aria-label="О проекте">
+      <a class="home-history" href="./?updates">История обновлений</a>
+      <a href="pages/terms.html">Условия использования</a>
+    </nav>
+  </div>
   <div id="offlineStatus" role="status" hidden>Доступно офлайн</div>
   <nav class="footer-links" aria-label="Контакты и поддержка проекта">
     <a href="https://t.me/klatrinsky" target="_blank" rel="noopener" aria-label="Telegram автора проекта">
@@ -144,6 +181,7 @@
 <script src="assets/js/template-engine.js"></script>
 
 <script src="assets/js/news.js"></script>
+<script src="assets/js/home.js"></script>
 <script>
   if (document.getElementById("newsArchive").hidden) {
     window.RH_APP.start();

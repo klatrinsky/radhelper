@@ -100,9 +100,9 @@ test('LabHelper рассчитывает дозу КТ коленных суст
 for (const colorScheme of ['light', 'dark']) {
   test(`LabHelper открывает Workflow и принимает возврат в теме ${colorScheme}`, async ({ page, hasTouch }) => {
     const follow = link => hasTouch ? link.tap() : link.click();
-    const entry = page.getByRole('link', { name: 'Технологические карты КТ', exact: true });
+    const entry = page.getByRole('link', { name: 'Карты КТ', exact: true });
     const back = page.getByRole('link', { name: 'На главную LabHelper' });
-    const toc = page.getByRole('navigation', { name: 'Разделы', exact: true });
+    const toc = page.locator('#labLinks');
 
     await page.emulateMedia({ colorScheme });
     await page.goto('/');
@@ -112,14 +112,14 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(entry).toBeHidden();
     await page.goto('/?lab');
     await expect(entry).toBeVisible();
+    await toc.getByText('Калькуляторы', { exact: true }).click();
     await expect(toc.getByRole('button', { name: 'Расчет СКФ' })).toBeVisible();
-    const news = page.locator('#news');
-    await expect(news).not.toContainText('Доступны девять экспериментальных технологических карт КТ');
-    await news.getByRole('link', { name: 'Предыдущие обновления' }).click();
+    await page.getByRole('link', { name: 'История обновлений' }).click();
     await expect(page.locator('#newsArchive')).toContainText('Доступны девять экспериментальных технологических карт КТ');
     await page.getByRole('link', { name: 'На главную' }).click();
     await expect(entry).toBeVisible();
     const entryBox = await entry.boundingBox();
+    await expect(toc).toBeVisible();
     const tocBox = await toc.boundingBox();
     expect(entryBox.y + entryBox.height).toBeLessThanOrEqual(tocBox.y);
     expect(entryBox.x + entryBox.width).toBeLessThanOrEqual(page.viewportSize().width);

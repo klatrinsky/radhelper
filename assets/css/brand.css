@@ -14,32 +14,11 @@
 .rh-rad { width: 1.68em; background: var(--letter); mask-image: url("../img/brand-rad.png"); }
 .rh-lab { width: 1.61em; background: var(--letter); mask-image: url("../img/brand-lab.png"); }
 .rh-helper { width: 2.54em; background: var(--teal); mask-image: url("../img/brand-helper.png"); }
-.rh-home { display: none; }
-body.home.lab .lab-home { display: flex; font-size: clamp(40px, 14vw, 72px); margin: 0 auto 18px; }
 .rh-nav-logo { flex: none; height: 44px; font-size: clamp(16px, 4vw, 23px); }
-.rh-tagline { display: none; }
-body.home:not(.lab) .bar { flex-wrap: wrap; row-gap: 12px; }
-body.home:not(.lab) #homeBtn { height: auto; font-size: clamp(40px, 14vw, 72px); margin-inline: auto; }
-body.home:not(.lab) .rh-tagline {
-  display: block;
-  flex-basis: 100%;
-  margin: 0;
-  color: var(--muted);
-  font: 400 clamp(.9375rem, 3vw, 1.125rem)/1.25 "Noto Serif", Georgia, serif;
-  text-align: center;
-  text-wrap: balance;
-}
-.rh-tagline a {
-  color: var(--accent);
-  text-decoration: underline;
-  text-underline-offset: .17em;
-}
-body.home:not(.lab) #q { flex-basis: 100%; }
 body.lab #homeBtn,
 body.lab #newsArchive .rh-nav-logo,
 body:not(.lab) .lab-news-home { display: none; }
 .home-btn { flex: none; height: 44px; padding: 0; border: 0; background: transparent; cursor: pointer; font-size: clamp(16px, 4vw, 23px); }
-body.home .home-btn,
 body:not(.lab) #labHomeLink { display: none; }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) .rh-logo { --letter: #f4f6f7; --teal: #4dd5ce; }
@@ -91,12 +70,3 @@ body.protocol-view #list + .feedback-help { display: none; }
   background: var(--bg); color: var(--ink); font: inherit; cursor: pointer;
 }
 .fb-review-actions .fb-continue { background: var(--ink); color: var(--bg); }
-
-.page-brand { display: contents; }
-.rh-logo .brand-text {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}

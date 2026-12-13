@@ -1,0 +1,113 @@
+const { test, expect } = require('@playwright/test');
+
+const tools = page => page.getByRole('region', { name: 'Все инструменты', exact: true });
+const quick = page => page.getByRole('navigation', { name: 'Быстрый доступ' });
+const heading = page => page.locator('.home-headline');
+const archive = page => page.getByRole('link', { name: 'История обновлений', exact: true });
+
+for (const lab of [false, true]) {
+  const name = lab ? 'LabHelper' : 'RadHelper';
+  const home = lab ? '/?lab' : '/';
+  test(`${name}: адаптивная главная, поиск и сохранение темы`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    await page.goto(home);
+    const search = page.getByRole('searchbox');
+    await expect(heading(page)).toBeVisible();
+    await expect(tools(page)).toBeVisible();
+    await expect(quick(page).getByRole('link')).toHaveCount(4);
+    await expect(page.locator('#news')).toHaveCount(0);
+    const grid = page.locator(lab ? '#labLinks' : '#catalog .home-categories');
+    await expect(grid.locator(':scope > details')).toHaveCount(lab ? 3 : 7);
+    const viewport = page.viewportSize();
+    for (const [width, columns] of [[viewport.width, viewport.width === 320 ? 1 : 3], [768, 2]]) {
+      await page.setViewportSize({ width, height: viewport.height });
+      expect(await grid.evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(columns);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+    }
+    await page.setViewportSize(viewport);
+
+    const category = grid.locator('details').filter({ has: page.getByText(lab ? 'Калькуляторы' : 'Справочники и схемы', { exact: true }) }).first();
+    await expect(category).toHaveJSProperty('open', false);
+    await category.locator(':scope > summary').click();
+    await expect(category).toHaveJSProperty('open', true);
+    await category.locator(':scope > summary').click();
+    await expect(category).toHaveJSProperty('open', false);
+
+    await search.fill(lab ? 'расчет скф' : 'денситометрия');
+    await expect(page.getByRole('heading', { name: 'Результаты поиска' })).toBeVisible();
+    const result = lab ? page.locator('#egfr > summary') : page.locator('#study h2');
+    await expect(result).toBeVisible();
+    await page.getByRole('button', { name: 'Найти' }).click();
+    await expect(result).toBeFocused();
+    await expect(tools(page)).toBeHidden();
+    await search.fill('запросбезсовпадений');
+    await expect(page.getByText('Ничего не найдено.')).toBeVisible();
+    await search.press('Escape');
+    await expect(search).toHaveValue('');
+    await expect(tools(page)).toBeVisible();
+
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(247, 247, 245)');
+    await expect(page.locator('.home-hero')).toHaveCSS('background-color', 'rgb(238, 241, 244)');
+    await expect(page.locator('.home-submit')).toHaveCSS('background-color', 'rgb(29, 95, 168)');
+    await page.getByRole('button', { name: 'Включить тёмную тему' }).click();
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 20, 23)');
+    await expect(page.locator('.home-hero')).toHaveCSS('background-color', 'rgb(35, 39, 45)');
+    await expect(page.locator('.home-submit')).toHaveCSS('background-color', 'rgb(127, 178, 238)');
+    await page.reload();
+    await expect(page.getByRole('button', { name: 'Включить светлую тему' })).toBeVisible();
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 20, 23)');
+    await page.locator('#sideLink').click();
+    await expect(page).toHaveURL(lab ? '/' : '/?lab');
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 20, 23)');
+    await page.locator('#sideLink').click();
+    await page.getByRole('button', { name: 'Включить светлую тему' }).click();
+    await page.reload();
+    await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(247, 247, 245)');
+    await archive(page).click();
+    await expect(page).toHaveURL(lab ? '/?lab&updates' : '/?updates');
+    await expect(page.getByRole('heading', { name: 'История обновлений ' + name })).toBeVisible();
+  });
+}
+
+test('главная ведёт к шаблонам, справочникам, инструментам, SOS и Workflow', async ({ page }) => {
+  await page.goto('/');
+  for (const [label, id] of [
+    ['КТ ОГК', 'ct-chest'], ['КТ при ОНМК', 'ct-brain-stroke'],
+    ['КТ при ТЭЛА', 'cta-pulmonary-pe'], ['Рентгенография ОГК', 'xr-chest']
+  ]) {
+    await quick(page).getByRole('link', { name: label, exact: true }).click();
+    await expect(page).toHaveURL('/?protocol=' + id);
+    await expect(page.locator('#study')).toHaveAttribute('data-src', 'content/templates/' + id + '.md');
+    await page.locator('#homeBtn').click();
+  }
+  await tools(page).getByText('Шкалы и калькуляторы', { exact: true }).click();
+  await tools(page).getByText('Оценка риска', { exact: true }).click();
+  await tools(page).getByRole('link', { name: /Bosniak 2019/ }).click();
+  await expect(page).toHaveURL('/#bosniak');
+  await expect(page.locator('#bosniak .body')).toBeVisible();
+
+  await page.goto('/?lab');
+  for (const [label, id] of [['Объём контраста', 'contrast-volume'], ['Расчёт СКФ', 'egfr'], ['Доза КТ', 'dose-dlp']]) {
+    await quick(page).getByRole('link', { name: label }).click();
+    await expect(page).toHaveURL('/?lab#' + id);
+    await expect(page.locator('#' + id + ' .widget')).toBeVisible();
+    await page.locator('#labHomeLink').click();
+  }
+  for (const [label, id] of [['Анафилаксия', 'sos-anaphylaxis'], ['Экстравазация', 'sos-extravasation']]) {
+    const link = tools(page).getByRole('button', { name: label, exact: true });
+    await expect(link).toBeVisible();
+    await link.click();
+    await expect(page.locator('#' + id + ' .body')).toBeVisible();
+    await page.locator('#labHomeLink').click();
+  }
+  await tools(page).getByText('Технологические карты КТ', { exact: true }).click();
+  await tools(page).getByRole('link', { name: 'КТ головного мозга без контрастирования' }).click();
+  await expect(page).toHaveURL('/radhelper-workflow/?study=ct-brain');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('КТ головного мозга без контрастирования');
+  await page.getByRole('link', { name: 'На главную LabHelper' }).click();
+  await expect(page).toHaveURL('/?lab');
+  await quick(page).getByRole('link', { name: 'Карты КТ', exact: true }).click();
+  await expect(page).toHaveURL('/radhelper-workflow/');
+  await page.getByRole('link', { name: 'На главную LabHelper' }).click();
+  await expect(tools(page)).toBeVisible();
+});

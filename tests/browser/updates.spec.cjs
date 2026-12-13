@@ -29,9 +29,9 @@ test('плашки в каталоге, одиночном и групповом
   await expect(badge(shoulder)).toHaveText('Обновлено');
   await expect(shoulder).toHaveAccessibleName('Рентгенография плечевого сустава');
 
-  await openCatalog(page, 'Компьютерная томография и ангиография');
+  await openCatalog(page, 'КТ и ангиография');
   const ct = catalog(page).locator('.search-group', {
-    has: page.getByText('Компьютерная томография и ангиография', { exact: true })
+    has: page.getByText('КТ и ангиография', { exact: true })
   });
   for (const zone of ['КТ-ангиография', 'Голова', 'Грудная клетка', 'Живот и малый таз']) {
     await ct.getByText(zone, { exact: true }).click();
@@ -41,7 +41,7 @@ test('плашки в каталоге, одиночном и групповом
   await expect(badge(under(page, '#catalog a', 'protocol:ct-coronary-calcium'))).toHaveText('Обновлено');
   await expect(badge(under(page, '#catalog a', 'protocol:ct-kidneys-short'))).toHaveText('Обновлено');
 
-  const references = await openCatalog(page, 'Справочники и памятки');
+  const references = await openCatalog(page, 'Справочники и схемы');
   await catalog(page).getByText('Оценка суставов', { exact: true }).click();
   await expect(badge(under(page, '#catalog a', 'guide:knee-jsw'))).toHaveText('Новое');
   await references.click();
@@ -159,44 +159,29 @@ test('«Обновлено» и «Новое» истекают в начале 
   await expect(badge(study(page).getByRole('tab', { name: 'Подробно', exact: true }))).toHaveCount(0);
 });
 
-test('LabHelper: плашки инструмента и выпуска действуют по семь дней от своих дат', async ({ page }) => {
-  await page.route('**/content/news_lab.md', route => route.fulfill({
-    contentType: 'text/plain; charset=utf-8',
-    body: '# Проверка сроков {date=2026-12-02 week=2026-11-30}\n\nТестовый выпуск.'
-  }));
+test('LabHelper: плашки инструмента действуют семь дней от даты публикации', async ({ page }) => {
   await page.clock.install({ time: new Date('2026-11-23T20:55:00Z') });
   await page.clock.pauseAt(new Date('2026-11-23T20:59:59.999Z'));
   await page.goto('/?lab');
+  await page.locator('#labLinks').getByText('Калькуляторы', { exact: true }).click();
   const button = page.getByRole('button', { name: 'Расчет СКФ', exact: true });
   const section = under(page, '#egfr .t', 'guide:egfr');
-  const tag = page.locator('#news #release-2026-12-02 .news-badge');
   await expect(button).toBeVisible();
   await expect(section).toBeAttached();
-  await expect(tag).toBeAttached();
   await expect(badge(button)).toHaveCount(0);
   await expect(badge(section)).toHaveCount(0);
-  await expect(tag).toBeHidden();
 
   await page.clock.runFor(1);
   await expect(badge(button)).toHaveText('Новое');
   await expect(button).toHaveAccessibleName('Расчет СКФ');
   await expect(button).toHaveAccessibleDescription('Новое');
   await expect(badge(section)).toHaveText('Новое');
-  await expect(tag).toBeHidden();
   const day = 24 * 60 * 60 * 1000;
   await page.clock.fastForward(7 * day - 1);
   await expect(badge(button)).toBeVisible();
   await page.clock.runFor(1);
   await expect(badge(button)).toHaveCount(0);
   await expect(badge(section)).toHaveCount(0);
-  await expect(tag).toBeHidden();
-  await page.clock.fastForward(day);
-  await expect(tag).toBeVisible();
-  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
-  await page.clock.fastForward(7 * day - 1);
-  await expect(tag).toBeVisible();
-  await page.clock.runFor(1);
-  await expect(tag).toBeHidden();
   await button.click();
   await expect(page).toHaveURL('/?lab#egfr');
   await expect(section).toBeVisible();
@@ -218,14 +203,14 @@ test('опубликованные метки используют даты из
   await expect(badge(scheme)).toHaveCount(0);
   await page.goto('/?lab');
   await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveCount(0);
-  await expect(badge(under(page, '.lab-workflow-entry a', 'tool:radhelper-workflow'))).toHaveCount(0);
+  await expect(badge(under(page, '.lab-workflow-entry', 'tool:radhelper-workflow'))).toHaveCount(0);
   await expect(page.locator('#news').getByText('Котик в логотипе LabHelper', { exact: false })).toBeHidden();
-  await page.getByRole('link', { name: 'Предыдущие обновления' }).click();
+  await page.getByRole('link', { name: 'История обновлений' }).click();
   await expect(page.locator('#newsArchive')).toContainText('Котик в логотипе LabHelper');
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
   await page.goto('/?lab');
   await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveText('Обновлено');
-  await expect(badge(under(page, '.lab-workflow-entry a', 'tool:radhelper-workflow'))).toHaveText('Новое');
+  await expect(badge(under(page, '.lab-workflow-entry', 'tool:radhelper-workflow'))).toHaveText('Новое');
 });
 
 test('самостоятельные инструменты используют те же даты и сохраняют имена заголовков', async ({ page }) => {
@@ -280,12 +265,10 @@ for (const failure of ['404', 'сетевая ошибка', 'некоррект
   });
 }
 
-test('лента и архив сохраняют новость об экспорте схемы артерий', async ({ page }) => {
+test('архив сохраняет новость об экспорте схемы артерий', async ({ page }) => {
   await page.goto('/');
-  const news = page.locator('#news');
-  await expect(news.getByRole('img', { name: 'Схема артерий в PNG' })).toHaveCount(0);
-  await expect(news.getByText('Метки новых функций', { exact: true })).toHaveCount(0);
-  await news.getByRole('link', { name: 'Предыдущие обновления' }).click();
+  await expect(page.locator('#news')).toHaveCount(0);
+  await page.getByRole('link', { name: 'История обновлений' }).click();
   const archive = page.locator('#newsArchive');
   await expect(archive.locator('#release-2026-12-06')).toContainText('схему с отметками можно сохранить в PNG');
   await archive.getByText('Два сустава, одна аорта и схема на вынос', { exact: true }).click();

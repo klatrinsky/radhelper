@@ -9,7 +9,7 @@ const labTitle = 'Расчет СКФ';
 const home = (page, lab = false) => page.locator(lab ? '#labHomeLink' : '#homeBtn');
 const section = page => page.getByRole('region', { name: 'Часто используемые', includeHidden: true });
 const catalog = page => page.locator('#catalog');
-const labCatalog = page => page.getByRole('navigation', { name: 'Разделы', exact: true });
+const labCatalog = page => page.locator('#labLinks');
 const readIds = (page, key) => page.evaluate(key => JSON.parse(localStorage.getItem(key) || '[]')
   .map(([id]) => id), key);
 
@@ -59,6 +59,7 @@ test('RadHelper учитывает смену шаблона и прямые с�
 
 test('LabHelper учитывает оглавление и прямую ссылку, очищает историю только после подтверждения', async ({ page }) => {
   await page.goto('/?lab');
+  await labCatalog(page).getByText('Калькуляторы', { exact: true }).click();
   const button = labCatalog(page).getByRole('button', { name: labTitle, exact: true });
   const egfr = page.locator('#egfr');
   await expect(button).toBeVisible();
@@ -156,6 +157,7 @@ test('При заблокированном localStorage работают шаб
   await expect(catalog(page)).toBeVisible();
   await expect(section(page)).toBeHidden();
   await page.goto('/?lab');
+  await labCatalog(page).getByText('Калькуляторы', { exact: true }).click();
   await labCatalog(page).getByRole('button', { name: labTitle, exact: true }).click();
   await expect(page).toHaveURL('/?lab#egfr');
   await expect(page.locator('#egfr')).toHaveAttribute('open', '');
@@ -165,7 +167,7 @@ test('При заблокированном localStorage работают шаб
 });
 
 for (const colorScheme of ['light', 'dark']) {
-  test(`Раздел перед каталогом обеих главных помещается на экране, тема ${colorScheme}`, async ({ page }) => {
+  test(`Раздел после каталога обеих главных помещается на экране, тема ${colorScheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme });
     await page.addInitScript(({ radKey, labKey }) => {
       for (const [key, ids] of [[radKey, ['ct-brain-short', 'cta-thoracoabdominal-aorta']], [labKey, ['egfr', 'contrast-volume']]]) {
@@ -180,7 +182,7 @@ for (const colorScheme of ['light', 'dark']) {
       await expect(links.first()).toHaveCSS('background-color', colorScheme === 'light' ? 'rgb(255, 255, 255)' : 'rgb(27, 30, 34)');
       const bounds = await frequent.boundingBox();
       const catalogBox = await (lab ? labCatalog(page) : catalog(page)).boundingBox();
-      expect(bounds.y + bounds.height).toBeLessThanOrEqual(catalogBox.y);
+      expect(catalogBox.y + catalogBox.height).toBeLessThanOrEqual(bounds.y);
       for (const link of await links.all()) {
         const { x, width } = await link.boundingBox();
         expect(x).toBeGreaterThanOrEqual(0);

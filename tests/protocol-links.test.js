@@ -318,7 +318,7 @@ test("история сохраняет полные записи, анонсы 
     const $ = selector => w.document.querySelector(selector);
     const archive = $("#newsArchive");
     assert.equal(archive.hidden, false);
-    assert.equal($("#news").hidden, true);
+    assert.equal($("#news"), null);
     const source = read("content/" + filename);
     const entries = source.split("\n").filter(line => /^[-*] /.test(line));
     assert.equal(archive.querySelectorAll("li").length, entries.length);

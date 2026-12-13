@@ -116,7 +116,7 @@ test('Pages публикует весь открытый каталог и со�
     for (const [path] of tools.values()) assert.ok(catalogLinks.get('').has(origin + '/' + path), path);
     for (const { path, user } of guides) {
       if (user !== 'лаборант') assert.ok(catalogLinks.get('').has(origin + '/' + path), path);
-      if (user !== 'врач') assert.ok(catalogLinks.get('lab/').has(origin + '/' + path), path);
+      if (user !== 'врач') assert.ok(catalogLinks.get('lab/').has(origin + '/' + path + (user === 'оба' ? '?lab' : '')), path);
     }
     for (const path of cards) assert.ok(catalogLinks.get('radhelper-workflow/').has(origin + '/' + path), path);
     for (const id of ['disc-location', 'leg-arteries', 'lung-segments']) {

@@ -4,7 +4,7 @@ const { captureNewsScreenshot } = require('../../scripts/news-screenshot.cjs');
 
 const existingImage = 'assets/img/news/feature-updates.png';
 const thumbnail = '.news-thumbnail';
-const feed = page => page.locator('#news');
+const archiveView = page => page.locator('#newsArchive');
 const release = (title, date, week, summary, contents, id = '') =>
   `# ${title} {date=${date} week=${week}${id ? ' id=' + id : ''}}\n${summary ? `> ${summary}\n` : ""}${contents}`;
 
@@ -19,7 +19,7 @@ for (const lab of [false, true]) {
   const history = lab ? '/?lab&updates' : '/?updates';
   const full = 'Полный текст выпуска. Подробности значимых изменений.';
 
-  test(`${name}: один полный выпуск со ссылками, остальные в истории`, async ({ page }) => {
+  test(`${name}: полные выпуски со ссылками и иллюстрациями в истории`, async ({ page }) => {
     const intro = 'Описание последнего выпуска. '.repeat(11).trim();
     const destination = lab ? '?lab#contrast-volume' : '?protocol=xr-shoulder';
     const data = [
@@ -32,17 +32,22 @@ for (const lab of [false, true]) {
     await mockNews(page, lab, data);
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(home);
-    const news = feed(page);
-    const latest = news.locator('.news-latest');
+    await expect(page.locator('#news')).toHaveCount(0);
+    await page.getByRole('link', { name: 'История обновлений', exact: true }).press('Enter');
+    await expect(page).toHaveURL(history);
+    const archive = archiveView(page);
     const titles = ['Последний выпуск', 'Второй выпуск', 'Третий выпуск', 'Четвёртый выпуск'];
-    await expect(news.locator('.news-title')).toHaveText(titles.slice(0, 1));
+    await expect(archive.getByRole('heading', { name: 'История обновлений ' + name })).toBeVisible();
+    await expect(archive.locator('.news-title')).toHaveText(titles);
+    await archive.getByText('Последний выпуск', { exact: true }).click();
+    const latest = archive.locator('#release-2026-12-01');
     await expect(latest.locator('.news-period')).toContainText('30 ноября');
     await expect(latest.locator('.news-period')).toContainText('6 декабря');
     const teaser = latest.locator('.news-summary');
     await expect(teaser).toHaveText(intro);
     await expect(latest.getByText(full, { exact: false })).toBeVisible();
     await expect(latest.getByRole('link', { name: 'К новинке' })).toHaveAttribute('href', './' + destination);
-    await expect(news.getByText('Вторая запись.')).toHaveCount(0);
+    await expect(archive.getByText('Вторая запись.')).toBeHidden();
 
     const trigger = latest.getByRole('link', { name: 'Увеличить изображение. Демонстрационная схема' });
     const thumbnailImage = trigger.getByRole('img');
@@ -70,21 +75,9 @@ for (const lab of [false, true]) {
     expect(await dialog.evaluate(el => getComputedStyle(el).backgroundColor)).not.toBe(light);
     await dialog.getByRole('button', { name: 'Закрыть' }).click();
     await expect(dialog).toBeHidden();
-    expect(await news.evaluate(el => el.scrollWidth)).toBeLessThanOrEqual(viewport.width);
-
-    const previousUpdates = news.getByRole('link', { name: 'Предыдущие обновления', exact: true });
-    await expect(previousUpdates).toHaveCSS('border-top-style', 'solid');
-    await expect(previousUpdates).toHaveCSS('text-decoration-line', 'none');
-    const buttonBounds = await previousUpdates.boundingBox();
-    expect(buttonBounds.x + buttonBounds.width).toBeLessThanOrEqual(viewport.width);
-    await previousUpdates.press('Enter');
-    await expect(page).toHaveURL(history);
-    const archive = page.getByRole('main');
-    await expect(archive.getByRole('heading', { name: 'История обновлений ' + name })).toBeVisible();
-    await expect(archive.locator('.news-title')).toHaveText(titles);
     await archive.getByText('Четвёртый выпуск', { exact: true }).click();
     await expect(archive.getByText('Четвёртая запись.')).toBeVisible();
-    await archive.getByRole('link', { name: 'Ссылка на выпуск' }).click();
+    await archive.locator('#release-2026-11-08').getByRole('link', { name: 'Ссылка на выпуск' }).click();
     await expect(page).toHaveURL(history + '#release-2026-11-08');
     await page.reload();
     await expect(archive.getByText('Четвёртая запись.')).toBeVisible();
@@ -93,22 +86,22 @@ for (const lab of [false, true]) {
     if (!lab) await expect(back.locator('img')).toHaveAttribute('src', 'assets/img/brand-slice.png');
     await back.click();
     await expect(page).toHaveURL(lab ? home : '/#radhelper');
-    await expect(news).toBeVisible();
+    await expect(page.getByRole('link', { name: 'История обновлений' })).toBeVisible();
   });
 
   test(`${name}: новости работают без изображения и при ошибке его загрузки`, async ({ page }) => {
     const prefix = '# Заголовок {date=2026-12-01 week=2026-11-30}\n> Текст выпуска.\n';
     await mockNews(page, lab, prefix + '- Полная версия.');
-    await page.goto(home);
-    await expect(feed(page).locator('.news-summary')).toHaveText('Текст выпуска.');
-    await expect(feed(page).locator(thumbnail)).toHaveCount(0);
+    await page.goto(history + '#release-2026-12-01');
+    await expect(archiveView(page).locator('.news-summary')).toHaveText('Текст выпуска.');
+    await expect(archiveView(page).locator(thumbnail)).toHaveCount(0);
     await page.unrouteAll();
     await mockNews(page, lab, prefix + '![Недоступный снимок](assets/img/news/missing.webp)\n- Полная версия.');
     const response = page.waitForResponse('**/assets/img/news/missing.webp');
     await page.reload();
     expect((await response).status()).toBe(404);
-    await expect(feed(page).locator('.news-thumbnail-link')).toHaveCount(0);
-    await expect(feed(page).locator('.news-summary')).toHaveText('Текст выпуска.');
+    await expect(archiveView(page).locator('.news-thumbnail-link')).toHaveCount(0);
+    await expect(archiveView(page).locator('.news-summary')).toHaveText('Текст выпуска.');
   });
 
   test(`${name}: плашка активна семь дней от полуночи по Москве`, async ({ page }) => {
@@ -116,8 +109,8 @@ for (const lab of [false, true]) {
     await page.clock.install({ time: new Date('2026-11-30T20:55:00Z') });
     await page.clock.pauseAt(before);
     await mockNews(page, lab, release('Инструмент', '2026-12-01', '2026-11-30', 'Новый инструмент.', '- Описание.'));
-    await page.goto(home);
-    const mark = feed(page).locator('.news-badge');
+    await page.goto(history);
+    const mark = archiveView(page).locator('.news-badge');
     await expect(mark).toHaveCount(1);
     await expect(mark).toBeHidden();
     await page.clock.runFor(1);
@@ -126,7 +119,7 @@ for (const lab of [false, true]) {
     await expect(mark).toBeVisible();
     await page.clock.runFor(1);
     await expect(mark).toBeHidden();
-    await expect(feed(page).locator('.news-title')).toHaveText('Инструмент');
+    await expect(archiveView(page).locator('.news-title')).toHaveText('Инструмент');
   });
 }
 
@@ -182,13 +175,13 @@ test('новостной снимок и увеличенная версия с�
       `![Одна тема](${existingImage})\n- Вторая новость.`)
   ].join('\n'));
   await page.emulateMedia({ colorScheme: 'light' });
-  await page.goto('/');
-  const normal = feed(page).getByRole('img', { name: 'Две темы' });
-  const fallback = feed(page).getByRole('img', { name: 'Одна тема' });
+  await page.goto('/?updates#release-2026-12-01');
+  const normal = archiveView(page).getByRole('img', { name: 'Две темы' });
+  const fallback = archiveView(page).getByRole('img', { name: 'Одна тема' });
   await expect(normal).toHaveAttribute('src', existingImage);
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(normal).toHaveAttribute('src', alternate);
-  await expect(fallback).toHaveCount(0);
+  await expect(fallback).toBeHidden();
   await normal.click();
   const full = page.getByRole('dialog', { name: 'Скриншот новости' }).getByRole('img');
   await expect(full).toHaveAttribute('src', new RegExp(alternate + '$'));
@@ -196,7 +189,6 @@ test('новостной снимок и увеличенная версия с�
   await expect(full).toHaveAttribute('src', existingImage);
   await page.keyboard.press('Escape');
   await page.evaluate(() => { delete document.documentElement.dataset.theme; });
-  await feed(page).getByRole('link', { name: 'Предыдущие обновления' }).click();
   await page.getByText('Второй выпуск', { exact: true }).click();
   const archiveImage = page.locator('#newsArchive').getByRole('img', { name: 'Одна тема' });
   await expect(archiveImage).toBeVisible();

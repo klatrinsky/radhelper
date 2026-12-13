@@ -86,29 +86,14 @@
       ).join("") + "</ul>"
     ).join("");
   }
-  function render(release, latest, archiveUrl) {
-    if (latest) {
-      return `<article class="news-release news-latest" id="${release.id}" data-news-start="${release.start}">
-        <h3>${heading(release)}</h3>${intro(release)}
-        ${release.paragraphs.length ? "" : changes(release)}</article>`;
-    }
+  function render(release, archiveUrl) {
     return `<details class="news-release" id="${release.id}"><summary>${heading(release)}</summary>
       ${intro(release)}${changes(release)}
       <p class="news-meta"><time datetime="${release.date}">Опубликовано ${dateFormat.format(Date.parse(release.date))}</time>
       <a href="${archiveUrl}#${release.id}">Ссылка на выпуск</a></p></details>`;
   }
 
-  function latestMarkup(release, archiveUrl) {
-    return '<h2 id="newsTitle">Что нового</h2>' + render(release, true, archiveUrl) +
-      `<a class="news-archive-link" href="${archiveUrl}">Предыдущие обновления</a>`;
-  }
-
-  if (typeof document === "undefined") {
-    window.RH_NEWS_MARKUP = { parseNews, latestMarkup };
-    return;
-  }
-  const box = document.getElementById("news");
-  if (!box || location.protocol === "file:") return;
+  if (location.protocol === "file:") return;
 
   const lab = window.RH_LAB;
   const homeUrl = lab ? "./?lab" : "./";
@@ -199,7 +184,8 @@
     }, { once: true });
   }
 
-  const root = archive ? historyView.querySelector(".news-all") : box;
+  if (!archive) return;
+  const root = historyView.querySelector(".news-all");
   function enhance(starts) {
     addThumbnails(root);
     const badges = [...root.querySelectorAll(".news-badge")];
@@ -208,35 +194,23 @@
     }), badgeDays);
   }
 
-  const latest = box.querySelector("[data-news-start]");
-  if (!archive && latest && box.dataset.audience === (lab ? "lab" : "rad")) {
-    enhance([Number(latest.dataset.newsStart)]);
-    return;
-  }
   const source = lab ? "content/news_lab.md" : "content/news.md";
   fetch(source, { cache: "no-cache" }).then(response => {
     if (!response.ok) throw new Error("Не удалось загрузить выпуски");
     return response.text();
   }).then(text => {
     const releases = parseNews(text);
-    const shown = archive ? releases : releases.slice(0, 1);
-    root.innerHTML = archive ? shown.map(release => render(release, false, archiveUrl)).join("")
-      : shown.length ? latestMarkup(shown[0], archiveUrl) : "";
-    if (archive) {
-      if (!shown.length) root.textContent = "Выпусков пока нет.";
-      const openLinkedRelease = () => {
-        const target = document.getElementById(location.hash.slice(1));
-        if (!target?.matches(".news-all > .news-release")) return;
-        target.open = true;
-        target.scrollIntoView();
-      };
-      openLinkedRelease();
-      window.addEventListener("hashchange", openLinkedRelease);
-    } else if (shown.length) {
-      root.hidden = false;
-    }
-    enhance(shown.map(release => release.start));
+    root.innerHTML = releases.length ? releases.map(release => render(release, archiveUrl)).join("") : "Выпусков пока нет.";
+    const openLinkedRelease = () => {
+      const target = document.getElementById(location.hash.slice(1));
+      if (!target?.matches(".news-all > .news-release")) return;
+      target.open = true;
+      target.scrollIntoView();
+    };
+    openLinkedRelease();
+    window.addEventListener("hashchange", openLinkedRelease);
+    enhance(releases.map(release => release.start));
   }).catch(() => {
-    if (archive) root.textContent = "Не удалось загрузить историю обновлений.";
+    root.textContent = "Не удалось загрузить историю обновлений.";
   });
 })();
