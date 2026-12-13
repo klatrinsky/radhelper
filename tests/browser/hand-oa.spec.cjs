@@ -33,8 +33,7 @@ test('шаблон открывается из каталога, поиска и
   const heading = page.getByRole('heading', { name: title, exact: true });
   const openTool = page.getByRole('link', { name: 'Открыть шаблон остеоартроза кистей →', exact: true });
   await page.goto('/');
-  const catalog = page.locator('#catalog');
-  await catalog.getByText('Все инструменты', { exact: true }).click();
+  const catalog = page.getByRole('region', { name: 'Все инструменты', exact: true });
   await catalog.getByText('Интерактивные конструкторы', { exact: true }).click();
   await catalog.getByText('Описание суставов', { exact: true }).click();
   await catalog.getByRole('link', { name: title, exact: true }).click();
