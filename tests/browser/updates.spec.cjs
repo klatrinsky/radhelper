@@ -271,7 +271,6 @@ test('архив сохраняет новость об экспорте схе�
   await page.getByRole('link', { name: 'История обновлений' }).click();
   const archive = page.locator('#newsArchive');
   await expect(archive.locator('#release-2026-12-06')).toContainText('схему с отметками можно сохранить в PNG');
-  await archive.getByText('Два сустава, одна аорта и схема на вынос', { exact: true }).click();
   await expect(archive.getByText(/Откроется сохранение PNG с отметками, легендой и подписью RadHelper.ru/)).toBeVisible();
   await expect(archive.getByRole('img', { name: 'Схема артерий в PNG' })).toBeVisible();
 });

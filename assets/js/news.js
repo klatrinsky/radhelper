@@ -1,6 +1,5 @@
 (function () {
   const { startOf } = window.RH_PUBLICATION;
-  const day = 86400000;
   const badgeDays = 7;
   const dateFormat = new Intl.DateTimeFormat("ru-RU", {
     day: "numeric", month: "long", year: "numeric", timeZone: "UTC"
@@ -22,75 +21,85 @@
   );
 
   function parseNews(text) {
-    const releases = [];
-    let release, section, item;
+    const entries = [];
+    let release, entry, item;
+    function addEntry(date, title = "", id = "") {
+      const start = startOf(date);
+      if (start === null) return null;
+      const entry = { date, start, title, id, paragraphs: [], items: [] };
+      entries.push(entry);
+      return entry;
+    }
+
     for (const raw of text.split(/\r?\n/)) {
       const row = raw.trim();
-      const heading = row.match(/^# (.+) \{date=(\d{4}-\d{2}-\d{2}) week=(\d{4}-\d{2}-\d{2})(?: id=([a-z0-9-]+))?\}$/);
       if (row.startsWith("# ")) {
-        release = section = item = null;
-        if (!heading) continue;
-        const [, title, date, week, id = date] = heading;
-        const start = startOf(date);
-        const monday = Date.parse(week + "T00:00:00Z");
-        if (start === null || startOf(week) === null || new Date(monday).getUTCDay() !== 1) continue;
-        release = { title, date, start, id: "release-" + id, monday, paragraphs: [], sections: [] };
-        releases.push(release);
-      } else if (!release) {
-        continue;
-      } else if (row.startsWith("## ")) {
-        section = { title: row.slice(3).replace(/\s+\{date=[^{}]+\}$/, ""), items: [] };
-        release.sections.push(section);
+        const dated = row.match(/^# (\d{4}-\d{2}-\d{2})$/);
+        const legacy = row.match(/^# (.+) \{date=(\d{4}-\d{2}-\d{2})(?: week=\d{4}-\d{2}-\d{2})?(?: id=([a-z0-9-]+))?\}$/);
+        release = entry = dated ? addEntry(dated[1], "", "news-" + dated[1])
+          : legacy ? addEntry(legacy[2], legacy[1], "release-" + (legacy[3] || legacy[2])) : null;
         item = null;
+      } else if (release && row.startsWith("## ")) {
+        const date = row.match(/\{date=(\d{4}-\d{2}-\d{2})\}$/)?.[1];
+        entry = date && date !== release.date ? addEntry(date) : release;
+        item = null;
+      } else if (!entry || !row) {
+        continue;
       } else if (/^[-*] /.test(row)) {
-        if (!section) {
-          section = { items: [] };
-          release.sections.push(section);
-        }
         item = { text: row.slice(2), notes: [] };
-        section.items.push(item);
+        entry.items.push(item);
       } else if (row.startsWith("> ")) {
         if (item) item.notes.push({ text: row.slice(2) });
-        else release.summary = row.slice(2);
+        else entry.summary = row.slice(2);
       } else {
         const image = row.match(imagePattern);
         if (image) {
           const [, alt, src, dark] = image;
           if (item) item.notes.push({ image: { alt, src, dark } });
-          else release.image ||= { alt, src, dark };
-        } else if (row && !section) {
-          release.paragraphs.push(row);
+          else entry.image ||= { alt, src, dark };
+        } else if (!item) {
+          entry.paragraphs.push(row);
         }
       }
     }
-    return releases.filter(release => release.paragraphs.length || release.sections.some(section => section.items.length))
-      .sort((a, b) => b.start - a.start);
+    const days = new Map();
+    for (const entry of entries.sort((a, b) => b.start - a.start)) {
+      if (!entry.paragraphs.length && !entry.items.length) continue;
+      if (!days.has(entry.date)) days.set(entry.date, { date: entry.date, start: entry.start, entries: [] });
+      days.get(entry.date).entries.push(entry);
+    }
+    return [...days.values()];
   }
 
   const thumbnail = config => config ? `<span data-news-image="${esc(config.src)}" data-alt="${esc(config.alt)}"${config.dark ? ` data-dark="${esc(config.dark)}"` : ""}></span>` : "";
-  function heading(release) {
-    return `<span class="news-title">${esc(release.title)}</span> <span class="news-badge" hidden>Новое</span>
-      <span class="news-period">${dateFormat.formatRange(release.monday, release.monday + 6 * day)}</span>`;
-  }
-  function intro(release) {
-    const [opening = release.summary || "", ...paragraphs] = release.paragraphs;
-    return `<div class="news-intro"><p class="news-summary">${line(opening)}</p>${thumbnail(release.image)}</div>` +
+  function intro(entry) {
+    const [opening, ...paragraphs] = entry.summary ? [entry.summary, ...entry.paragraphs] : entry.paragraphs;
+    const lead = opening || entry.image
+      ? `<div class="news-intro">${opening ? `<p class="news-summary">${line(opening)}</p>` : ""}${thumbnail(entry.image)}</div>`
+      : "";
+    return lead +
       paragraphs.map(text => `<p class="news-paragraph">${line(text)}</p>`).join("");
   }
-  function changes(release) {
-    return release.sections.map(({ title, items }) =>
-      (title ? `<p class="news-day">${esc(title)}</p>` : "") +
-      "<ul>" + items.map(({ text, notes }) =>
+
+  function changes(items) {
+    return items.length ? "<ul>" + items.map(({ text, notes }) =>
         `<li>${line(text)}${notes.map(note => note.image ? thumbnail(note.image) :
           `<p class="news-past-summary">${line(note.text)}</p>`).join("")}</li>`
-      ).join("") + "</ul>"
-    ).join("");
+      ).join("") + "</ul>" : "";
   }
-  function render(release, archiveUrl) {
-    return `<details class="news-release" id="${release.id}"><summary>${heading(release)}</summary>
-      ${intro(release)}${changes(release)}
-      <p class="news-meta"><time datetime="${release.date}">Опубликовано ${dateFormat.format(Date.parse(release.date))}</time>
-      <a href="${archiveUrl}#${release.id}">Ссылка на выпуск</a></p></details>`;
+
+  function renderEntry(entry, archiveUrl) {
+    const content = intro(entry) + changes(entry.items);
+    if (!entry.id) return content;
+    const title = entry.title ? `<h3 class="news-title">${esc(entry.title)}</h3>` : "";
+    return `<div class="news-entry" id="${entry.id}">${title}${content}
+      <a class="news-permalink" href="${archiveUrl}#${entry.id}">Ссылка на запись</a></div>`;
+  }
+
+  function renderDay({ date, entries }, archiveUrl) {
+    return `<section class="news-day"><h2><time datetime="${date}">${dateFormat.format(Date.parse(date))}</time>
+      <span class="news-badge" hidden>Новое</span></h2>
+      ${entries.map(entry => renderEntry(entry, archiveUrl)).join("")}</section>`;
   }
 
   if (location.protocol === "file:") return;
@@ -118,6 +127,7 @@
       link.className = "news-thumbnail-link";
       link.setAttribute("aria-label", "Увеличить изображение. " + alt);
       image.className = "news-thumbnail";
+      image.loading = "lazy";
       image.alt = alt;
       link.append(image);
       slot.replaceWith(link);
@@ -196,20 +206,18 @@
 
   const source = lab ? "content/news_lab.md" : "content/news.md";
   fetch(source, { cache: "no-cache" }).then(response => {
-    if (!response.ok) throw new Error("Не удалось загрузить выпуски");
+    if (!response.ok) throw new Error("Не удалось загрузить новости");
     return response.text();
   }).then(text => {
-    const releases = parseNews(text);
-    root.innerHTML = releases.length ? releases.map(release => render(release, archiveUrl)).join("") : "Выпусков пока нет.";
-    const openLinkedRelease = () => {
+    const days = parseNews(text);
+    root.innerHTML = days.length ? days.map(day => renderDay(day, archiveUrl)).join("") : "Обновлений пока нет.";
+    const scrollToEntry = () => {
       const target = document.getElementById(location.hash.slice(1));
-      if (!target?.matches(".news-all > .news-release")) return;
-      target.open = true;
-      target.scrollIntoView();
+      if (target?.matches(".news-entry")) target.scrollIntoView();
     };
-    openLinkedRelease();
-    window.addEventListener("hashchange", openLinkedRelease);
-    enhance(releases.map(release => release.start));
+    enhance(days.map(day => day.start));
+    scrollToEntry();
+    window.addEventListener("hashchange", scrollToEntry);
   }).catch(() => {
     root.textContent = "Не удалось загрузить историю обновлений.";
   });

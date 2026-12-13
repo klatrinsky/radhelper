@@ -416,33 +416,35 @@
 
   /* Стартовая страница: только строка поиска */
   #newsArchive:not([hidden]) {
-    display: block; max-width: 620px; margin: 18px auto 0; padding: 0 16px;
-    color: var(--muted); font-size: 0.95rem; line-height: 1.45; overflow-wrap: anywhere;
+    display: block; max-width: 720px; margin: 18px auto 0; padding: 0 16px;
+    color: var(--ink); font-size: 0.95rem; line-height: 1.55; overflow-wrap: anywhere;
   }
-  .news-archive-title { font-size: 2em; margin-block: 0.67em; }
   .news a { color: var(--accent); }
-  .news-release { padding: 8px 0; }
-  .news-release + .news-release { border-top: 1px solid var(--line); }
-  .news-release summary { cursor: pointer; color: var(--ink); }
-  .news-period { display: block; color: var(--muted); font-size: 0.85rem; font-weight: 400; }
-  details.news-release > summary { margin-inline-start: 1.1em; list-style-position: outside; }
+  .news-day { padding: 16px 0; }
+  .news-day + .news-day { border-top: 1px solid var(--line); }
+  .news-day h2 { margin: 0 0 8px; font-size: 1.15rem; }
   .news-badge { display: inline-block; padding: 0 6px; border-radius: 8px;
-    background: var(--head); color: var(--accent); font-size: 0.72rem; font-weight: 600; }
-  .news-title { color: var(--ink); font-weight: 700; }
+    background: var(--head); color: var(--accent); font-size: 0.72rem; font-weight: 600; vertical-align: middle; }
+  .news-entry + .news-entry { margin-top: 16px; }
+  .news-entry { scroll-margin-top: 12px; }
+  .news-title { margin: 0 0 6px; font-size: 1rem; }
   .news-intro { display: flex; align-items: flex-start; gap: clamp(8px, 2vw, 14px); margin: 8px 0; }
   .news-summary { flex: 1; min-width: 0; margin: 0; }
   .news-paragraph { margin: 8px 0; }
-  .news-release ul { margin: 6px 0; padding-left: 1.2em; }
-  .news-release li + li { margin-top: 5px; }
-  .news-day { margin: 10px 0 0; font-weight: 600; }
-  .news-past-summary { margin: 4px 0; font-size: 0.88rem; }
-  .news-meta { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 8px 0 0; font-size: 0.85rem; }
+  .news-day ul { margin: 6px 0; padding-inline-start: 1.2em; }
+  .news-day li + li { margin-top: 6px; }
+  .news-past-summary { margin: 4px 0; color: var(--muted); font-size: 0.88rem; }
+  .news-permalink { font-size: 0.83rem; }
   .news-thumbnail-link { display: block; width: min(100%, 164px); cursor: zoom-in; }
   .news-intro :is(.news-thumbnail-link, [data-news-image]) { flex: 0 0 min(30%, 164px); }
-  .news-release li .news-thumbnail-link { margin: 4px 0; }
+  .news-day li .news-thumbnail-link { margin: 4px 0; }
   .news-thumbnail-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
   .news-thumbnail { display: block; width: 100%; height: auto; max-height: 140px;
     object-fit: contain; border: 1px solid var(--line); border-radius: 6px; }
+  @media (max-width: 480px) {
+    .news-intro { flex-direction: column; }
+    .news-intro :is(.news-thumbnail-link, [data-news-image]) { flex: none; }
+  }
   .news-image { max-width: calc(100vw - 24px); max-height: calc(100dvh - 24px); padding: 10px;
     color: var(--ink); background: var(--card); border: 1px solid var(--line); border-radius: 10px; }
   .news-image::backdrop { background: rgba(0, 0, 0, .66); }
@@ -506,7 +508,7 @@
   body.news-history > header.top,
   body.news-history > main:not(.news-archive) { display: none; }
   body:not(.lab) #newsArchive { margin-top: var(--rh-nav-padding); padding-inline: 12px; }
-  #newsArchive h1 { margin: 12px 0 8px; color: var(--ink); font-size: 1.45rem; }
+  #newsArchive :is(h1, .news-archive-title) { margin: 12px 0 8px; font-size: 1.5rem; }
   .news-image-heading button { flex: none; width: 36px; height: 36px; border: 1px solid var(--line); border-radius: 10px;
     background: var(--card); color: var(--ink); font-size: 1rem; cursor: pointer; }
 

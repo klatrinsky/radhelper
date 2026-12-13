@@ -320,6 +320,9 @@ test("история сохраняет полные записи, анонсы 
     assert.equal(archive.hidden, false);
     assert.equal($("#news"), null);
     const source = read("content/" + filename);
+    const dates = [...new Set([...source.matchAll(/\{date=(\d{4}-\d{2}-\d{2})/g)].map(match => match[1]))].sort().reverse();
+    assert.deepEqual([...archive.querySelectorAll("h2 time")].map(time => time.dateTime), dates);
+    assert.equal(archive.querySelector("details"), null);
     const entries = source.split("\n").filter(line => /^[-*] /.test(line));
     assert.equal(archive.querySelectorAll("li").length, entries.length);
     assert.equal(archive.querySelectorAll(".news-past-summary").length, [...source.matchAll(/^  > /gm)].length);

@@ -143,7 +143,7 @@ test('обновлённый шаблон виден в каталоге, пои
   await page.clock.setFixedTime(new Date('2026-12-07T12:00:00+03:00'));
   await page.goto('/?updates#release-2026-12-04');
   const release = page.locator('#newsArchive #release-2026-12-04');
-  await expect(release.locator('.news-badge')).toBeVisible();
+  await expect(release.locator('..').locator('.news-badge')).toBeVisible();
   await release.locator('a[href="./' + url.slice(1) + '"]').first().click();
   await expect(page).toHaveURL(url);
   await expect(page.locator('#study h2 .update-badge')).toHaveText('Обновлено');
