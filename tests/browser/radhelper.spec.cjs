@@ -255,7 +255,7 @@ test('ссылки из выпуска врача открывают нужны�
   await expect(page.locator('#study')).toBeVisible();
 });
 
-test('группы каталога открываются независимо, а поиск переносит каталог в шаблон', async ({ page }) => {
+test('каталог закрывает соседние группы, а поиск переносит каталог в шаблон', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
   await page.goto('/');
   const catalog = page.locator('#catalog');
@@ -273,8 +273,20 @@ test('группы каталога открываются независимо,
   await expect(catalog.locator('.search-group[open]')).toHaveCount(0);
   await catalog.getByText('КТ и ангиография', { exact: true }).click();
   await catalog.locator('summary').getByText('Маммография', { exact: true }).click();
-  await expect(catalog.locator('.search-group[open]')).toHaveCount(2);
+  await expect(catalog.locator('.search-group[open]')).toHaveCount(1);
   await expect(catalog.getByRole('link', { name: 'Маммография', exact: true })).toBeVisible();
+  const ctCard = catalog.locator('.search-group', { has: page.getByText('КТ и ангиография', { exact: true }) });
+  await expect(ctCard).toHaveJSProperty('open', false);
+  await ctCard.locator(':scope > summary').click();
+  const groups = ctCard.locator('.catalog-subgroup');
+  await groups.nth(0).locator('summary').click();
+  await expect(ctCard).toHaveJSProperty('open', true);
+  await expect(groups.nth(0)).toHaveJSProperty('open', true);
+  await groups.nth(1).locator('summary').click();
+  await expect(groups.nth(0)).toHaveJSProperty('open', false);
+  await expect(groups.nth(1)).toHaveJSProperty('open', true);
+  await expect(ctCard).toHaveJSProperty('open', true);
+  await groups.nth(1).locator('summary').click();
   for (const section of await catalog.locator('.search-group').all()) {
     if (await section.getAttribute('open') === null) {
       await section.locator(':scope > summary').click();
@@ -291,6 +303,7 @@ test('группы каталога открываются независимо,
   }
   const ct = catalog.locator('.search-group').filter({ hasText: 'КТ и ангиография' });
   await expect(ct.locator('.catalog-subgroup > summary')).toHaveCount(6);
+  await ct.locator(':scope > summary').click();
   const head = ct.getByText('Голова', { exact: true });
   const brain = ct.locator('a[href$="?protocol=ct-brain"]');
   await expect(brain).toHaveCount(1);
@@ -303,11 +316,12 @@ test('группы каталога открываются независимо,
   await expect(angiographyLinks.filter({ visible: true })).toHaveCount(0);
   await angiography.click();
   await expect(angiographyLinks.filter({ visible: true })).toHaveCount(await angiographyLinks.count());
-  await expect(brain).toBeVisible();
+  await expect(brain).toBeHidden();
   await angiography.click();
   await expect(angiographyLinks.filter({ visible: true })).toHaveCount(0);
 
   const xr = catalog.locator('.search-group', { has: page.getByText('Рентгенография', { exact: true }) });
+  await xr.locator(':scope > summary').click();
   const xrHead = xr.getByText('Голова', { exact: true });
   await xrHead.click();
   await expect(xr.getByRole('link', { name: 'Рентгенография придаточных пазух носа', exact: true })).toBeVisible();
@@ -322,6 +336,8 @@ test('группы каталога открываются независимо,
   await expect(catalog).toHaveJSProperty('open', false);
   await search.clear();
   await expect(page.locator('.home-tools > #catalog')).toHaveAttribute('data-catalog-test', 'home');
+  await ct.locator(':scope > summary').click();
+  await head.click();
   await brain.click();
   await expect(page).toHaveURL(/\?protocol=ct-brain$/);
   await expect(page.getByRole('tab', { name: 'Подробно', selected: true })).toBeVisible();
@@ -640,7 +656,7 @@ for (const protocol of [brainProtocol, '/?protocol=ct-brain']) {
       await missing();
     }
     await copy(protocolButton, 'Желудочки не расширены, индекс Эванса [__]');
-    expect(await copy(conclusionButton, 'КТ-признаков острой интракраниальной патологии не выявлено.')).not.toContain('Вентрикуломегалия');
+    expect(await copy(conclusionButton, 'МСКТ картина без признаков острой интракраниальной патологии.')).not.toContain('Вентрикуломегалия');
   });
 }
 
@@ -871,6 +887,24 @@ test('плоскостопие для ВВК показывает критери
   await expect(hints.getByText(criteria, { exact: true })).toBeVisible();
 
   const form = page.locator('#study .tpl');
+  const archHints = [
+    ['Продольный свод · построение угла', 'flatfoot-longitudinal', /Угол 5.*Высота h/, 'рис. 2а'],
+    ['Поперечный свод · построение углов', 'flatfoot-transverse', /α \(HVA\).*β \(IMA\)/, 'рис. 2а'],
+  ];
+  for (const [label, file, angles, source] of archHints) {
+    const summary = form.getByText(label, { exact: true });
+    const details = summary.locator('..');
+    const image = details.getByRole('img', { includeHidden: true });
+    await expect(details).toHaveJSProperty('open', false);
+    await expect(image).not.toHaveAttribute('src', /./);
+    await summary.click();
+    await expect(image).toHaveAttribute('src', 'assets/img/' + file + '.jpg');
+    await expect.poll(() => image.evaluate(node => node.naturalWidth)).toBeGreaterThan(0);
+    await expect(details.getByText(angles)).toBeVisible();
+    await expect(details.getByRole('link', { name: new RegExp(source) })).toBeVisible();
+    await expect(details.getByRole('link', { name: 'CC BY 4.0' })).toBeVisible();
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   const conclusion = page.getByRole('region', { name: 'Заключение' });
   await expect(conclusion).not.toContainText('Деформирующий артроз', { useInnerText: true });
   await form.getByRole('button', { name: 'суставные щели прослеживаются на всём протяжении, не сужены, краевых костных разрастаний нет', exact: true }).click();
@@ -887,10 +921,71 @@ test('плоскостопие для ВВК показывает критери
   await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
   await expect.poll(clipboard).toContain('суставные щели сужены более чем на 50%');
   expect(await clipboard()).toContain('по критериям пояснений к статье 68');
+  expect(await clipboard()).not.toMatch(/Высота h|HVA|CC BY/);
 
   await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
   await expect.poll(clipboard).toContain(arthritis);
   expect(await clipboard()).not.toMatch(/косинск|koss?insk/i);
+});
+
+test('плоскостопие для ВВК пересчитывает заключение по каждой стопе', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?protocol=xr-feet-flat');
+  const form = page.locator('#study .tpl');
+  const conclusion = page.getByRole('region', { name: 'Заключение' });
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  const copyConclusion = page.getByRole('button', { name: 'Скопировать заключение', exact: true });
+  const measurements = [
+    ['Угол продольного свода правой стопы, градусы', '140,5'],
+    ['Угол продольного свода левой стопы, градусы', '155.1'],
+    ['Межплюсневый угол I–II правой стопы, градусы', '9'],
+    ['Угол отклонения I пальца правой стопы, градусы', '25'],
+    ['Межплюсневый угол I–II левой стопы, градусы', '15'],
+    ['Угол отклонения I пальца левой стопы, градусы', '30'],
+  ];
+  const mismatch = 'Правая стопа: угол между I и II плюсневыми костями ниже порога I степени, угол отклонения I пальца — II степени поперечного плоскостопия.';
+  const transverseLeft = 'Поперечное плоскостопие II степени левой стопы.';
+  await expect(conclusion).not.toContainText(/не снижен|не выявлено|степени/, { useInnerText: true });
+  for (const [label, value] of measurements) await form.getByRole('textbox', { name: label }).fill(value);
+  await form.getByRole('button', { name: '+ высота справа', exact: true }).click();
+  await form.getByRole('button', { name: /высота свода/ }).locator('input').fill('24');
+  await form.getByRole('button', { name: 'суставные щели прослеживаются на всём протяжении, не сужены, краевых костных разрастаний нет', exact: true }).click();
+  const arthritis = 'Деформирующий артроз суставов среднего отдела обеих стоп I стадии.';
+
+  await copyConclusion.click();
+  await expect.poll(clipboard).toContain(mismatch);
+  let text = await clipboard();
+  expect(text).toContain('Продольное плоскостопие II степени правой стопы.');
+  expect(text).toContain('Продольное плоскостопие III степени левой стопы.');
+  expect(text).toContain(transverseLeft);
+  expect(text).toContain(arthritis);
+
+  await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect.poll(clipboard).toContain('140,5°, высота свода 24 мм');
+  expect(await clipboard()).toContain('155.1°');
+
+  await form.getByRole('textbox', { name: measurements[2][0] }).clear();
+  await copyConclusion.click();
+  await expect.poll(clipboard).toContain(transverseLeft);
+  text = await clipboard();
+  expect(text).not.toContain(mismatch);
+  expect(text).toContain(arthritis);
+
+  await conclusion.getByRole('button', { name: 'Продольное плоскостопие II степени правой стопы.', exact: true }).click();
+  await conclusion.getByRole('button', { name: 'Продольный свод правой стопы не снижен.', exact: true }).click();
+  const manual = 'Продольное плоскостопие I степени правой стопы.';
+  await form.getByRole('textbox', { name: measurements[0][0] }).fill('156');
+  await expect(conclusion.getByRole('button', { name: manual, exact: true })).toBeVisible();
+
+  await form.getByRole('button', { name: /^боковых проекциях/ }).click();
+  await copyConclusion.click();
+  await expect.poll(clipboard).toContain('Исследование выполнено без нагрузки, степень плоскостопия по нему не определяется.');
+  text = await clipboard();
+  expect(text).not.toMatch(/(?:Продольное|Поперечное) плоскостопие [IV]/);
+  expect(text).toContain(arthritis);
+  await form.getByRole('button', { name: 'боковых и прямых проекциях без нагрузки (лёжа)', exact: true }).click();
+  await expect(conclusion.getByRole('button', { name: manual, exact: true })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
 
 test('протокол и заключение копируются отдельно в буфер обмена', async ({ page, context }) => {

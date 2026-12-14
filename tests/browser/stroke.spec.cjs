@@ -2,7 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const protocol = '/?protocol=ct-brain-stroke';
 const noIschemia = 'Ранние КТ-признаки ишемии в бассейнах средних мозговых артерий не выявлены.';
-const negative = 'Внутричерепное кровоизлияние и ранние КТ-признаки ишемии в бассейнах средних мозговых артерий не выявлены.';
+const negative = 'МСКТ картина: Внутричерепное кровоизлияние и ранние КТ-признаки ишемии в бассейнах средних мозговых артерий не выявлены.';
 const absenceOfBleeding = 'Внутричерепное кровоизлияние не выявлено.';
 const intactBones = 'Костно-травматических повреждений костей черепа в зоне исследования не выявлено.';
 const quick = page => page.getByRole('button', { name: 'Подтвердить норму по нативной КТ' });
@@ -47,7 +47,7 @@ test('ОНМК открывается по ссылке и копирует на
   await page.getByLabel('Локализация ишемических изменений').fill('в островковой коре');
   await page.getByLabel('Наблюдаемые признаки').fill('сглаженность границы серого и белого вещества');
   const doubtful = 'Сомнительные ранние КТ-признаки ишемии в островковой коре слева.';
-  expect(await copyText(page, 'Скопировать заключение')).toBe(doubtful + '\n' + absenceOfBleeding);
+  expect(await copyText(page, 'Скопировать заключение')).toBe('МСКТ картина: ' + doubtful + '\n' + absenceOfBleeding);
 
   await bleeding.selectOption('yes');
   await page.getByLabel('Тип кровоизлияния').selectOption('Внутримозговое кровоизлияние');
@@ -55,7 +55,7 @@ test('ОНМК открывается по ссылке и копирует на
   await page.getByLabel('Локализация кровоизлияния').fill('в лобной доле');
   await page.getByLabel('Размеры, мм').fill('18 × 12');
   const hematoma = 'Внутримозговое кровоизлияние в лобной доле справа.';
-  expect(await copyText(page, 'Скопировать заключение')).toBe(hematoma + '\n' + doubtful);
+  expect(await copyText(page, 'Скопировать заключение')).toBe('МСКТ картина: ' + hematoma + '\n' + doubtful);
   const positiveDescription = await copyText(page, 'Скопировать протокол');
   expect(positiveDescription).toContain('размеры 18 x 12 мм');
   expect(positiveDescription).toContain('сглаженность границы серого и белого вещества');
@@ -65,12 +65,12 @@ test('ОНМК открывается по ссылке и копирует на
 
   await ischemia.selectOption('yes');
   const ischemicFinding = 'Ранние КТ-признаки ишемии в островковой коре слева.';
-  expect(await copyText(page, 'Скопировать заключение')).toBe(hematoma + '\n' + ischemicFinding);
+  expect(await copyText(page, 'Скопировать заключение')).toBe('МСКТ картина: ' + hematoma + '\n' + ischemicFinding);
   await bleeding.selectOption('no');
-  expect(await copyText(page, 'Скопировать заключение')).toBe(ischemicFinding + '\n' + absenceOfBleeding);
+  expect(await copyText(page, 'Скопировать заключение')).toBe('МСКТ картина: ' + ischemicFinding + '\n' + absenceOfBleeding);
   await bleeding.selectOption('yes');
   await ischemia.selectOption('no');
-  expect(await copyText(page, 'Скопировать заключение')).toBe(hematoma + '\n' + noIschemia);
+  expect(await copyText(page, 'Скопировать заключение')).toBe('МСКТ картина: ' + hematoma + '\n' + noIschemia);
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
 

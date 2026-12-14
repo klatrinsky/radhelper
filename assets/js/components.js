@@ -9,7 +9,7 @@
     { files: ["js/aspects.js", "js/stroke-template.js", "css/stroke.css"], pattern: /\{\{ОНМК\}\}/ },
     { files: ["js/pulmonary-embolism.js", "css/pulmonary-embolism.css"], pattern: /\{\{ТЭЛА\}\}/ },
     { files: ["js/bowel-obstruction.js", "css/bowel-obstruction.css"], pattern: /\{\{КИШЕЧНАЯ НЕПРОХОДИМОСТЬ\}\}/ },
-    { files: ["js/abdomen-guides.js"], pattern: /Свободные пространства брюшной полости без особенностей\./ },
+    { files: ["js/abdomen-guides.js"], pattern: /\{\{РАЗМЕРЫ (?:ПЕЧЕНИ|СЕЛЕЗЁНКИ)|Свободные пространства брюшной полости без особенностей\./ },
   ];
 
   const template = text => groups.filter(group => group.pattern.test(text)).flatMap(group => group.files);

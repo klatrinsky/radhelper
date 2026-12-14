@@ -4,8 +4,8 @@
   const GUIDES = {
     liver: {
       title: "Размеры печени",
-      html: '<p>Одиночный краниокаудальный размер без указания плоскости и уровня измерения не является универсальным критерием гепатомегалии.</p><p>Указание около <b>16 см по среднеключичной линии</b> встречается в практике, но максимальный размер на корональных МПР измеряется иначе. Учитывайте рост, телосложение, форму и методику.</p>',
-      url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8786943/', label: 'CT/MRI: reference liver dimensions'
+      html: '<p>На корональной МПР измерьте краниокаудальный размер правой доли по правой среднеключичной линии от купола до нижнего края. Более 16 см в этой точке — ориентир для оценки гепатомегалии. Учитывайте телосложение и форму печени.</p>',
+      url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC8786943/', label: 'КТ и МРТ: линейные размеры печени'
     },
     gallbladder: {
       title: "Стенка желчного пузыря",
@@ -24,8 +24,8 @@
     },
     spleen: {
       title: "Размеры селезёнки",
-      html: '<p>Часто используемый ориентир длины у взрослого — <b>до 12 см</b>. Размер зависит от роста и телосложения. Изолированная длина не всегда отражает истинный объём органа.</p><p>При пограничном размере полезно оценивать объём/другие оси и сравнивать с предыдущими исследованиями.</p>',
-      url: 'https://www.ncbi.nlm.nih.gov/books/NBK554559/', label: 'Spleen Imaging (NCBI)'
+      html: '<p>Измерьте максимальную краниокаудальную длину на корональной МПР, поперечную ширину и переднезаднюю толщину на аксиальных срезах. Введите размеры в сантиметрах. Их произведение — селезёночный индекс. Значение более 440 см³ — ориентир для оценки спленомегалии.</p>',
+      url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4371192/', label: 'Обзор визуализации селезёнки'
     },
     kidneys: {
       title: "Размеры почек",
@@ -39,11 +39,9 @@
     }
   };
   const LONG = [
-    ['Контуры печени ровные, структура паренхимы однородная.', 'liver'],
     ['Желчный пузырь обычных размеров.', 'gallbladder'],
     ['Внутрипечёночные и внепечёночные желчные протоки обычного калибра.', 'bile'],
     ['Главный панкреатический проток обычного калибра.', 'pancreas'],
-    ['Селезёнка обычных размеров.', 'spleen'],
     ['Почки обычного положения и формы.', 'kidneys'],
     ['Надпочечники обычной формы, без особенностей.', 'adrenal']
   ];
@@ -79,7 +77,9 @@
     panel.innerHTML = '<div class="measure-help-copy"><strong>' + guide.title + '</strong>' + guide.html +
       '<p><a href="' + guide.url + '" target="_blank" rel="noopener noreferrer">Источник: ' + guide.label + '</a></p></div>';
     button.setAttribute('aria-controls', panel.id);
-    if (!insertAtText(line, needle, button)) return false;
+    if (typeof needle === 'string') {
+      if (!insertAtText(line, needle, button)) return false;
+    } else needle.append(button);
     line.after(panel);
     button.addEventListener('click', () => {
       const opening = panel.hidden;
@@ -88,12 +88,95 @@
     });
     return true;
   }
+  // Use decimal arithmetic so a product of exactly 440 cannot cross the threshold.
+  function decimal(value) {
+    const text = value.trim().replace(',', '.');
+    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)) return null;
+    const [whole, fraction = ''] = text.split('.');
+    const digits = BigInt(whole + fraction);
+    return digits > 0n ? { digits, places: fraction.length, text: text.replace('.', ',') } : null;
+  }
+
+  const ORGANS = {
+    liver: {
+      prefix: 'Краниокаудальный размер печени ',
+      dimensions: ['Краниокаудальный размер печени'],
+      limit: 16n, action: 'Добавить гепатомегалию', finding: 'Гепатомегалия.', enlarged: 'Печень увеличена.'
+    },
+    spleen: {
+      prefix: 'Размеры селезёнки ',
+      dimensions: ['Длина селезёнки', 'Ширина селезёнки', 'Толщина селезёнки'],
+      limit: 440n, action: 'Добавить спленомегалию', finding: 'Спленомегалия.', enlarged: 'Селезёнка увеличена.'
+    }
+  };
+
+  function organSize(organ, normal, target, makeField, onChange) {
+    const config = ORGANS[organ];
+    const isSpleen = organ === 'spleen';
+    const wrap = document.createElement('span');
+    wrap.dataset.organSize = organ;
+    const status = document.createElement('span');
+    const index = document.createElement('span');
+    if (isSpleen) index.setAttribute('aria-live', 'polite');
+    wrap.append(status, config.prefix);
+    const fields = config.dimensions.map((label, i) => {
+      if (i) wrap.append(' / ');
+      const field = makeField('__::' + label + ', см', wrap, []);
+      field.inputMode = 'decimal';
+      return field;
+    });
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'measure-help-toggle';
+    add.textContent = config.action;
+    wrap.append(' см.', index, add);
+    target.append(wrap);
+
+    let confirmed = false;
+    let description = '';
+    function update() {
+      const values = fields.map(field => decimal(field.value));
+      const complete = values.every(Boolean);
+      const digits = complete ? values.reduce((product, value) => product * value.digits, 1n) : 0n;
+      const places = values.reduce((count, value) => count + (value?.places ?? 0), 0);
+      const above = digits > config.limit * 10n ** BigInt(places);
+      if (!above) confirmed = false;
+      status.textContent = confirmed ? config.enlarged + ' ' : '';
+      add.hidden = !above || confirmed;
+      let indexText = '';
+      if (isSpleen && complete) {
+        const digitsText = String(digits).padStart(places + 1, '0');
+        const fraction = places ? digitsText.slice(-places).replace(/0+$/, '') : '';
+        const integer = digitsText.slice(0, digitsText.length - places);
+        indexText = 'Селезёночный индекс ' + integer + (fraction ? ',' + fraction : '') + ' см³.';
+      }
+      index.textContent = indexText ? ' ' + indexText : '';
+      const measured = complete
+        ? config.prefix + values.map(value => value.text).join(' x ') + ' см.'
+        : values.flatMap((value, i) => value ? [config.dimensions[i] + ' ' + value.text + ' см.'] : []).join(' ');
+      description = [confirmed ? config.enlarged : '', measured || normal, indexText].filter(Boolean).join(' ');
+      onChange();
+    }
+    fields.forEach(field => field.addEventListener('input', update));
+    add.addEventListener('click', () => {
+      confirmed = true;
+      update();
+      fields[0].focus({ preventScroll: true });
+    });
+    update();
+    return { description: () => description, finding: () => confirmed ? config.finding : '' };
+  }
+
   window.RH_ABDOMEN_GUIDES = {
+    organSize,
     add(text, el) {
-      if (!text.includes('Свободные пространства брюшной полости без особенностей.')) return;
       if (el.querySelector('.abdominal-help-toggle')) return;
       const lines = [...el.querySelectorAll('.ln')];
       let serial = 0;
+      for (const anchor of el.querySelectorAll('[data-organ-size]')) {
+        addGuide(anchor.closest('.ln'), anchor, anchor.dataset.organSize, ++serial);
+      }
+      if (!text.includes('Свободные пространства брюшной полости без особенностей.')) return;
       for (const [needle, key] of [...LONG, ...SHORT]) {
         const line = lines.find(x => x.textContent.includes(needle));
         if (line) addGuide(line, needle, key, ++serial);

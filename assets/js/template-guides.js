@@ -260,5 +260,46 @@
     });
   }
 
-  window.RH_TEMPLATE_GUIDES = { addKellgrenGuide, addPostopGuide, addTemporalGuide, addGcaGuide, addEvansGuide };
+  const footArchFigures = {
+    продольный: {
+      src: "assets/img/flatfoot-longitudinal.jpg", width: 956, height: 519,
+      alt: "Боковая рентгенограмма стопы стоя. Отмечены точки A, B и C, угол 5 и перпендикуляр h.",
+      caption: "A — нижняя точка головки I плюсневой кости, B — нижняя точка ладьевидно-клиновидного сочленения, C — нижняя точка пяточного бугра. Угол 5 при вершине B — угол продольного свода. Высота h — перпендикуляр из B к линии AC.",
+      credit: {
+        author: "А. В. Сапоговский, А. Е. Бойко",
+        citation: "Ортопедия, травматология и восстановительная хирургия детского возраста, рис. 2а",
+        url: "https://journals.eco-vector.com/turner/article/downloadSuppFile/41830/30208",
+        license: ccBy4,
+        changes: "Выделен фрагмент 2а, добавлены точки и построение высоты."
+      }
+    },
+    поперечный: {
+      src: "assets/img/flatfoot-transverse.jpg", width: 414, height: 697,
+      alt: "Прямая рентгенограмма стопы под нагрузкой с осями I и II плюсневых костей и основной фаланги I пальца.",
+      caption: "α (HVA) — угол отклонения I пальца между осью I плюсневой кости и осью основной фаланги I пальца. β (IMA) — угол между осями I и II плюсневых костей.",
+      credit: {
+        author: "S.-P. Wang, C.-M. Shih, Y.-H. Wu, Y.-S. Chen",
+        citation: "Life, 2024, рис. 2а",
+        url: "https://mdpi-res.com/life/life-14-00718/article_deploy/html/images/life-14-00718-g002.png",
+        license: ccBy4,
+        changes: "Выделен фрагмент 2а."
+      }
+    }
+  };
+
+  function addFootArchFigure(details, arch) {
+    const item = footArchFigures[arch];
+    const { src, width, height, alt, caption } = item;
+    const figure = document.createElement("figure");
+    figure.className = "foot-arch-figure";
+    const method = arch === "продольный" ? " · " + creditLink("Построение высоты, А. С. Беляев, рис. 1Б",
+      "https://www.sechenov.ru/upload/iblock/fb8/Dissertatsiya-Belyaeva-A.S..pdf#page=34") : "";
+    figure.innerHTML = '<img data-hint-src="' + esc(src) + '" width="' + width + '" height="' + height +
+      '" loading="lazy" alt="' + esc(alt) + '"><figcaption>' + esc(caption) +
+      '<div class="kl-source">' + imageCredits([item]) + method + '</div></figcaption>';
+    details.append(figure);
+    details.addEventListener("toggle", () => loadHintImages(details));
+  }
+
+  window.RH_TEMPLATE_GUIDES = { addKellgrenGuide, addPostopGuide, addTemporalGuide, addGcaGuide, addEvansGuide, addFootArchFigure };
 })();

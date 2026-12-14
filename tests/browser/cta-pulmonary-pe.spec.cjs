@@ -42,7 +42,7 @@ test('норма КТА копирует отношение ПЖ/ЛЖ отдел
   await expect(size).toBeVisible();
   await expect(ratio).toHaveValue('1,4');
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toBe('КТ-признаков тромбоэмболии лёгочных артерий не выявлено.');
+  await expect.poll(() => clipboard(page)).toBe('МСКТ картина без признаков тромбоэмболии лёгочных артерий.');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
 
@@ -218,7 +218,7 @@ test('вариант ТЭЛА группируется с нормой и пер
   await normalPleura.check();
   await normalBones.uncheck();
 
-  const acute = 'КТ-признаки острой тромбоэмболии в правой лёгочной артерии с частичной обтурацией просвета.';
+  const acute = 'МСКТ признаки острой тромбоэмболии в правой лёгочной артерии с частичной обтурацией просвета.';
   const chronic = 'КТ-признаки хронических тромбоэмболических изменений в сегментарных артериях слева (S10) с полной обтурацией просвета.';
   const findings = ['Посттромботическая окклюзия лёгочной артерии.', 'КТ-признаки инфаркта лёгкого.'];
   await copyActions(page).evaluate(actions => actions.scrollIntoView({ block: 'center' }));
@@ -273,7 +273,7 @@ test('калькулятор ПЖ/ЛЖ применяет порог до окр
   await lv.fill('40');
   await expect(output).toHaveText('ПЖ/ЛЖ <1,00 (ориентир ≥1,0)');
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toBe('ПЖ/ЛЖ <1,00.');
+  await expect.poll(() => clipboard(page)).toBe('МСКТ картина: ПЖ/ЛЖ <1,00.');
   await rv.fill('40');
   await expect(conclusion).toContainText('Увеличение правого желудочка (ПЖ/ЛЖ 1,00).');
   await rv.fill('44.5');
@@ -293,7 +293,7 @@ test('калькулятор ПЖ/ЛЖ применяет порог до окр
   await reason.fill('двигательные артефакты');
   const limitation = 'Оценка отношения ПЖ/ЛЖ ограничена (двигательные артефакты).';
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toBe(limitation);
+  await expect.poll(() => clipboard(page)).toBe('МСКТ картина: ' + limitation);
   await report(page).click();
   await expect.poll(() => clipboard(page)).toContain(limitation);
   expect(await clipboard(page)).not.toContain('1,11');

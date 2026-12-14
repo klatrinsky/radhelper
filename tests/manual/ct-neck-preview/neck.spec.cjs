@@ -22,7 +22,6 @@ async function open(page, sample) {
     await group(page, 'усиление образования').click();
     await page.getByLabel('накопление образования').fill('неоднородное');
   }
-  if (sample) await page.getByRole('button', { name: 'Заполнить норму' }).click();
 }
 
 async function clipboard(page, label, expected) {
@@ -70,15 +69,23 @@ test('нативная норма в открытых строках, штатн
   const description = await readProtocol(page, 'МСКТ мягких тканей шеи выполнена без введения контрастного вещества.');
   expect(description).toContain('Увеличенных шейных лимфатических узлов не выявлено.');
   expect(description).not.toMatch(/Объём введения|Контрастное усиление|\[__\]/);
-  const conclusion = await readConclusion(page, 'МСКТ-картина мягких тканей шеи без видимых патологических изменений');
+  const conclusion = await readConclusion(page, 'МСКТ картина мягких тканей шеи без видимых патологических изменений');
   await save(page, testInfo, '01-native', description, conclusion, true);
 
   await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
-  await expect(group(page, 'глотка и гортань').getByText('+ глотка и гортань', { exact: true })).toBeVisible();
-  await expect(auto(page)).toBeEmpty();
+  await expect(group(page, 'глотка и гортань').getByText('Просвет глотки и гортани сохранён.', { exact: false })).toBeVisible();
   await expect(group(page, 'режим шеи').getByText('без введения контрастного вещества', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Заполнить норму' }).click();
+  await expect(page.getByRole('button', { name: 'Заполнить норму' })).toHaveCount(0);
   await expect(auto(page)).toContainText('без видимых патологических изменений');
+
+  await group(page, 'режим шеи').click();
+  await readProtocol(page, 'МСКТ мягких тканей шеи выполнена с внутривенным введением контрастного вещества.');
+  await expect(auto(page)).toContainText('без видимых патологических изменений');
+  await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(group(page, 'режим шеи')).toContainText('с внутривенным введением контрастного вещества', { useInnerText: true });
+  const contrastDescription = await readProtocol(page, 'МСКТ мягких тканей шеи выполнена с внутривенным введением контрастного вещества.');
+  expect(contrastDescription).toContain('Увеличенных шейных лимфатических узлов не выявлено.');
+  await readConclusion(page, 'МСКТ картина мягких тканей шеи без видимых патологических изменений');
 });
 
 test('контрастное образование и лимфоузел, смена режима и ручное заключение', async ({ page }, testInfo) => {
@@ -97,8 +104,8 @@ test('контрастное образование и лимфоузел, см�
   expect(description).not.toMatch(/Препарат —|Объём введения|Скорость введения/);
   await expect(page.getByText('параметры введения', { exact: false })).toHaveCount(0);
   expect(description).not.toMatch(/Увеличенных шейных лимфатических узлов не выявлено|\[__\]/);
-  const conclusion = await readConclusion(page, 'МСКТ-признаки образования в области небной миндалины слева.');
-  expect(conclusion).toContain('МСКТ-признаки изменённого лимфоузла уровня IIA слева.');
+  const conclusion = await readConclusion(page, 'МСКТ признаки образования в области небной миндалины слева.');
+  expect(conclusion).toContain('Признаки изменённого лимфоузла уровня IIA слева.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
   await save(page, testInfo, '02-contrast', description, conclusion, true);
 
@@ -128,10 +135,9 @@ test('воспалительные изменения добавляются ш�
   await page.getByLabel('распространение воспаления').fill('переход инфильтрации на подъязычное пространство справа');
   await group(page, 'усиление при воспалении').click();
   await page.getByLabel('накопление при воспалении').fill('периферическое по стенке жидкостного скопления');
-  await page.getByRole('button', { name: 'Заполнить норму' }).click();
   const description = await readProtocol(page, 'переход инфильтрации на подъязычное пространство справа');
   expect(description).not.toMatch(/Уплотнения клетчатки и жидкостных скоплений не выявлено|размеры|\[__\]/);
-  const conclusion = await readConclusion(page, 'МСКТ-признаки воспалительных изменений в поднижнечелюстном пространстве справа.');
+  const conclusion = await readConclusion(page, 'МСКТ признаки воспалительных изменений в поднижнечелюстном пространстве справа.');
   await save(page, testInfo, '03-inflammation', description, conclusion);
 
   await page.getByLabel('Дополнительные находки').fill('Шейное ребро справа.');

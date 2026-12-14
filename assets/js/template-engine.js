@@ -1,7 +1,7 @@
 (function () {
   if (location.protocol === "file:") return;
 
-  const { addKellgrenGuide, addPostopGuide, addTemporalGuide, addGcaGuide, addEvansGuide } = window.RH_TEMPLATE_GUIDES;
+  const { addKellgrenGuide, addPostopGuide, addTemporalGuide, addGcaGuide, addEvansGuide, addFootArchFigure } = window.RH_TEMPLATE_GUIDES;
   const lower = s => s.toLowerCase().replace(/ё/g, "е");
 
   /* ---------- Умные шаблоны: переключатели, поля, калькуляторы ----------
@@ -27,12 +27,127 @@
   */
 
   const { CALC, DXA, PH, num, fmt, nativeBosniakDensityError } = window.RH_CALCULATORS;
+  function msktOpening(text) {
+    const substitutions = [
+      [/^(?:МСКТ|КТ)[- ](признаки|картина)(?=\s|[.:,]|$)/i, match => match[0].replace(/^(?:МСКТ|КТ)[- ]/i, "МСКТ ")],
+      [/^(?:МСКТ|КТ)[- ]признаков ([^.\n]+?) не выявлено(?=\.|$)/i, match => "МСКТ картина без признаков " + match[1]],
+      [/^Свежих инфильтративных изменений в лёгких не выявлено/i, () => "МСКТ картина лёгких без свежих инфильтративных изменений"],
+      [/^Спленомегалия(?=\.|$)/, () => "МСКТ признаки спленомегалии"],
+      [/^Гепатомегалия(?=\.|$)/, () => "МСКТ признаки гепатомегалии"],
+      [/^Периферический линейный пневмофиброз(?=\.|$)/, () => "МСКТ признаки периферического линейного пневмофиброза"],
+      [/^Инволютивный пневмофиброз(?=\.|$)/, () => "МСКТ признаки инволютивного пневмофиброза"],
+      [/^Справа:/, () => "МСКТ картина справа:"],
+      [/^Признаки(?= )/, () => "МСКТ признаки"],
+      [/^Множественные стриктуры уретры/, () => "МСКТ признаки множественных стриктур уретры"],
+      [/^Стриктура(?= )/, () => "МСКТ признаки стриктуры"],
+      [/^Асимметрия перфузии/, () => "МСКТ картина асимметрии перфузии"],
+      [/^Компрессионный перелом тела/, () => "МСКТ признаки компрессионного перелома тела"],
+      [/^Переломы(?= )/, () => "МСКТ признаки переломов"],
+    ];
+    for (const [pattern, replacement] of substitutions) {
+      const match = text.match(pattern);
+      if (match) return { before: match[0], after: replacement(match) };
+    }
+    return { before: "", after: "МСКТ картина: " };
+  }
+
   window.RH_CALC = CALC;
-  window.RH_TEMPLATE = (text, el) => buildTemplate(text, el);
+  window.RH_TEMPLATE = (text, el, modality) => buildTemplate(text, el, modality === "КТ");
   const INPUT_NAMES = new Set(Object.values(CALC).flatMap(c => c.inputs).concat(["T total", "T% total", "Z total", "Z% total"]));
 
-  function buildTemplate(text, el) {
+  function groupedGenant(fractures) {
+    const groups = new Map();
+    for (const { vertebra, grade } of fractures) {
+      if (!groups.has(grade)) groups.set(grade, []);
+      groups.get(grade).push(vertebra);
+    }
+    const names = levels => {
+      levels.sort((a, b) => Number(a.startsWith("L")) - Number(b.startsWith("L")) ||
+        a.localeCompare(b, "en", { numeric: true }));
+      return levels.length === 1 ? levels[0] : levels.slice(0, -1).join(", ") + " и " + levels.at(-1);
+    };
+    const roman = { 1: "I", 2: "II", 3: "III" };
+    const text = [...groups.keys()].sort().map(grade => {
+      const levels = names(groups.get(grade));
+      const degree = roman[grade] + " ст.";
+      return groups.size === 1 ? levels + " " + degree : levels + " (" + degree + ")";
+    }).join(", ");
+    return "Переломы " + text + " по Genant.";
+  }
+
+  function buildTemplate(text, el, mskt) {
     el.innerHTML = "";
+    let reportSection = el;
+    let conclusionSection;
+    const msktRows = [];
+    let openingPatch;
+
+    function clearMsktOpening() {
+      if (!openingPatch) return;
+      const { node, original, rendered, marker } = openingPatch;
+      if (marker) marker.remove();
+      else if (node.data === rendered) node.data = original;
+      openingPatch = undefined;
+    }
+
+    function updateMsktOpening() {
+      clearMsktOpening();
+      const previousMissing = missing;
+      missing = [];
+      const rows = msktRows.flatMap(row => {
+        if (row.line.hidden) return [];
+        const value = row.read().replace(/\u0000/g, "").trimStart();
+        if (!/[^\s.]/.test(value.replace(/\[__\]/g, ""))) return [];
+        const walker = document.createTreeWalker(row.line, NodeFilter.SHOW_TEXT);
+        let node;
+        if (!row.manual) {
+          while ((node = walker.nextNode())) {
+            const parent = node.parentElement;
+            const hidden = parent.closest("[hidden]");
+            if (/[\p{L}\p{N}]/u.test(node.data) && !(hidden && row.line.contains(hidden)) &&
+              !parent.closest(".hid, .opt-empty, .tpl-field-label, .additional-findings, select, button, .update-badge")) break;
+          }
+        }
+        return [{ row, value, node }];
+      });
+      missing = previousMissing;
+      if (!rows.some(item => item.node)) return;
+
+      // Для ручной строки перед автоматическими находками добавляем начало отдельно от поля.
+      const { row, value, node } = rows[0];
+      const firstText = node?.data.trimStart() || "";
+      const rewrite = value.startsWith(firstText) && firstText ? msktOpening(firstText) : msktOpening("");
+      openingPatch = { row, rewrite };
+      if (rewrite.before) {
+        const original = node.data;
+        const rendered = original.slice(0, original.length - firstText.length) +
+          rewrite.after + firstText.slice(rewrite.before.length);
+        node.data = rendered;
+        Object.assign(openingPatch, { node, original, rendered });
+      } else {
+        const marker = document.createTextNode(rewrite.after);
+        row.line.prepend(marker);
+        openingPatch.marker = marker;
+      }
+    }
+
+    function conclusionRow(line, read, manual = false) {
+      if (!mskt) return read;
+      const row = { line, read, manual };
+      msktRows.push(row);
+      return () => {
+        if (openingPatch?.row !== row) {
+          const value = read();
+          return /^[\s.\u0000]*(?:\[__\][\s.\u0000]*)+$/.test(value) ? EMPTY : value;
+        }
+        const { node, original, rendered, rewrite: { before, after } } = openingPatch;
+        if (node) node.data = original;
+        const value = read();
+        if (node) node.data = rendered;
+        const leading = value.match(/^[\s\u0000]*/)[0];
+        return leading + after + value.slice(leading.length + before.length);
+      };
+    }
     const parts = [], calcs = [], named = {}, linked = {}, toggles = {}, lists = [], lineEls = [];
     const atlases = [];
     const groupListeners = new Map();
@@ -50,6 +165,9 @@
     const obstructionFields = [];
     let obstructionReport;
     let obstructionMissing;
+    const genantFindings = [];
+    const organSizes = new Map();
+    let updateOrganConclusion;
     const textAreas = new Map();
     const watchedTextAreas = new Set();
     let refreshArteries;
@@ -105,7 +223,7 @@
           : def.inputs.map(n => parseInput(named[n]?.[0]?.value ?? ""));
         if (def.raw) {                                             // текст из любых значений (пустые — NaN) и переключателей
           c.value = def.text(vals, tg) || "";
-          c.el.textContent = c.value || (def.optional ? "" : "__");
+          c.el.textContent = c.value || def.placeholder || (def.optional ? "" : "__");
           return;
         }
         if (def.text) {                                            // калькулятор, который пишет текст, а не число
@@ -130,7 +248,7 @@
           if (g) { g.i = i; g.show(); }
         });
       });
-      if (calcs.some(c => CALC[c.name].optional)) tidy();
+      if (mskt || genantFindings.length || calcs.some(c => CALC[c.name].optional)) tidy();
     }
     // переключатели, от которых зависят невидимые калькуляторы (uses), при нажатии пересчитывают
     const USED = new Set(Object.values(CALC).flatMap(d => (d.uses || []).map(n => "#" + lower(n))));
@@ -254,7 +372,7 @@
       });
       if (!annotated) {
         target.append(f);
-        return;
+        return f;
       }
       const fieldLabel = document.createElement("label");
       fieldLabel.className = "tpl-field-label";
@@ -262,6 +380,7 @@
       caption.textContent = annotated[2];
       fieldLabel.append(caption, f);
       target.append(fieldLabel);
+      return f;
     }
 
     function toggle(inner, target, out, depth) {                         // {а|б|в} или {#имя: а|б|в}
@@ -297,6 +416,9 @@
       // Автоматическая строка TBS не должна показывать служебное «+ TBS интерпретация».
       if (name === "TBS интерпретация") wrap.dataset.autoHideEmpty = "1";
       wrap.title = "Нажмите, чтобы сменить вариант";
+      const genantName = depth === 0 && conclusionSection && conclusionSection === reportSection
+        ? inner.match(/\{\{(GENANT [1-6])\}\}/)?.[1] : undefined;
+      const calcStart = calcs.length;
       const views = opts.map(o => {
         const span = document.createElement("span");
         const p = [];
@@ -325,7 +447,7 @@
         if (e.target === wrap && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); next(); }
       });
       show();
-      out.push(() => {
+      const read = () => {
         if (replacedByDisc()) return EMPTY;
         const v = views[group.i % views.length];
         if (v.empty && requiredText) {
@@ -333,8 +455,25 @@
           return "[__]";
         }
         return v.empty ? EMPTY : v.p.map(f => f()).join("");
-      });
-      target.append(wrap);
+      };
+      const calc = genantName && calcs.slice(calcStart).find(item => item.name === genantName);
+      const vertebra = calc && wrap.querySelector('select[aria-label^="позвонок "]');
+      if (vertebra) {
+        const individual = document.createElement("span");
+        const summary = document.createElement("span");
+        individual.append(wrap);
+        target.append(individual, summary);
+        genantFindings.push({ individual, summary, read: () => {
+          const hidden = calc.el.closest("[hidden]");
+          if ((hidden && wrap.contains(hidden)) || visibleWhen.get(target)?.() === false) return null;
+          return /^[1-3]$/.test(calc.value) && vertebra.value
+            ? { grade: calc.value, vertebra: vertebra.value } : null;
+        } });
+        out.push(() => individual.hidden ? summary.textContent || EMPTY : read());
+      } else {
+        out.push(read);
+        target.append(wrap);
+      }
     }
     function groupShow(group) {
       return group.show = () => {
@@ -356,6 +495,18 @@
       return false;
     }
     function tidy() {
+      clearMsktOpening();
+      const candidates = genantFindings.map(finding => finding.read());
+      const fractures = candidates.filter(Boolean);
+      const levels = new Set(fractures.map(fracture => fracture.vertebra));
+      const group = levels.size >= 3 && levels.size === fractures.length;
+      let summary = group ? groupedGenant(fractures) : "";
+      genantFindings.forEach((finding, i) => {
+        finding.individual.hidden = group && Boolean(candidates[i]);
+        finding.summary.textContent = finding.individual.hidden ? summary : "";
+        if (finding.individual.hidden) summary = "";
+      });
+      updateOrganConclusion?.();
       lineEls.forEach(ln => {
         if (visibleWhen.has(ln) && !visibleWhen.get(ln)()) { ln.hidden = true; return; }
         if (!ln.children.length) { ln.hidden = false; return; }                        // пустая строка-разделитель из шаблона остаётся
@@ -372,6 +523,7 @@
         // Скрываем пустые автоматические строки, оставляя обычные «+ ...» для ручного выбора.
         ln.hidden = (echo || !!ln.querySelector("[data-auto-hide-empty]")) && !hasContent(ln);
       });
+      if (mskt) updateMsktOpening();
     }
 
     // выпадающий список: {#позвонок: L1|L2|L3|L4|L5} — варианты те же, что у переключателя, только выбираются из списка
@@ -508,6 +660,13 @@
           span.className = "hid"; span.title = "Не копируется";
           parse(hid, span, [], depth);
           target.append(span);
+        } else if (/^РАЗМЕРЫ (ПЕЧЕНИ|СЕЛЕЗЁНКИ)(:|$)/.test(calc ?? "")) {
+          const [name, normal = ""] = calc.split(": ");
+          const organ = name === "РАЗМЕРЫ ПЕЧЕНИ" ? "liver" : "spleen";
+          const control = window.RH_ABDOMEN_GUIDES.organSize(organ, normal, target, field,
+            () => updateOrganConclusion?.());
+          organSizes.set(organ, control);
+          out.push(() => control.description() || EMPTY);
         } else if (calc === "ВИЛЛИЗИЕВ ОПИСАНИЕ" || calc === "ВИЛЛИЗИЕВ ЗАКЛЮЧЕНИЕ") {
           const span = document.createElement("span");
           const key = calc.endsWith("ОПИСАНИЕ") ? "description" : "conclusion";
@@ -556,6 +715,12 @@
           discFields.push(() => { span.textContent = read() || ""; });
           target.append(span);
           out.push(() => read() || EMPTY);
+        } else if (calc === "ПЛОТНОСТЬ КОНКРЕМЕНТА") {
+          target.append(", плотностью ");
+          const input = field("__::Плотность, HU", target, []);
+          input.inputMode = "decimal";
+          target.append(" HU");
+          out.push(() => input.value.trim() ? ", плотностью " + input.value.trim() + " HU" : "");
         } else if (calc?.startsWith("НАТИВНЫЙ BOSNIAK II:")) {
           nativeBosniakCategory(calc.slice("НАТИВНЫЙ BOSNIAK II:".length).trim(), target, out);
         } else if (calc !== undefined && /^перечень\s*:/i.test(calc)) {  // {{ПЕРЕЧЕНЬ: имена | № варианта | одно | несколько}}
@@ -636,15 +801,17 @@
         const update = () => {
           preview.textContent = formatText(read());
           preview.hidden = !preview.textContent;
+          updateOrganConclusion?.();
+          if (mskt) updateMsktOpening();
         };
         field.addEventListener("input", update);
         checkbox.addEventListener("change", update);
         section.append(preview);
-        update();
-        parts.push(() => {
+        parts.push(conclusionRow(preview, () => {
           const findings = read();
           return findings ? "\n" + findings + "\n" : "";
-        });
+        }, true));
+        update();
       };
     }
 
@@ -664,9 +831,8 @@
 
     // строка «> …» — пульт: поля и переключатели для расчётов (пол, возраст…); видна, но в копируемый текст не попадает
     const lines = text.split("\n");
-    let reportSection = el;
     let disclosure;
-    let conclusionSection, conclusionHeading, conclusionStart, conclusionEnd, appendFindingsToConclusion;
+    let conclusionHeading, conclusionStart, conclusionEnd, appendFindingsToConclusion;
     lines.forEach((line, i) => {
       const conclusionTitle = line.match(/^Заключение:[ \t]*/i)?.[0];
       if (conclusionTitle) {
@@ -678,7 +844,7 @@
         el.append(reportSection);
       } else if (conclusionSection && reportSection === conclusionSection &&
         (/^(?:\{(?:#[^:]+:\s*)?(?:\|\s*)?)?Рекомендации:/i.test(line) || line === "{{ОНМК РЕКОМЕНДАЦИИ}}")) {
-        appendFindingsToConclusion(conclusionSection);
+        finishConclusion();
         conclusionEnd = parts.length;
         reportSection = el;
       }
@@ -709,7 +875,10 @@
       const disc = ctl?.[1].match(/^\{\{СХЕМА ДИСКОВ: (cervical|thoracic|lumbar)\}\}$/);
       const values = mapping?.split(",").map(value => value.trim()) || [];
       let connectAtlas;
-      if (guide === "Атлас: чашка" || guide === "Атлас: стопа") {
+      const footArch = guide?.match(/^Иллюстрация свода: (продольный|поперечный)$/);
+      if (footArch && disclosure) {
+        addFootArchFigure(disclosure, footArch[1]);
+      } else if (guide === "Атлас: чашка" || guide === "Атлас: стопа") {
         connectAtlas = addPostopGuide(el, guide === "Атлас: чашка", values);
       } else if (guide === "Атлас: височная кость") {
         addTemporalGuide(el);
@@ -843,28 +1012,56 @@
         const ln = document.createElement("span");
         ln.className = "ln";
         // ?группа=номер> показывает и копирует строку только для выбранного варианта.
-        const output = condition ? [] : parts;
-        if (condition) {
-          visibleWhen.set(ln, active);
-          parts.push(() => active() ? output.map(read => read()).join("") : "");
-        }
+        const isMsktRow = mskt && conclusionSection && reportSection === conclusionSection;
+        const output = condition || isMsktRow ? [] : parts;
+        if (condition) visibleWhen.set(ln, active);
         if (conclusionTitle) {
-          output.push(() => conclusionTitle);
+          parts.push(() => conclusionTitle);
           conclusionStart = parts.length;
           line = line.slice(conclusionTitle.length);
           if (!line) {
-            if (i < lines.length - 1) output.push(() => "\n");
+            if (i < lines.length - 1) parts.push(() => "\n");
             return;
           }
         }
         parse(line + (i < lines.length - 1 ? "\n" : ""), ln, output, 0);
+        const read = () => !condition || active() ? output.map(part => part()).join("") : "";
+        if (isMsktRow) parts.push(conclusionRow(ln, read));
+        else if (condition) parts.push(read);
         (disclosure || reportSection).append(ln);
         lineEls.push(ln);
       }
       if (connectAtlas) atlases.push({ connectAtlas, targets });
     });
+    function finishConclusion() {
+      appendFindingsToConclusion(conclusionSection);
+      if (!organSizes.size) return;
+      const manualParts = parts.slice(conclusionStart);
+      const automatic = document.createElement("div");
+      automatic.setAttribute("aria-live", "polite");
+      conclusionSection.append(automatic);
+      const read = () => {
+        const previousMissing = missing;
+        missing = [];
+        const manual = formatText(manualParts.map(part => part()).join("")).toLowerCase();
+        missing = previousMissing;
+        const sentences = manual.split(/[.!?;\n]/).map(sentence => sentence.trim());
+        return [...organSizes.values()].map(organ => organ.finding()).filter(finding =>
+          finding && !sentences.includes(finding.slice(0, -1).toLowerCase())).join(" ");
+      };
+      updateOrganConclusion = () => {
+        const value = read();
+        // Keep the live region quiet while the conclusion stays the same.
+        if (automatic.textContent !== value) automatic.textContent = value;
+      };
+      conclusionSection.addEventListener("input", updateOrganConclusion);
+      parts.push(conclusionRow(automatic, () => {
+        const value = read();
+        return value ? "\n" + value + "\n" : "";
+      }));
+    }
     if (conclusionSection) {
-      if (conclusionEnd === undefined) appendFindingsToConclusion(conclusionSection);
+      if (conclusionEnd === undefined) finishConclusion();
       const button = document.createElement("button");
       button.type = "button";
       button.className = "copy-conclusion";
@@ -885,6 +1082,7 @@
       const controls = targets?.split("/").map(name => atlasControl(name.trim())) || [];
       connectAtlas(controls.length <= 2 && controls.every(Boolean) ? controls : []);
     });
+    if (mskt) el.addEventListener("input", updateMsktOpening);
     recalc();
     lists.forEach(f => f());
     tidy();
@@ -924,7 +1122,10 @@
         return [...byField.values()];
       },
       hasChanges: embolism && (() => embolism.hasChanges() || Boolean(textAreas.get("дополнительные находки")?.value)),
-      text: section => formatText(copyParts(section).map(p => p()).join(""))
+      text: section => {
+        if (mskt) updateMsktOpening();
+        return formatText(copyParts(section).map(p => p()).join(""));
+      }
     };
   }
 })();

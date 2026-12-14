@@ -37,6 +37,12 @@
 
     document.addEventListener("toggle", event => {
       if (event.target instanceof HTMLDetailsElement && event.target.open) {
+        const card = event.target;
+        if (card.matches("#catalog .search-group, #catalog .catalog-subgroup")) {
+          for (const sibling of card.parentElement.children) {
+            if (sibling !== card && sibling.matches("details[open]")) sibling.open = false;
+          }
+        }
         if (window.RH_GUIDE_INDEX && event.target.matches("#list > details.sec")) void activateGuide(event.target);
         loadHintImages(event.target);
       }
@@ -403,7 +409,7 @@
           let form = forms.get(source);
           if (form) slot.replaceWith(form.root);
           else {
-            form = { root: slot, api: window.RH_TEMPLATE(v.text, slot) };
+            form = { root: slot, api: window.RH_TEMPLATE(v.text, slot, v.modality) };
             bindForm(form.root);
             forms.set(source, form);
           }
@@ -414,9 +420,11 @@
         if (tpl) bindTemplate(studyEl, tpl);
         const reset = studyEl.querySelector(".reset");
         const resetForm = () => {
+          const restore = tpl?.afterReset?.();
           if (tpl) forms.delete(source);
           if (current === s) render(found, s, vi);
           else render([current], current, current.variants.findIndex(item => item.f === v.f));
+          restore?.(studyEl.querySelector(".tpl"));
           if (tpl?.hasChanges) studyEl.querySelector(".reset")?.focus({ preventScroll: true });
         };
         if (reset && tpl?.hasChanges) bindResetConfirmation(reset, tpl.hasChanges, resetForm);

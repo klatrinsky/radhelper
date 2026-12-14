@@ -210,6 +210,55 @@
   const PH = { "Смещение": "__", "Возраст": "__", "FRAX осн": "%", "L1 HU": "HU", "Диаметр восходящей аорты": "__", "Диаметр лёгочного ствола": "__" };                    // подсказка в пустом поле вместо имени
   PH_MM.forEach(n => { PH[n] = "мм"; });
   DXA.forEach(r => Object.assign(PH, { ["T " + r.k]: "T", ["T% " + r.k]: "%", ["Z " + r.k]: "Z", ["Z% " + r.k]: "%", ["было " + r.k]: "%", ["BMD " + r.k]: "г/см²", ["BMD было " + r.k]: "г/см²" }));
+  // Статья 68 Расписания болезней, ПП РФ № 565.
+  const flatfootDegrees = ["", "I", "II", "III", "IV"];
+
+  function parseFootAngle(value) {
+    const decimal = value.trim().replace(",", ".");
+    if (!/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(decimal)) return undefined;
+    const angle = Number(decimal);
+    return angle <= 180 ? angle : undefined;
+  }
+
+  function longitudinalFlatfoot(angle, side) {
+    if (angle === undefined || angle < 125) return "";
+    // Округление только в двух пробелах между заданными диапазонами.
+    if ((angle > 130 && angle < 131) || (angle > 140 && angle < 141)) angle = Math.round(angle);
+    if (angle <= 130) return "Продольный свод " + side + " стопы не снижен.";
+    const degree = angle <= 140 ? 1 : angle <= 155 ? 2 : 3;
+    return "Продольное плоскостопие " + flatfootDegrees[degree] + " степени " + side + " стопы.";
+  }
+
+  function transverseFlatfoot([ima, hva], side, foot) {
+    if (ima === undefined || hva === undefined) return "";
+    const imaDegree = ima < 10 ? 0 : ima <= 14 ? 1 : ima <= 15 ? 2 : ima <= 20 ? 3 : 4;
+    const hvaDegree = hva < 15 ? 0 : hva <= 20 ? 1 : hva <= 30 ? 2 : hva <= 40 ? 3 : 4;
+    if (imaDegree === hvaDegree) {
+      return imaDegree === 0 ? "Поперечного плоскостопия " + side + " стопы не выявлено."
+        : "Поперечное плоскостопие " + flatfootDegrees[imaDegree] + " степени " + side + " стопы.";
+    }
+    const imaResult = imaDegree ? "соответствует " + flatfootDegrees[imaDegree] + " степени" : "ниже порога I степени";
+    const hvaResult = hvaDegree ? flatfootDegrees[hvaDegree] + " степени" : "ниже порога I степени";
+    return foot + " стопа: угол между I и II плюсневыми костями " + imaResult +
+      ", угол отклонения I пальца — " + hvaResult + " поперечного плоскостопия.";
+  }
+
+  for (const [location, side, foot] of [["справа", "правой", "Правая"], ["слева", "левой", "Левая"]]) {
+    const longitudinal = ["Продольный угол " + location];
+    const transverse = ["IMA " + location, "HVA " + location];
+    for (const field of [...longitudinal, ...transverse]) PH[field] = "__";
+    CALC["ПЛОСКОСТОПИЕ ПРОДОЛЬНОЕ " + location] = {
+      inputs: longitudinal, raw: true, optional: true, parseInput: parseFootAngle,
+      placeholder: "Продольный свод " + location + " · выбрать вручную",
+      text: ([angle]) => longitudinalFlatfoot(angle, side)
+    };
+    CALC["ПЛОСКОСТОПИЕ ПОПЕРЕЧНОЕ " + location] = {
+      inputs: transverse, raw: true, optional: true, parseInput: parseFootAngle,
+      placeholder: "Поперечный свод " + location + " · выбрать вручную",
+      text: angles => transverseFlatfoot(angles, side, foot)
+    };
+  }
+
   const r1 = x => Math.round(x * 10) / 10;                         // сравниваем с порогами по одному знаку, как в протоколе
   function dxa(v, tg) {                                             // v — значения полей в порядке DXA_IN
     const get = n => v[DXA_IN.indexOf(n)];

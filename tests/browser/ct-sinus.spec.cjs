@@ -1,7 +1,7 @@
 const { test, expect } = require('@playwright/test');
 
 const normalDescription = 'Верхнечелюстные, лобные, клиновидная пазухи и ячейки решётчатого лабиринта воздушны, пристеночных утолщений слизистой и уровней жидкости нет.';
-const normalConclusion = 'КТ-признаков экссудативных изменений со стороны околоносовых пазух не выявлено.';
+const normalConclusion = 'МСКТ картина без признаков экссудативных изменений со стороны околоносовых пазух.';
 
 async function copy(page, section) {
   const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
@@ -65,7 +65,7 @@ test('Изменения пазух и другие находки незави�
     if (content) await sinuses.getByRole('textbox', { name: 'содержимое пазух', exact: true }).fill(content);
     await expect(conclusion.getByText(normalConclusion, { exact: true })).toBeHidden();
     await expect(conclusion.getByRole('textbox', { name: 'локализация изменений пазух', exact: true })).toHaveValue(location);
-    expect(await copy(page, 'заключение')).toBe([impression, ...otherFindings].join('\n'));
+    expect(await copy(page, 'заключение')).toBe(['МСКТ картина: ' + impression, ...otherFindings].join('\n'));
     const report = await copy(page, 'протокол');
     expect(report).toContain(description);
     expect(report).not.toContain(normalDescription);

@@ -61,7 +61,7 @@ test('объединённая КТА открывается по прямой �
   await field('левые подвздошные артерии').fill(iliacFinding);
 
   await copyConclusion.click();
-  await expect.poll(clipboard).toBe(aortaFinding + '\nПодвздошные артерии слева: ' + iliacFinding + '.');
+  await expect.poll(clipboard).toBe('МСКТ картина: ' + aortaFinding + '\nПодвздошные артерии слева: ' + iliacFinding + '.');
   await copyReport.click();
   await expect.poll(clipboard).toContain('Слева: ' + iliacFinding + '.');
   expect(await clipboard()).toContain(aortaFinding);

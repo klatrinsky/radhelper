@@ -324,7 +324,7 @@ test('прямые ссылки публичного каталога сохра
   await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Исследование выполнено без внутривенного');
   await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('КТ-признаков острой интракраниальной патологии');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('МСКТ картина без признаков острой интракраниальной патологии');
   await page.getByRole('button', { name: 'Поделиться', exact: true }).click();
   await page.getByRole('button', { name: 'Скопировать ссылку', exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('https://radhelper.ru/protocols/ct-brain/');

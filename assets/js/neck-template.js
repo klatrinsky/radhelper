@@ -4,9 +4,10 @@
   const standardTemplate = window.RH_TEMPLATE;
   const autoMarker = 'АВТОЗАКЛЮЧЕНИЕ ШЕИ';
 
-  window.RH_TEMPLATE = (text, root) => {
-    const standard = standardTemplate(text, root);
-    return text.includes(autoMarker) ? mount(root) : standard;
+  window.RH_TEMPLATE = (text, root, modality) => {
+    const neck = text.includes(autoMarker);
+    const standard = standardTemplate(text, root, neck ? undefined : modality);
+    return neck ? mount(root) : standard;
   };
 
   function mount(root) {
@@ -101,8 +102,8 @@
       for (const [key, [title, name]] of anatomy) {
         const state = selected(key);
         const affected = findings.filter(finding => finding.block === key);
-        if (state !== 1 || affected.length) allNormal = false;
-        if (!unassigned && state === 1 && !affected.length) report.push(group(key).children[1].textContent);
+        if (state !== 0 || affected.length) allNormal = false;
+        if (!unassigned && state === 0 && !affected.length) report.push(group(key).children[0].textContent);
         const text = state === 2 && value(name);
         if (text) {
           const line = title + '. ' + sentence(text);
@@ -112,43 +113,41 @@
         report.push(...affected.map(describeFinding));
       }
       report.push(...findings.filter(finding => !finding.block).map(describeFinding));
-      const generated = findings.map(({ diagnosis, location }) => sentence(
-        'МСКТ-признаки ' + diagnosis + (location ? ' ' + location : '')
+      const generated = findings.map(({ diagnosis, location }, index) => sentence(
+        (index === 0 ? 'МСКТ признаки ' : 'Признаки ') + diagnosis + (location ? ' ' + location : '')
       ));
-      if (!generated.length && free.length) generated.push('МСКТ-картина описанных изменений.', ...free);
+      if (!generated.length && free.length) generated.push('МСКТ картина описанных изменений.', ...free);
       if (allNormal && !findings.length) {
-        generated.push('МСКТ-картина мягких тканей шеи без видимых патологических изменений в пределах зоны исследования.');
+        generated.push('МСКТ картина мягких тканей шеи без видимых патологических изменений в пределах зоны исследования.');
       }
       if (clean(extra.value)) report.push(clean(extra.value));
       return { protocol: report.join('\n\n'), conclusion: generated.join('\n') };
     }
 
-    const fillNormal = document.createElement('button');
-    fillNormal.type = 'button';
-    fillNormal.className = 'reset';
-    fillNormal.textContent = 'Заполнить норму';
-    const normalLine = document.createElement('div');
-    normalLine.className = 'tpl-extra';
-    normalLine.append(fillNormal);
-    group('глотка и гортань').closest('.ln').before(normalLine);
-
     let currentMode = contrast();
     let editing = false;
     let updating = false;
     const drafts = new Map();
+    const suppressed = new Set();
     function refresh() {
       if (updating) return;
       updating = true;
       const findings = readFindings();
       const affected = new Set(findings.map(finding => finding.block));
-      // A negative sentence for a block would contradict an active finding in it.
+      // Suppress a conflicting normal sentence, then restore it when the finding is removed.
       for (const key of anatomy.keys()) {
-        if (selected(key) === 1 && affected.has(key)) {
+        const state = selected(key);
+        if (state === 2) suppressed.delete(key);
+        if (affected.has(key) || affected.has('')) {
+          if (state === 0) {
+            suppressed.add(key);
+            group(key).click();
+          }
+        } else if (state === 1 && suppressed.delete(key)) {
           group(key).click();
           group(key).click();
         }
       }
-      fillNormal.disabled = affected.has('');
       const nextMode = contrast();
       const nextEditing = manual();
       const report = buildReport(findings);
@@ -163,13 +162,6 @@
       updating = false;
     }
 
-    fillNormal.addEventListener('click', () => {
-      const affected = new Set(readFindings().map(finding => finding.block));
-      for (const key of anatomy.keys()) {
-        if (selected(key) === 0 && !affected.has(key)) group(key).click();
-      }
-      refresh();
-    });
     root.addEventListener('input', refresh);
     root.addEventListener('change', refresh);
     root.addEventListener('click', refresh);
@@ -179,6 +171,9 @@
 
     return {
       missing: () => [],
+      afterReset() {
+        if (contrast()) return replacement => replacement.querySelector('[data-update-target="toggle:режим шеи"]').click();
+      },
       text(section) {
         const report = buildReport(readFindings());
         if (section !== 'conclusion') return report.protocol;

@@ -183,11 +183,11 @@ test("FRAX: сравнение с порогом вмешательства дл
 });
 
 /* ---------- Сквозная проверка: шаблон целиком ---------- */
-function template(file) {
+function template(file, modality) {
   const text = read("content/templates/" + file).replace(/\r/g, "").split("\n---\n").slice(1).join("\n---\n");
   const el = W.document.createElement("div");
   W.document.body.appendChild(el);
-  const tpl = W.RH_TEMPLATE(text, el);
+  const tpl = W.RH_TEMPLATE(text, el, modality);
   const input = n => el.querySelector('input[data-name="' + n + '"]');
   return {
     el, tpl,
@@ -196,6 +196,168 @@ function template(file) {
     cycle(n, k = 1) { const t = input(n).closest(".tg"); for (let j = 0; j < k; j++) t.dispatchEvent(new W.MouseEvent("click", { bubbles: true })); },
   };
 }
+
+test("Genant: группировка применяется только к трём и более переломам в заключении", () => {
+  const cases = [
+    ["ct-chest", [1, 2, 3], ["Th12", "Th11", "Th10"]],
+    ["ct-cap", [1, 2, 3], ["Th12", "L1", "L2"]],
+    ["ct-spine-thoracic", [1, 2, 3], ["Th12", "Th11", "Th10"]],
+    ["ct-spine-lumbar", [1, 2, 3], ["L1", "L2", "L3"]],
+    ["xr-spine-thoracic", [1, 2, 3], ["Th12", "Th11", "Th10"]],
+    ["xr-spine-lumbar", [1, 2, 3], ["L1", "L2", "L3"]],
+    ["xr-spine-thoracolumbar", [1, 2, 3, 4, 5, 6], ["Th12", "Th11", "Th10", "L1", "L2", "L3"]],
+    ["xr-spine-thoracolumbar-short", [1, 2, 4], ["Th12", "Th11", "L1"]],
+    ["ct-chest-short", [1], ["Th12"]],
+    ["xr-spine-thoracic-short", [1, 2], ["Th12", "Th11"]],
+    ["xr-spine-lumbar-short", [1], ["L1"]],
+  ];
+  for (const [file, slots, levels] of cases) {
+    const { el, tpl, type, cycle } = template(file + ".md");
+    try {
+      const conclusion = () => tpl.text("conclusion");
+      const section = el.querySelector(".tpl-conclusion");
+      const oldPhrase = (vertebra, grade = 2) => "Компрессионный перелом тела " + vertebra + " позвонка, " + grade + " степень по Genant.";
+      slots.forEach((slot, i) => {
+        cycle("h " + slot);
+        type("H " + slot, "30");
+        type("h " + slot, "20");
+        if (i < 2) assert.ok(conclusion().includes(oldPhrase(levels[i])), file);
+      });
+      if (slots.length < 3) continue;
+
+      const joined = values => {
+        const ordered = [...values.filter(level => level.startsWith("Th")).reverse(),
+          ...values.filter(level => level.startsWith("L"))];
+        return ordered.slice(0, -1).join(", ") + " и " + ordered.at(-1);
+      };
+      const same = "Переломы " + joined(levels) + " II ст. по Genant.";
+      assert.ok(conclusion().includes(same), file + ": " + conclusion());
+      assert.ok(section.textContent.includes(same), file);
+      assert.equal((conclusion().match(/по Genant/g) || []).length, 1, file);
+      assert.equal((tpl.text("protocol").match(/Снижение высоты тела/g) || []).length, slots.length, file);
+
+      type("h " + slots.at(-1), "16");
+      const mixed = "Переломы " + joined(levels.slice(0, -1)) + " (II ст.), " + levels.at(-1) + " (III ст.) по Genant.";
+      assert.ok(conclusion().includes(mixed), file + ": " + conclusion());
+      assert.ok(section.textContent.includes(mixed), file);
+
+      for (const slot of slots.slice(2).reverse()) cycle("h " + slot);
+      assert.doesNotMatch(conclusion(), /Переломы /, file);
+      for (const level of levels.slice(0, 2)) assert.ok(conclusion().includes(oldPhrase(level)), file);
+    } finally {
+      el.remove();
+    }
+  }
+});
+
+test("Плоскостопие для ВВК: включённые границы и дробные углы", () => {
+  const longitudinal = C["ПЛОСКОСТОПИЕ ПРОДОЛЬНОЕ справа"];
+  const transverse = C["ПЛОСКОСТОПИЕ ПОПЕРЕЧНОЕ слева"];
+  const report = (definition, ...values) => definition.text(values.map(definition.parseInput));
+  for (const [angles, result] of [
+    [["", "124,9", "не число"], /^$/],
+    [["125", "130", "130,49"], /свод правой стопы не снижен/],
+    [["130.5", "131", "140", "140,49"], / I степени правой стопы/],
+    [["140,5", "141", "155"], / II степени правой стопы/],
+    [["155.01", "156"], / III степени правой стопы/],
+  ]) {
+    for (const angle of angles) assert.match(report(longitudinal, angle), result, angle);
+  }
+  for (const [ima, hva, result] of [
+    ["9,99", "14.99", /левой стопы не выявлено/],
+    ["10", "15", / I степени левой стопы/],
+    ["14", "20", / I степени левой стопы/],
+    ["14.01", "20,01", / II степени левой стопы/],
+    ["15", "30", / II степени левой стопы/],
+    ["15,01", "30.01", / III степени левой стопы/],
+    ["20", "40", / III степени левой стопы/],
+    ["20,01", "40.01", / IV степени левой стопы/],
+    ["9", "25", /угол между I и II плюсневыми костями ниже порога I степени, угол отклонения I пальца — II степени/],
+    ["14", "30", /соответствует I степени, угол отклонения I пальца — II степени/],
+    ["", "25", /^$/],
+    ["9", "", /^$/],
+    ["9°", "25", /^$/],
+  ]) {
+    assert.match(report(transverse, ima, hva), result, ima + " / " + hva);
+  }
+});
+
+test("МСКТ: начало заключения во всех вариантах КТ и КТА", () => {
+  const { readdirSync } = require("node:fs");
+  const files = readdirSync("content/templates").filter(file => file.endsWith(".md") &&
+    /^Модальность: КТ$/m.test(read("content/templates/" + file)));
+  assert.equal(files.length, 34);
+  for (const file of files) {
+    const { el, tpl } = template(file, "КТ");
+    try {
+      const copied = tpl.text("conclusion");
+      if (file === "ct-neck.md") continue; // отдельный генератор подключается в приложении
+      if (!copied) continue;
+      assert.match(copied, /^МСКТ (картина|признаки)/, file + ": " + copied);
+      assert.equal((copied.match(/МСКТ (?:картина|признаки)/g) || []).length, 1, file);
+      assert.match(tpl.text(), /ЗАКЛЮЧЕНИЕ:\s+МСКТ (картина|признаки)/, file);
+    } finally { el.remove(); }
+  }
+
+  const lung = template("cta-pulmonary.md", "КТ");
+  assert.match(lung.tpl.text("conclusion"), /^МСКТ картина без признаков тромбоэмболии/);
+  templateToggle(lung.el, "В сегментарных и субсегментарных лёгочных артериях дефектов наполнения не выявлено.").click();
+  assert.match(lung.tpl.text("conclusion"), /^МСКТ картина без признаков тромбоэмболии.*\. Оценка сегментарных и субсегментарных ветвей ограничена/);
+
+  const abdomen = template("ct-abdomen.md", "КТ");
+  templateToggle(abdomen.el, "+ итог").click();
+  const spleen = abdomen.el.querySelector('[data-organ-size="spleen"]');
+  spleen.querySelectorAll("input").forEach((input, i) => {
+    input.value = ["12", "9", "5"][i];
+    input.dispatchEvent(new W.Event("input", { bubbles: true }));
+  });
+  spleen.querySelector("button").click();
+  assert.equal(abdomen.tpl.text("conclusion"), "МСКТ признаки спленомегалии.");
+
+  const manual = template("ct-chest-ldct.md", "КТ");
+  assert.match(manual.tpl.text("conclusion"), /^МСКТ картина: Lung-RADS 1/);
+  templateToggle(manual.el, "Очаговых образований в лёгких не выявлено.").click();
+  assert.equal(manual.tpl.text("conclusion"), "");
+  manual.el.querySelector(".tpl-conclusion input").value = "Ручной текст врача.";
+  assert.equal(manual.tpl.text("conclusion"), "Ручной текст врача.");
+});
+
+test("Плотность конкремента почки копируется только для заполненного поля", () => {
+  for (const [file, slots] of [
+    ["ct-abdomen", 1], ["ct-abdomen-contrast", 1],
+    ["ct-kidneys", 2], ["ct-kidneys-short", 2], ["ct-kidneys-contrast", 2],
+  ]) {
+    const { el, tpl } = template(file + ".md");
+    try {
+      if (slots === 2) {
+        for (const side of ["правой", "левой"]) {
+          templateToggle(el, "Конкременты в чашечно-лоханочной системе " + side + " почки не определяются.").click();
+        }
+      } else {
+        const toggle = templateToggle(el, "+ патология почек");
+        toggle.click();
+        if (file.endsWith("contrast")) toggle.click();
+      }
+      const fields = [...el.querySelectorAll("label.tpl-field-label")]
+        .filter(label => label.textContent === "Плотность, HU").map(label => label.querySelector("input"));
+      assert.equal(fields.length, slots, file);
+      assert.doesNotMatch(tpl.text("protocol"), /плотностью \[__\] HU/, file);
+      assert.ok(tpl.missing("protocol").every(issue => !fields.includes(issue.el)), file);
+      fields[0].value = "680";
+      if (slots === 2) fields[1].value = "402,5";
+      const result = tpl.text("protocol");
+      assert.match(result, /мм, плотностью 680 HU\./, file);
+      if (slots === 2) {
+        assert.match(result, /правой почки[^\n]*680 HU/, file);
+        assert.match(result, /левой почки[^\n]*402,5 HU/, file);
+      }
+      assert.doesNotMatch(tpl.text("conclusion"), /680 HU/, file);
+      fields[0].value = "";
+      assert.doesNotMatch(tpl.text("protocol"), /680 HU|плотностью \[__\]/, file);
+      if (slots === 2) assert.match(tpl.text("protocol"), /402,5 HU/, file);
+    } finally { el.remove(); }
+  }
+});
 
 function templateToggle(el, prefix) {
   const toggle = [...el.querySelectorAll(".tg")].find(node => node.firstElementChild?.textContent.startsWith(prefix));

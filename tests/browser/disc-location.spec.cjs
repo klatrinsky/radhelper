@@ -38,7 +38,7 @@ test('КТ поясничного отдела классифицирует це
   }
   await expect(page.locator('.tpl input[data-name^="S "]')).toHaveCount(0);
   await conclusion.click();
-  await expect.poll(clip).toContain('КТ-признаков компрессионных');
+  await expect.poll(clip).toContain('МСКТ картина без признаков компрессионных');
   expect(await clip()).not.toContain('центральный стеноз');
 
   await fillArea('L1–L2', '100');

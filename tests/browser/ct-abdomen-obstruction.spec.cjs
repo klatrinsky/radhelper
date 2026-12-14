@@ -73,7 +73,7 @@ test('вкладка КТ брюшной полости переносит ур�
   await expect(page.getByLabel('Уточнение причины')).toBeHidden();
   await expect(select(page, 'Контрастное усиление стенки кишки')).toBeHidden();
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toBe(nativeLimit);
+  await expect.poll(() => clipboard(page)).toBe('МСКТ картина: ' + nativeLimit);
 
   await select(page, 'Оценка непроходимости').selectOption('yes');
   await select(page, 'Расширенный отдел кишечника').selectOption('ileum');
@@ -83,7 +83,7 @@ test('вкладка КТ брюшной полости переносит ур�
   await expect(diameter).toBeFocused();
   await expect(diameter).toHaveAttribute('aria-invalid', 'true');
   await expect(page.locator('#toast')).toContainText('Не заполнено');
-  await expect.poll(() => clipboard(page)).toBe(nativeLimit);
+  await expect.poll(() => clipboard(page)).toBe('МСКТ картина: ' + nativeLimit);
   await diameter.fill('32.5');
   await expect(diameter).toHaveAttribute('aria-invalid', 'false');
   await select(page, 'Переходная зона').selectOption('two');
@@ -121,7 +121,7 @@ test('вкладка КТ брюшной полости переносит ур�
   await expect(impression(page)).toBeInViewport({ ratio: 1 });
   const scrollPosition = await page.evaluate(() => window.scrollY);
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toBe(['КТ-признаки механической кишечной непроходимости.', ...findings].join('\n'));
+  await expect.poll(() => clipboard(page)).toBe(['МСКТ признаки механической кишечной непроходимости.', ...findings].join('\n'));
   const protocol = ['Исследование выполнено без внутривенного контрастирования.', ...findings].join('\n');
   await reportAtConclusion(page).click();
   await expect.poll(() => clipboard(page)).toBe(protocol);
@@ -138,7 +138,7 @@ test('вкладка КТ брюшной полости переносит ур�
   await expect.poll(() => clipboard(page)).toContain('Свободного газа не выявлено.');
   expect(await clipboard(page)).not.toMatch(/вторая|под правым куполом диафрагмы|\[__\]|×/);
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toMatch(/^КТ-признаки механической/);
+  await expect.poll(() => clipboard(page)).toMatch(/^МСКТ признаки механической/);
   expect(await clipboard(page)).not.toContain('Свободного газа не выявлено.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });
@@ -202,7 +202,7 @@ test('спорные сочетания требуют подтверждени�
   await expectBlocked(impression(page));
   await confirmation.check();
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toContain(nativeSuspicion);
+  await expect.poll(() => clipboard(page)).toContain(nativeSuspicion.replace('КТ-картина', 'МСКТ картина'));
   expect(await clipboard(page)).not.toContain(nativeLimit);
   await report(page).click();
   await expect.poll(() => clipboard(page)).toContain(nativeSuspicion);
@@ -237,7 +237,7 @@ test('прямая ссылка, оценка усиления по методи
   await page.getByLabel('Уточнение причины').fill('перегиб в зоне анастомоза');
   const contrastFindings = 'Расширение сигмовидной кишки.\nПредполагаемая причина — перегиб в зоне анастомоза.\nСнижено контрастное усиление стенки кишки.';
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toBe(contrastFindings);
+  await expect.poll(() => clipboard(page)).toBe('МСКТ картина: ' + contrastFindings);
   await report(page).click();
   await expect.poll(() => clipboard(page)).toBe('Исследование выполнено с внутривенным контрастированием.\n' + contrastFindings);
 
