@@ -103,6 +103,12 @@ test("шаблоны: каждый {{КАЛЬКУЛЯТОР}} существуе
     const text = body("content/templates/" + f);
     const fields = calculatorFields(text);
     for (const [, raw] of text.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)) {
+      const nativeBosniak = raw.match(/^НАТИВНЫЙ BOSNIAK II:(.*)$/);
+      if (nativeBosniak) {
+        const label = nativeBosniak[1].trim();
+        assert.ok(label && fields.has("#" + label), f + ": {{" + raw + "}} не получит связанное поле [#" + label + "]");
+        continue;
+      }
       if (/^(ПЕРЕЧЕНЬ|ВСЕ)\s*:/.test(raw) || /^ЛЁГКИЕ БЕЗ НАХОДОК:\s+\S/.test(raw) ||
           diagramDirectives.has(raw) || discDirective.test(raw)) continue;
       const def = C[raw];
