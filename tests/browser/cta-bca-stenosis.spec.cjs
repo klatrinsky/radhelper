@@ -24,8 +24,9 @@ test('КТА БЦА переносит выбранную извитость к�
   const conclusion = () => copy('Скопировать заключение');
   const originalReport = await report();
   const originalConclusion = await conclusion();
+  expect(originalReport).toContain('Справа:');
+  expect(originalConclusion).toMatch(/^МСКТ картина справа:/);
   for (const text of [originalReport, originalConclusion]) {
-    expect(text).toContain('Справа:');
     expect(text).toContain('Слева:');
     expect(text).not.toMatch(/извитость|кинкинг|койлинг|не выбрана|\[__\]/i);
   }

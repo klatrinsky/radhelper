@@ -202,7 +202,7 @@ test('спорные сочетания требуют подтверждени�
   await expectBlocked(impression(page));
   await confirmation.check();
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toContain(nativeSuspicion.replace('КТ-картина', 'МСКТ картина'));
+  await expect.poll(() => clipboard(page)).toBe('МСКТ картина подозрительна на механическую кишечную непроходимость.\n' + nativeSuspicion);
   expect(await clipboard(page)).not.toContain(nativeLimit);
   await report(page).click();
   await expect.poll(() => clipboard(page)).toContain(nativeSuspicion);

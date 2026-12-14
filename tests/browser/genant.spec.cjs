@@ -48,7 +48,8 @@ for (const [protocol, level] of [
 
     await schmorl.click();
     await expect(fracture).toBeVisible();
-    await copy('.copy-conclusion', 'Компрессионный перелом тела ' + level + ' позвонка, 2 степень по Genant.');
+    const opening = protocol.startsWith('ct-') ? 'МСКТ признаки компрессионного перелома тела ' : 'Компрессионный перелом тела ';
+    await copy('.copy-conclusion', opening + level + ' позвонка, 2 степень по Genant.');
     await height.fill('16,2');
     await expect(fracture).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);

@@ -251,7 +251,7 @@ for (const failure of ['404', 'сетевая ошибка', 'некоррект
       await control.click();
       await study(page).getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
       await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(
-        'Внутричерепное кровоизлияние и ранние КТ-признаки ишемии в бассейнах средних мозговых артерий не выявлены.'
+        'МСКТ картина: Внутричерепное кровоизлияние и ранние КТ-признаки ишемии в бассейнах средних мозговых артерий не выявлены.'
       );
       if (failure === 'задержка') {
         release();

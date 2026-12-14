@@ -110,7 +110,8 @@ test("шаблоны: каждый {{КАЛЬКУЛЯТОР}} существуе
         continue;
       }
       if (/^(ПЕРЕЧЕНЬ|ВСЕ)\s*:/.test(raw) || /^ЛЁГКИЕ БЕЗ НАХОДОК:\s+\S/.test(raw) ||
-          diagramDirectives.has(raw) || discDirective.test(raw)) continue;
+          diagramDirectives.has(raw) || discDirective.test(raw) ||
+          /^РАЗМЕРЫ (?:ПЕЧЕНИ|СЕЛЕЗЁНКИ)(?::\s+\S.*)?$/.test(raw) || raw === "ПЛОТНОСТЬ КОНКРЕМЕНТА") continue;
       const def = C[raw];
       assert.ok(def, f + ": нет калькулятора {{" + raw + "}}");
       if (def.raw) continue;                                   // такие считают и по неполным данным

@@ -90,7 +90,7 @@ for (const [id, benignHu] of [['ct-kidneys', '-9'], ['ct-kidneys-short', '70']])
     const conclusionDensity = summary.getByRole('textbox', { name, exact: true });
     const copies = [
       [copyProtocol(page), protocolDensity, /^Исследование выполнено без внутривенного контрастирования/],
-      [copyConclusion(page), conclusionDensity, /^(Конкременты в почках не выявлены|ЧЛС не расширены)\./],
+      [copyConclusion(page), conclusionDensity, /^МСКТ картина: (Конкременты в почках не выявлены|ЧЛС не расширены)\./],
     ];
     const clip = () => clipboard(page);
     const toast = page.locator('#toast');
