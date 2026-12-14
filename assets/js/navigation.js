@@ -18,7 +18,7 @@
 
   function configureEntry() {
     const q = document.getElementById("q");
-    q.placeholder = window.RH_LAB ? "Контраст, СКФ, КТ головы…" : "КТ грудной клетки, ТЭЛА…";
+    q.placeholder = window.RH_LAB ? "Контраст, СКФ" : "КТ, рентген";
     if (window.RH_LAB) {
       if (entry !== "lab" && !selectedGuide) document.title = "Помощник лаборанта";
       document.querySelector("footer p").textContent = "Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.";

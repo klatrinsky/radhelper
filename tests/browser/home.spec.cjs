@@ -12,6 +12,21 @@ for (const lab of [false, true]) {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(home);
     const search = page.getByRole('searchbox');
+    async function checkPlaceholder() {
+      await expect(search).toHaveAttribute('placeholder', lab ? 'Контраст, СКФ' : 'КТ, рентген');
+      if (page.viewportSize().width !== 320) return;
+      await expect(search).toBeInViewport({ ratio: 1 });
+      expect(await search.evaluate(async input => {
+        await document.fonts.ready;
+        const style = getComputedStyle(input);
+        const placeholder = getComputedStyle(input, '::placeholder');
+        const canvas = document.createElement('canvas').getContext('2d');
+        canvas.font = placeholder.font;
+        return canvas.measureText(input.placeholder).width <=
+          input.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
+      })).toBe(true);
+    }
+    await checkPlaceholder();
     await expect(heading(page)).toBeVisible();
     await expect(tools(page)).toBeVisible();
     await expect(quick(page).getByRole('link')).toHaveCount(4);
@@ -53,6 +68,7 @@ for (const lab of [false, true]) {
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 20, 23)');
     await expect(page.locator('.home-hero')).toHaveCSS('background-color', 'rgb(35, 39, 45)');
     await expect(page.locator('.home-submit')).toHaveCSS('background-color', 'rgb(127, 178, 238)');
+    await checkPlaceholder();
     await page.reload();
     await expect(page.getByRole('button', { name: 'Включить светлую тему' })).toBeVisible();
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 20, 23)');

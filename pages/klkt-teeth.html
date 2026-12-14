@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>КЛКТ зубов и челюстей — RadHelper</title>
+<script src="../radhelper-workflow/js/theme.js"></script>
+<link rel="stylesheet" href="../radhelper-workflow/styles/palette.css">
+<link rel="stylesheet" href="../assets/css/brand.css">
+<link rel="stylesheet" href="../assets/css/updates.css">
+<link rel="stylesheet" href="../radhelper-workflow/styles/share.css">
+<link rel="stylesheet" href="../radhelper-workflow/styles/footer-links.css">
+<link rel="stylesheet" href="../assets/css/klkt-teeth.css">
+<link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+<script defer src="../radhelper-workflow/js/share.js"></script>
+<script defer src="../radhelper-workflow/js/footer-links.js"></script>
+<script defer src="../assets/js/updates.js" data-config="../updates.json"></script>
+<script defer src="../assets/js/klkt-teeth.js"></script>
+</head>
+<body>
+
+<header class="top">
+  <a class="rh-logo rh-nav-logo" href="../#radhelper" aria-label="На главную RadHelper"><img src="../assets/img/brand-slice.png" alt=""><b class="rh-wordmark">Rad<em>Helper</em></b></a>
+  <div class="spacer"></div>
+  <a class="btn mobile-preview" href="#preview">К результату</a>
+  <button class="btn" id="newBtn">Новый протокол</button>
+</header>
+
+<div class="hero rh-share-heading" data-share-page="/pages/klkt-teeth.html">
+  <h1 data-update-item="protocol:klkt-teeth">КЛКТ зубов и челюстей</h1>
+</div>
+
+<main>
+  <div class="form" id="form">
+
+    <details class="card" open>
+      <summary>1. Шапка заключения</summary>
+      <div class="body">
+        <div class="grid">
+          <label class="f">Область исследования
+            <select data-b="header.area"><option>верхней и нижней челюсти</option><option>верхней челюсти</option><option>нижней челюсти</option><option>области зубов</option></select></label>
+          <label class="f">Номера зубов (если выбрана «область зубов»)<input data-b="header.areaTeeth" placeholder="Например, 1.6, 2.6" aria-describedby="scopeHint"></label>
+          <label class="f">Условия исследования
+            <select data-b="header.bite"><option value="">Не указано</option><option>в условиях привычного прикуса</option><option>с межзубной пластиной</option></select></label>
+          <label class="f">Дата исследования<input type="date" data-b="header.date"></label>
+          <label class="f">Качество исследования
+            <select data-b="header.quality"><option value="">Не указано</option><option>удовлетворительное</option><option>интерпретация затруднена</option></select></label>
+        </div>
+        <div class="hint" id="scopeHint" style="padding:8px 0 0"></div>
+        <label class="f" style="margin-top:8px">Причина и область ограниченной оценки
+          <input data-b="header.limits" placeholder="Например, артефакты от реставраций в области 1.6">
+        </label>
+        <label class="chk"><input type="checkbox" data-b="header.confirmNormal">В оценённом объёме значимых изменений не выявлено</label>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>2. Околоносовые пазухи</summary>
+      <div class="body">
+        <div class="toggle-row"><span>Лобные пазухи — описывать</span><label class="switch"><input type="checkbox" data-b="sinuses.frontal.on"><i></i></label></div>
+        <div class="grid">
+          <label class="f">Развитие<select data-b="sinuses.frontal.dev"><option>хорошо развиты</option><option>слабо развиты</option></select></label>
+          <label class="f">Контуры<select data-b="sinuses.frontal.contours"><option>ровные</option><option>неровные</option></select></label>
+          <label class="f">Слизистая / пневматизация
+            <select data-b="sinuses.frontal.mucosa"><option>не изменена</option><option>неравномерно утолщена</option><option>пневматизация тотально снижена</option></select></label>
+          <label class="f">Толщина слизистой, мм<input data-b="sinuses.frontal.thick" placeholder="__"></label>
+        </div>
+        <label class="f" style="margin-top:10px">Примечание<input data-b="sinuses.frontal.note" maxlength="100"></label>
+
+        <div class="sub">Клиновидная пазуха</div>
+        <div class="toggle-row"><span>Описывать</span><label class="switch"><input type="checkbox" data-b="sinuses.sphenoid.on"><i></i></label></div>
+        <div class="grid">
+          <label class="f">Развитие<select data-b="sinuses.sphenoid.dev"><option>хорошо развита, сегментирована</option><option>хорошо развита</option><option>слабо развита</option></select></label>
+          <label class="f">Слизистая / пневматизация
+            <select data-b="sinuses.sphenoid.mucosa"><option>не изменена</option><option>неравномерно утолщена</option><option>пневматизация тотально снижена</option></select></label>
+          <label class="f">Толщина слизистой, мм<input data-b="sinuses.sphenoid.thick" placeholder="__"></label>
+        </div>
+        <label class="f" style="margin-top:10px">Примечание<input data-b="sinuses.sphenoid.note" maxlength="100"></label>
+
+        <div class="sub">Ячейки решётчатой кости</div>
+        <div class="toggle-row"><span>Описывать</span><label class="switch"><input type="checkbox" data-b="sinuses.ethmoid.on"><i></i></label></div>
+        <div class="grid">
+          <label class="f">Воздушность<select data-b="sinuses.ethmoid.air"><option>воздушность не снижена</option><option>пневматизация снижена</option></select></label>
+          <label class="f">Сторона<select data-b="sinuses.ethmoid.side"><option>левых</option><option>правых</option></select></label>
+        </div>
+        <label class="f" style="margin-top:10px">Примечание<input data-b="sinuses.ethmoid.note" maxlength="100"></label>
+
+        <div class="sub">Верхнечелюстные пазухи</div>
+        <div class="grid">
+          <label class="f">Симметричность<select data-b="sinuses.maxSym"><option value="">Не оценено</option><option>симметричны</option><option>асимметричны</option></select></label>
+        </div>
+
+        <div class="toggle-row" style="margin-top:12px"><span>Правая пазуха — описывать</span><label class="switch"><input type="checkbox" data-b="sinuses.maxRight.on"><i></i></label></div>
+        <div class="grid">
+          <label class="f">Контуры<select data-b="sinuses.maxRight.contours"><option>четкими, ровными</option><option>четкими, неровными</option><option>нечеткими</option></select></label>
+          <label class="f">Слизистая / пневматизация
+            <select data-b="sinuses.maxRight.mucosa"><option>не изменена</option><option>неравномерно утолщена</option><option>пневматизация тотально снижена</option></select></label>
+          <label class="f">Толщина слизистой, мм<input data-b="sinuses.maxRight.thick" placeholder="__"></label>
+        </div>
+        <div class="grid" style="margin-top:8px">
+          <label class="chk"><input type="checkbox" data-arr="sinuses.maxRight.changes" value="состояние после синуслифтинга">состояние после синуслифтинга</label>
+          <label class="chk"><input type="checkbox" data-arr="sinuses.maxRight.changes" value="ороантральное соустье">ороантральное соустье</label>
+          <label class="chk"><input type="checkbox" data-arr="sinuses.maxRight.changes" value="добавочное соустье пазухи">добавочное соустье пазухи</label>
+          <label class="chk"><input type="checkbox" data-arr="sinuses.maxRight.changes" value="фрагменты пломбировочного материала в полости или в толще слизистой">фрагменты пломбировочного материала</label>
+        </div>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" data-b="sinuses.maxRight.postOpDefect">послеоперационный дефект</label>
+        <div class="grid" style="margin-top:6px">
+          <label class="f">Стенка дефекта<select data-b="sinuses.maxRight.postOpDefectWall"><option>медиальной</option><option>передней</option></select></label>
+          <label class="f">Размер дефекта, мм<input data-b="sinuses.maxRight.postOpDefectSize" placeholder="__"></label>
+          <label class="f">Ороантральное соустье — размеры, мм<input data-b="sinuses.maxRight.oroanthralSize" placeholder="__"></label>
+          <label class="f">Края соустья<select data-b="sinuses.maxRight.oroanthralEdges"><option>ровные</option><option>неровные</option></select></label>
+          <label class="f">Четкость краёв<select data-b="sinuses.maxRight.oroanthralClarity"><option>четкие</option><option>нечеткие</option></select></label>
+          <label class="f">Размер фрагмента пломбировочного материала, мм<input data-b="sinuses.maxRight.fillingSize" placeholder="__"></label>
+        </div>
+        <label class="f" style="margin-top:8px">Примечание<input data-b="sinuses.maxRight.note" maxlength="100"></label>
+
+        <div class="toggle-row" style="margin-top:12px"><span>Левая пазуха — описывать</span><label class="switch"><input type="checkbox" data-b="sinuses.maxLeft.on"><i></i></label></div>
+        <div class="grid">
+          <label class="f">Контуры<select data-b="sinuses.maxLeft.contours"><option>четкими, ровными</option><option>четкими, неровными</option><option>нечеткими</option></select></label>
+          <label class="f">Слизистая / пневматизация
+            <select data-b="sinuses.maxLeft.mucosa"><option>не изменена</option><option>неравномерно утолщена</option><option>пневматизация тотально снижена</option></select></label>
+          <label class="f">Толщина слизистой, мм<input data-b="sinuses.maxLeft.thick" placeholder="__"></label>
+        </div>
+        <div class="grid" style="margin-top:8px">
+          <label class="chk"><input type="checkbox" data-arr="sinuses.maxLeft.changes" value="состояние после синуслифтинга">состояние после синуслифтинга</label>
+          <label class="chk"><input type="checkbox" data-arr="sinuses.maxLeft.changes" value="ороантральное соустье">ороантральное соустье</label>
+          <label class="chk"><input type="checkbox" data-arr="sinuses.maxLeft.changes" value="добавочное соустье пазухи">добавочное соустье пазухи</label>
+          <label class="chk"><input type="checkbox" data-arr="sinuses.maxLeft.changes" value="фрагменты пломбировочного материала в полости или в толще слизистой">фрагменты пломбировочного материала</label>
+        </div>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" data-b="sinuses.maxLeft.postOpDefect">послеоперационный дефект</label>
+        <div class="grid" style="margin-top:6px">
+          <label class="f">Стенка дефекта<select data-b="sinuses.maxLeft.postOpDefectWall"><option>медиальной</option><option>передней</option></select></label>
+          <label class="f">Размер дефекта, мм<input data-b="sinuses.maxLeft.postOpDefectSize" placeholder="__"></label>
+          <label class="f">Ороантральное соустье — размеры, мм<input data-b="sinuses.maxLeft.oroanthralSize" placeholder="__"></label>
+          <label class="f">Края соустья<select data-b="sinuses.maxLeft.oroanthralEdges"><option>ровные</option><option>неровные</option></select></label>
+          <label class="f">Четкость краёв<select data-b="sinuses.maxLeft.oroanthralClarity"><option>четкие</option><option>нечеткие</option></select></label>
+          <label class="f">Размер фрагмента пломбировочного материала, мм<input data-b="sinuses.maxLeft.fillingSize" placeholder="__"></label>
+        </div>
+        <label class="f" style="margin-top:8px">Примечание<input data-b="sinuses.maxLeft.note" maxlength="100"></label>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>3. Нос</summary>
+      <div class="body">
+        <div class="toggle-row"><span>Описывать раздел «Нос»</span><label class="switch"><input type="checkbox" data-b="nose.on"><i></i></label></div>
+        <div class="grid">
+          <label class="f">Носовая перегородка<select data-b="nose.septum"><option>не искривлена</option><option>S-образно деформирована</option><option>искривлена</option></select></label>
+          <label class="f">Направление<select data-b="nose.direction"><option>влево</option><option>вправо</option></select></label>
+          <label class="f">Отдел<select data-b="nose.part"><option>средней</option><option>нижней</option><option>задней</option><option>передней</option></select></label>
+          <label class="f">Костный шип<select data-b="nose.spur"><option>нет</option><option>есть</option></select></label>
+          <label class="f">Шип до, мм<input data-b="nose.spurSize" placeholder="4"></label>
+          <label class="f">Деформирует раковину<select data-b="nose.spurTurb"><option>нижнюю</option><option>среднюю</option></select></label>
+          <label class="f">Носовые ходы<select data-b="nose.passages"><option>симметричны, не сужены</option><option>асимметричны, сужены</option><option>асимметричны, не сужены</option><option>симметричны, сужены</option></select></label>
+          <label class="f">Concha bullosa<select data-b="nose.concha"><option>не определяется</option><option>слева</option><option>справа</option><option>с обеих сторон</option></select></label>
+          <label class="f">Парадоксальное искривление<select data-b="nose.paradox"><option>не отмечается</option><option>слева</option><option>справа</option><option>с обеих сторон</option></select></label>
+        </div>
+        <label class="f" style="margin-top:10px">Примечание<input data-b="nose.note" maxlength="100"></label>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>4. ВНЧС (слева и справа)</summary>
+      <div class="body" id="tmjBody"></div>
+    </details>
+
+    <details class="card" open>
+      <summary>5. Одонтограмма</summary>
+      <div class="body">
+        <div class="orow-label">ВЕРХНЯЯ ЧЕЛЮСТЬ</div>
+        <div class="odonto"><div class="orow" id="rowUpper"></div></div>
+        <div class="orow-label">НИЖНЯЯ ЧЕЛЮСТЬ</div>
+        <div class="odonto"><div class="orow" id="rowLower"></div></div>
+        <div id="toothEditor"></div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>6. Описательная картина челюстей</summary>
+      <div class="body">
+        <div class="sub">Верхняя челюсть</div>
+        <label class="chk"><input type="checkbox" data-b="jawUpper.on">Описывать зубную дугу и костные структуры челюсти</label>
+        <div class="grid">
+          <label class="f">Форма<select data-b="jawUpper.shape"><option>П-образная</option><option>U-образная</option><option>V-образная</option></select></label>
+          <label class="f">Симметричность<select data-b="jawUpper.sym"><option>симметричная</option><option>асимметричная</option></select></label>
+          <label class="f">Форма твёрдого нёба<select data-b="jawUpper.palate"><option>нормальное</option><option>плоское</option><option>высокое</option></select></label>
+          <label class="f">Резцовый канал<select data-b="jawUpper.incisive"><option>не деформирован</option><option>деформирован</option><option>сужен</option></select></label>
+        </div>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" data-b="jawUpper.narrowing">сужение в области премоляров и первых моляров</label>
+        <label class="chk"><input type="checkbox" data-b="jawUpper.subserous">субсерозное расположение корней (указать в примечании)</label>
+
+        <div class="toggle-row" style="margin-top:10px"><span>Небные торусы</span><label class="switch"><input type="checkbox" data-b="jawUpper.torus"><i></i></label></div>
+        <div class="grid">
+          <label class="f">Выраженность небных торусов
+            <select data-b="jawUpper.torusSeverity"><option>выраженные</option><option>невыраженные</option></select></label>
+        </div>
+
+        <label class="chk" style="margin-top:10px"><input type="checkbox" data-b="jawUpper.retainers">Установлены ретейнеры</label>
+        <label class="chk"><input type="checkbox" data-b="jawUpper.braces">Установлена брекет-система</label>
+
+        <div class="grid" style="margin-top:8px">
+          <label class="f">Убыль костной ткани
+            <select data-b="jawUpper.boneLoss">
+              <option>не определяется</option>
+              <option>горизонтальная до 1/3 длины корней</option>
+              <option>горизонтальная до 1/2 длины корней</option>
+              <option>горизонтальная до 2/3 длины корней</option>
+              <option>вертикальная до 1/3 длины корней</option>
+              <option>вертикальная до 1/2 длины корней</option>
+              <option>вертикальная до 2/3 длины корней</option>
+              <option>по всей длине корней</option>
+            </select></label>
+          <label class="f">Распространённость<select data-b="jawUpper.boneScope"><option>в области отдельных зубов</option><option>по всей зубной дуге</option></select></label>
+        </div>
+
+        <div class="sub" style="margin-top:14px">Дополнительные данные</div>
+        <label class="chk"><input type="checkbox" data-b="jawUpper.molarTilt">Наклон моляров</label>
+        <div class="grid" style="margin-top:6px">
+          <label class="f">Степень
+            <select data-b="jawUpper.molarTiltDegree"><option>умеренный</option><option>выраженный</option></select></label>
+          <label class="f">Направление
+            <select data-b="jawUpper.molarTiltDir"><option>язычный</option><option>вестибулярный</option><option>небный</option></select></label>
+          <label class="f">Какие моляры
+            <select data-b="jawUpper.molarTiltWhich"><option value="-">-</option><option value="вторых">вторых</option><option value="вторых и третьих">вторых и третьих</option></select></label>
+        </div>
+
+        <label class="chk" style="margin-top:10px"><input type="checkbox" data-b="jawUpper.boneVolumeLoss">Снижение высоты и объёма костной ткани альвеолярного отростка в области удалённых/отсутствующих зубов</label>
+
+        <label class="chk" style="margin-top:8px"><input type="checkbox" data-b="jawUpper.crownReduction">Состояние коронок</label>
+        <div class="grid" style="margin-top:6px">
+          <label class="f">Вариант
+            <select data-b="jawUpper.crownReductionType">
+              <option>Снижение высоты коронковых частей зубов и сглаживание окклюзионных поверхностей зубов и реставраций</option>
+              <option>Сглаживание окклюзионных поверхностей зубов и реставраций</option>
+            </select></label>
+        </div>
+
+        <label class="f" style="margin-top:10px">Примечание<input data-b="jawUpper.note" maxlength="200"></label>
+
+        <div class="sub" style="margin-top:18px">Нижняя челюсть</div>
+        <label class="chk"><input type="checkbox" data-b="jawLower.on">Описывать зубную дугу и костные структуры челюсти</label>
+        <div class="grid">
+          <label class="f">Форма<select data-b="jawLower.shape"><option>П-образная</option><option>U-образная</option><option>V-образная</option></select></label>
+          <label class="f">Симметричность<select data-b="jawLower.sym"><option>симметричная</option><option>асимметричная</option></select></label>
+        </div>
+        <label class="chk" style="margin-top:8px"><input type="checkbox" data-b="jawLower.flatFront">уплощение фронтального отдела</label>
+        <label class="chk"><input type="checkbox" data-b="jawLower.narrowing">сужение в области премоляров и первых моляров</label>
+        <label class="chk"><input type="checkbox" data-b="jawLower.spee">деформация плоскости Spee</label>
+        <label class="chk"><input type="checkbox" data-b="jawLower.rotations">развороты корней однокорневых зубов вокруг оси</label>
+
+        <div class="toggle-row" style="margin-top:10px"><span>Лингвальные торусы</span><label class="switch"><input type="checkbox" data-b="jawLower.torus"><i></i></label></div>
+        <div class="grid">
+          <label class="f">Выраженность лингвальных торусов
+            <select data-b="jawLower.torusSeverity"><option>выраженные</option><option>невыраженные</option></select></label>
+        </div>
+
+        <label class="chk" style="margin-top:10px"><input type="checkbox" data-b="jawLower.retainers">Установлены ретейнеры</label>
+        <label class="chk"><input type="checkbox" data-b="jawLower.braces">Установлена брекет-система</label>
+
+        <div class="grid" style="margin-top:8px">
+          <label class="f">Убыль костной ткани
+            <select data-b="jawLower.boneLoss">
+              <option>не определяется</option>
+              <option>горизонтальная до 1/3 длины корней</option>
+              <option>горизонтальная до 1/2 длины корней</option>
+              <option>горизонтальная до 2/3 длины корней</option>
+              <option>вертикальная до 1/3 длины корней</option>
+              <option>вертикальная до 1/2 длины корней</option>
+              <option>вертикальная до 2/3 длины корней</option>
+              <option>по всей длине корней</option>
+            </select></label>
+          <label class="f">Распространённость<select data-b="jawLower.boneScope"><option>в области отдельных зубов</option><option>по всей зубной дуге</option></select></label>
+        </div>
+
+        <div class="sub" style="margin-top:14px">Дополнительные данные</div>
+        <label class="chk"><input type="checkbox" data-b="jawLower.molarTilt">Наклон моляров</label>
+        <div class="grid" style="margin-top:6px">
+          <label class="f">Степень
+            <select data-b="jawLower.molarTiltDegree"><option>умеренный</option><option>выраженный</option></select></label>
+          <label class="f">Направление
+            <select data-b="jawLower.molarTiltDir"><option>язычный</option><option>вестибулярный</option><option>небный</option></select></label>
+          <label class="f">Какие моляры
+            <select data-b="jawLower.molarTiltWhich"><option value="-">-</option><option value="вторых">вторых</option><option value="вторых и третьих">вторых и третьих</option></select></label>
+        </div>
+
+        <label class="chk" style="margin-top:10px"><input type="checkbox" data-b="jawLower.boneVolumeLoss">Снижение высоты и объёма костной ткани альвеолярного отростка в области удалённых/отсутствующих зубов</label>
+
+        <label class="chk" style="margin-top:8px"><input type="checkbox" data-b="jawLower.crownReduction">Состояние коронок</label>
+        <div class="grid" style="margin-top:6px">
+          <label class="f">Вариант
+            <select data-b="jawLower.crownReductionType">
+              <option>Снижение высоты коронковых частей зубов и сглаживание окклюзионных поверхностей зубов и реставраций</option>
+              <option>Сглаживание окклюзионных поверхностей зубов и реставраций</option>
+            </select></label>
+        </div>
+
+        <label class="f" style="margin-top:10px">Примечание<input data-b="jawLower.note" maxlength="200"></label>
+
+        <div class="sub" style="margin-top:18px">Каналы нижнечелюстных нервов</div>
+        <div id="nchnBlock"></div>
+
+        <div class="sub" style="margin-top:18px">Соотношение зубных рядов</div>
+        <div id="biteRatioBlock"></div>
+      </div>
+    </details>
+
+    <details class="card">
+      <summary>7. Костная система</summary>
+      <div class="body" id="neckBlock"></div>
+    </details>
+
+  </div>
+
+  <aside class="preview" id="preview">
+    <div class="tabs">
+      <button data-tab="desc" class="active">Описание</button>
+      <button data-tab="concl">Заключение</button>
+    </div>
+    <div class="out" id="out"></div>
+    <label class="f" style="padding:0 12px 8px">Дополнение к заключению
+      <textarea rows="2" data-conclusion-note></textarea>
+    </label>
+    <div class="pv-actions">
+      <button class="btn" id="copyDesc">Копировать описание</button>
+      <button class="btn" id="copyConclusion">Копировать заключение</button>
+      <button class="btn alt" id="docBtn">Скачать DOCX</button>
+    </div>
+    <div class="hint">Протокол хранится в открытой вкладке. Скопируйте текст или скачайте документ перед закрытием.</div>
+  </aside>
+</main>
+
+<footer>
+  <div data-footer-links></div>
+</footer>
+</body>
+</html>

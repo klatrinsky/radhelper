@@ -26,7 +26,7 @@
        ((текст [поле]))            — видно на экране, в копию не идёт
   */
 
-  const { CALC, DXA, PH, num, fmt } = window.RH_CALCULATORS;
+  const { CALC, DXA, PH, num, fmt, nativeBosniakDensityError } = window.RH_CALCULATORS;
   window.RH_CALC = CALC;
   window.RH_TEMPLATE = (text, el) => buildTemplate(text, el);
   const INPUT_NAMES = new Set(Object.values(CALC).flatMap(c => c.inputs).concat(["T total", "T% total", "Z total", "Z% total"]));
@@ -470,6 +470,30 @@
       target.append(span);
     }
 
+    function nativeBosniakCategory(label, target, out) {
+      const inputs = linked[lower(label)];
+      const input = inputs.at(-1);
+      const span = document.createElement("span");
+      const category = " (Bosniak II по нативным критериям)";
+      target.append(span);
+      function updateCategory() {
+        const valid = !nativeBosniakDensityError(input.value);
+        span.textContent = valid ? category : "";
+        if (valid) input.classList.remove("miss");
+      }
+      updateCategory();
+      el.addEventListener("input", event => {
+        if (inputs.includes(event.target)) updateCategory();
+      });
+      out.push(() => {
+        const reason = nativeBosniakDensityError(input.value);
+        if (!reason) return category;
+        const message = `Проверьте поле «${label}». ${reason}`;
+        missing.push({ label, el: input, required: true, message });
+        return "";
+      });
+    }
+
     function parse(str, target, out, depth) {          // depth: 0 — текст шаблона, 1 — внутри переключателя, 2 — внутри вложенного
       re.lastIndex = 0;
       const found = [];
@@ -532,6 +556,8 @@
           discFields.push(() => { span.textContent = read() || ""; });
           target.append(span);
           out.push(() => read() || EMPTY);
+        } else if (calc?.startsWith("НАТИВНЫЙ BOSNIAK II:")) {
+          nativeBosniakCategory(calc.slice("НАТИВНЫЙ BOSNIAK II:".length).trim(), target, out);
         } else if (calc !== undefined && /^перечень\s*:/i.test(calc)) {  // {{ПЕРЕЧЕНЬ: имена | № варианта | одно | несколько}}
           list(calc.replace(/^перечень\s*:/i, ""), target, out);
         } else if (calc !== undefined && /^все\s*:/i.test(calc)) {       // {{ВСЕ: имена | № варианта | текст}}
@@ -889,8 +915,13 @@
         if (strokeMissing) missing.push(...strokeMissing());
         if (embolism) missing.push(...embolism.missing());
         if (obstructionMissing) missing.push(...obstructionMissing());
-        const seen = new Set(), m = missing.filter(x => !seen.has(x.el) && seen.add(x.el));   // поле и его калькулятор — один раз
-        missing = []; return m;
+        const byField = new Map();
+        for (const issue of missing) {
+          const previous = byField.get(issue.el);
+          if (!previous || (issue.required && !previous.required)) byField.set(issue.el, issue);
+        }
+        missing = [];
+        return [...byField.values()];
       },
       hasChanges: embolism && (() => embolism.hasChanges() || Boolean(textAreas.get("дополнительные находки")?.value)),
       text: section => formatText(copyParts(section).map(p => p()).join(""))

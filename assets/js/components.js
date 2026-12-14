@@ -5,6 +5,7 @@
     { files: ["js/leg-arteries-report.js", "js/leg-arteries-export.js", "js/leg-arteries.js", "js/leg-arteries-template.js", "css/leg-arteries.css"], pattern: /\{\{СХЕМА АРТЕРИЙ\}\}/ },
     { files: ["js/lung-location-model.js", "js/lung-location-diagram.js", "js/lung-location-picker.js", "js/lung-location-findings.js", "css/lung-location.css"], pattern: /\{\{СХЕМА ЛЁГКИХ\}\}/ },
     { files: ["js/disc-location-model.js", "js/disc-location-picker.js", "js/disc-location-template.js", "css/disc-location.css"], pattern: /\{\{СХЕМА ДИСКОВ:/ },
+    { files: ["js/neck-template.js"], pattern: /АВТОЗАКЛЮЧЕНИЕ ШЕИ/ },
     { files: ["js/aspects.js", "js/stroke-template.js", "css/stroke.css"], pattern: /\{\{ОНМК\}\}/ },
     { files: ["js/pulmonary-embolism.js", "css/pulmonary-embolism.css"], pattern: /\{\{ТЭЛА\}\}/ },
     { files: ["js/bowel-obstruction.js", "css/bowel-obstruction.css"], pattern: /\{\{КИШЕЧНАЯ НЕПРОХОДИМОСТЬ\}\}/ },

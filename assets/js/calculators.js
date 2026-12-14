@@ -20,6 +20,17 @@
     return Number.isFinite(length) && length > 0 ? length : undefined;
   }
 
+  function nativeBosniakDensityError(value) {
+    const decimal = value.trim().replace(/[−–—]/g, "-").replace(",", ".");
+    if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(decimal) || !Number.isFinite(Number(decimal))) {
+      return "Введите числовую плотность в HU.";
+    }
+    const density = Number(decimal);
+    // Bosniak v2019, критерии для однородных образований на нативной КТ.
+    if ((density >= -9 && density <= 20) || density >= 70) return "";
+    return "Для Bosniak II на нативной КТ допустима плотность от −9 до 20 HU включительно или не менее 70 HU.";
+  }
+
   function tpsStenosis(minimum, reference) {
     if (!(minimum > 0 && minimum < reference && Number.isFinite(reference))) return null;
     const raw = 100 * ((reference - minimum) / reference);
@@ -313,5 +324,5 @@
     return where + " точки терапевтического вмешательства для возраста " + ages;
   }
 
-  window.RH_CALCULATORS = { CALC, DXA, PH, num, fmt, parsePositiveLength, tpsStenosis, parseDuralSacArea };
+  window.RH_CALCULATORS = { CALC, DXA, PH, num, fmt, parsePositiveLength, tpsStenosis, parseDuralSacArea, nativeBosniakDensityError };
 })();

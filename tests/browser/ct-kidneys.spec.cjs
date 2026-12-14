@@ -78,6 +78,70 @@ for (const [id, benignHu] of [['ct-kidneys', '-9'], ['ct-kidneys-short', '70']])
     expect(await clip()).toContain('Очаговых образований правой почки не выявлено.');
     expect(await clip()).not.toMatch(/Bosniak|17 мм|21 мм/);
   });
+
+  test(id + ' проверяет нативную плотность кисты перед копированием', async ({ page, context }) => {
+    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+    await page.goto('/?protocol=' + id);
+    const side = id === 'ct-kidneys' ? 'справа' : 'слева';
+    const name = 'плотность доброкачественной кисты ' + side;
+    const cyst = kidneyFinding(page, 'доброкачественная киста ' + side);
+    const protocolDensity = cyst.getByRole('textbox', { name, exact: true });
+    const summary = page.getByRole('region', { name: 'Заключение', exact: true });
+    const conclusionDensity = summary.getByRole('textbox', { name, exact: true });
+    const copies = [
+      [copyProtocol(page), protocolDensity, /^Исследование выполнено без внутривенного контрастирования/],
+      [copyConclusion(page), conclusionDensity, /^(Конкременты в почках не выявлены|ЧЛС не расширены)\./],
+    ];
+    const clip = () => clipboard(page);
+    const toast = page.locator('#toast');
+
+    await cyst.click();
+    await fillLesion(cyst, 'доброкачественной кисты', side, 'верхний сегмент', '15');
+    await page.evaluate(() => navigator.clipboard.writeText('Прежний текст'));
+
+    for (const [index, [invalid, valid]] of [['-10', '−9'], ['21', '20'], ['69', '70'], ['20,1', '19,5']].entries()) {
+      await protocolDensity.fill(invalid);
+      const previous = await clip();
+      await expect(page.getByText('(Bosniak II по нативным критериям)', { exact: true })).toHaveCount(0);
+      for (const [button, density] of copies) {
+        await button.click();
+        await expect(toast).toContainText(name);
+        await expect(toast).toContainText('от −9 до 20 HU включительно или не менее 70 HU');
+        await expect(density).toBeFocused();
+        await expect(density).toHaveValue(invalid);
+        expect(await clip()).toBe(previous);
+      }
+      await copyConclusion(page).click();
+      expect(await clip()).toBe(previous);
+
+      const editedDensity = index % 2 ? conclusionDensity : protocolDensity;
+      await editedDensity.fill(valid);
+      await expect(protocolDensity).toHaveValue(valid);
+      await expect(conclusionDensity).toHaveValue(valid);
+      for (const [button, , start] of copies) {
+        await button.click();
+        await expect.poll(clip).toMatch(start);
+        await expect.poll(clip).toContain(valid + ' HU (Bosniak II по нативным критериям).');
+      }
+    }
+
+    for (const invalid of ['', '70 HU']) {
+      await protocolDensity.fill(invalid);
+      const previous = await clip();
+      for (const [button] of copies) {
+        await button.click();
+        await expect(toast).toContainText('Введите числовую плотность в HU.');
+        expect(await clip()).toBe(previous);
+      }
+    }
+    await page.getByRole('button', { name: 'Редактировать заключение', exact: true }).click();
+    await summary.getByRole('textbox').fill('Заключение врача.');
+    await copyConclusion(page).click();
+    await expect.poll(clip).toBe('Заключение врача.');
+    await copyProtocol(page).click();
+    await expect(toast).toContainText(name);
+    expect(await clip()).toBe('Заключение врача.');
+  });
 }
 
 test('контрастная КТ ведёт независимые категории и возвращает находки после ручного заключения', async ({ page, context }) => {

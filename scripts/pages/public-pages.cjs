@@ -261,7 +261,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     if (lab) {
       html = replace(html, 'class="home-history" href="./?updates"', 'class="home-history" href="./?lab&amp;updates"');
       html = replace(html, 'id="sideLink" href="./lab/"', 'id="sideLink" href="./"');
-      html = replace(html, 'placeholder="КТ грудной клетки, ТЭЛА…"', 'placeholder="Контраст, СКФ, КТ головы…"');
+      html = replace(html, 'placeholder="КТ, рентген"', 'placeholder="Контраст, СКФ"');
       html = replace(html, 'Справочный материал для врачей и ординаторов, не клиническая рекомендация.',
         'Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.');
     }
