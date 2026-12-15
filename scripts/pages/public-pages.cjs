@@ -7,6 +7,10 @@ const { catalog } = require('../../radhelper-workflow/js/catalog.mjs');
 const { studyMarkup } = require('../../radhelper-workflow/js/study-markup.mjs');
 const { validateStudy } = require('../../radhelper-workflow/js/validate-study.mjs');
 const { widgets } = require('../../radhelper-workflow/js/widgets/index.mjs');
+const venousAccessScripts = [
+  'radhelper-workflow/js/calculators/contrast-core.js',
+  'radhelper-workflow/js/widgets/venous-access.js'
+];
 const { describeCard, openGraphMarkup } = require('./open-graph.cjs');
 
 const escape = text => String(text).replace(/[&<>"']/g, char =>
@@ -41,7 +45,7 @@ function writePublicPages(output) {
   const browser = {};
   browser.window = browser;
   for (const script of ['assets/js/loader.js', 'assets/js/markdown.js', 'assets/js/findings.js',
-    'radhelper-workflow/js/calculators/contrast-core.js', 'assets/js/widgets.js', 'assets/js/feedback.js']) {
+    ...venousAccessScripts, 'assets/js/widgets.js', 'assets/js/feedback.js']) {
     runInNewContext(read(script), browser, { filename: script });
   }
   const { orderFiles, readTemplate, readTool } = browser.RH_LOADER;
@@ -312,7 +316,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     html = html.replace(/<script src="([^"]+)"><\/script>\n/g, (tag, src) => {
       if (src === 'radhelper-workflow/js/theme.js') return tag;
       const file = src.replace(/^assets\//, '');
-      if (optional.has(file) || src.endsWith('/contrast-core.js') || (selected && file === 'js/news.js')) return '';
+      if (optional.has(file) || venousAccessScripts.includes(src) || (selected && file === 'js/news.js')) return '';
       ordered.push(src);
       return '';
     });
@@ -321,7 +325,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     }
     ordered.push(...[...featureFiles].filter(file => file.endsWith('.js')).map(file => 'assets/' + file));
     if (widget) {
-      const files = widget === 'contrast-volume' ? ['radhelper-workflow/js/calculators/contrast-core.js'] : [];
+      const files = ['contrast-volume', 'injector-access'].includes(widget) ? venousAccessScripts : [];
       ordered.push(...files, 'assets/js/widgets.js');
     }
     const indexes = page.item ? [] : ['assets/js/guide-index.js', ...(!lab ? ['assets/js/template-index.js'] : [])];

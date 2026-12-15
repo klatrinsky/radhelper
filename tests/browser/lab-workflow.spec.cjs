@@ -47,37 +47,53 @@ test('клавиатура переключает режимы контраст�
   await expect(plainPanel.getByRole('textbox', { name: 'Вес пациента, кг' })).toHaveValue('70');
 });
 
-test('LabHelper показывает скорость рядом с объёмом во вкладке «Не ангиография»', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-12-02T12:00:00+03:00'));
+test('LabHelper оценивает обе скорости при обычной КТ и сохраняет расчёт объёма', async ({ page }) => {
   await page.goto('/?lab#contrast-volume');
   const calculator = page.locator('#contrast-volume');
   const plain = calculator.locator('[data-pane="plain"]');
-  const speed = plain.getByText('Скорость введения: 3,5–4,5 мл/с');
-  const weight = plain.getByRole('textbox', { name: 'Вес пациента, кг' });
+  const access = calculator.locator('.venous-access');
+  const results = access.locator('.venous-result');
 
-  await expect(plain).toBeVisible();
-  await expect(speed).toBeHidden();
+  await expect(results).toHaveCount(2);
+  await expect(results.first()).not.toContainText("Например");
+  await expect(results.last()).not.toContainText("Например");
+  await expect(results.first()).toContainText('Рутинное контрастирование · 3 мл/с');
+  await expect(results.last()).toContainText('Многофазное контрастирование с артериальной фазой · 4 мл/с');
+  await expect(access.locator('[aria-pressed="true"]')).toHaveCount(0);
+  await expect(access.getByLabel('Место установки')).toBeHidden();
+  await expect(access.locator('[data-status="neutral"]')).toHaveCount(2);
   await calculator.getByRole('button', { name: '350', exact: true }).click();
-  await expect(speed).toBeHidden();
-  await weight.fill('70');
+  await plain.locator('#w-weight').fill('70');
   await expect(plain.locator('.w-num')).toHaveText('98 мл');
-  await expect(speed).toHaveClass(/update-highlight/);
-  await expect(plain).toContainText('Предпочтительно ближе к 4,5 мл/с');
-  await expect(plain).toContainText('сразу остановите инъекцию');
-  const bounds = await speed.boundingBox();
-  expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await plain.locator('#w-weight').fill('88');
+  await expect(plain.locator('.w-num')).toHaveText('123 мл');
+  await access.getByRole('button', { name: '18G' }).click();
+  await expect(access.getByLabel('Место установки')).toHaveValue('');
+  await access.getByLabel('Место установки').selectOption('hand');
+  await expect(access.locator('[data-status="red"]')).toHaveCount(2);
+  await expect(results.first()).toContainText('Обеспечьте подходящий венозный доступ или обратитесь к врачу.');
+  await expect(access.locator('.venous-results')).not.toContainText(/снизи|адаптац|рабочий ориентир:|верхний протокольный ориентир:/i);
+  await access.getByRole('button', { name: '20G' }).click();
+  await access.getByLabel('Место установки').selectOption('forearm');
+  await expect(results.first()).toHaveAttribute('data-status', 'green');
+  await expect(results.last()).toHaveAttribute('data-status', 'red');
+  await expect(access.locator('details')).not.toHaveAttribute('open');
+  await expect(access).toContainText('немедленно прекратите введение');
 
   await calculator.getByRole('tab', { name: 'Ангиография', exact: true }).click();
-  await expect(speed).toBeHidden();
+  await expect(results).toHaveCount(1);
   await calculator.getByRole('button', { name: 'ТЭЛА', exact: true }).click();
   await expect(calculator.locator('.w-a-out')).toContainText('1 флакон 50 мл');
   await expect(calculator.locator('.w-a-more')).toContainText('Скорость: 4,5 мл/с');
-
+  await expect(results).toHaveAttribute('data-status', 'red');
   await calculator.getByRole('tab', { name: 'Не ангиография' }).click();
-  await expect(speed).toBeVisible();
-  await weight.fill('301');
+  await plain.locator('#w-weight').fill('301');
   await expect(plain).toContainText('Проверьте вес');
-  await expect(speed).toBeHidden();
+  await expect(results.first()).toHaveAttribute('data-status', 'green');
+
+  const bounds = await access.boundingBox();
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
 });
 
 test('LabHelper рассчитывает дозу КТ коленных суставов по прямой ссылке', async ({ page }) => {

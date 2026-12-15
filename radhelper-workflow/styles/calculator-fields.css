@@ -8,3 +8,39 @@
 .widget:is([data-widget="egfr"], [data-widget="contrast-volume"]) .w-input,
 .egfr-panel .w-input { border-color: var(--line-strong); }
 .egfr-panel .w-input[aria-invalid="true"] { border-color: var(--err); }
+
+.venous-access { margin-block: 12px; }
+.venous-access fieldset { border: 0; margin: 0 0 10px; min-inline-size: 0; padding: 0; }
+.venous-access legend, .venous-location { font-weight: 650; }
+.venous-gauges { display: flex; flex-wrap: wrap; gap: 6px; margin-block: 5px; }
+.venous-gauges button {
+  background: var(--card); border: 1px solid var(--line-strong); border-radius: 6px;
+  color: var(--ink); cursor: pointer; font: inherit; max-inline-size: 100%; min-height: 36px;
+  padding: 4px 9px; white-space: normal; text-align: start;
+}
+.venous-gauges button[aria-pressed="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); background: var(--head); }
+.venous-gauges button[data-catheter$="G"]::before {
+  content: ""; display: inline-block; vertical-align: .04em; width: .75em; height: .75em;
+  margin-inline-end: .4em; border: 1px solid var(--line-strong); border-radius: 50%; background: var(--gauge);
+}
+.venous-gauges [data-catheter="24G"] { --gauge: #f3cf33; }
+.venous-gauges [data-catheter="22G"] { --gauge: #3385dd; }
+.venous-gauges [data-catheter="20G"] { --gauge: #ed88b1; }
+.venous-gauges [data-catheter="18G"] { --gauge: #46ae68; }
+.venous-gauges [data-catheter="16G"] { --gauge: #969ba3; }
+.venous-location { display: block; margin-block: 6px; }
+.venous-access select {
+  display: block; width: min(100%, 22rem); min-height: 36px; box-sizing: border-box;
+  background: var(--card); color: var(--ink); border: 1px solid var(--line-strong);
+  border-radius: 6px; padding: 4px 8px; font: inherit;
+}
+.venous-access [hidden] { display: none; }
+.venous-results { display: grid; gap: 8px; }
+.venous-result { --status: var(--muted); border-inline-start: 3px solid var(--status); padding: 4px 10px; }
+.venous-result[data-status="green"] { --status: var(--good); }
+.venous-result[data-status="yellow"] { --status: var(--warn); }
+.venous-result[data-status="red"] { --status: var(--err); }
+.venous-result strong { display: block; color: var(--status); }
+.venous-result p { margin: 3px 0 0; }
+.venous-hand { color: var(--warn); }
+.venous-note { color: var(--muted); font-size: .9em; }

@@ -17,8 +17,8 @@ function mountDose(section, settings, setup) {
 
 export const widgets = new Map([
   ["egfr", (section, study) => setupEgfr(section, study.egfr)],
-  ["contrast-cta", (section, study) => setupContrast(section, study.contrast)],
-  ["contrast-local", (section, study) => setupContrast(section, study.contrast)],
+  ["contrast-cta", setupContrast],
+  ["contrast-local", setupContrast],
   ["quality-legs", (section, study) => setupLegQuality(study.quality)],
   ["quality-pulmonary", (section, study) => setupPulmonaryQuality(study.quality)],
   ["quality-checklist", section => setupChecklist(section)],

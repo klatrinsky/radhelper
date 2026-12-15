@@ -1,3 +1,4 @@
+import "./venous-access.js";
 import { node } from "../dom.mjs";
 import { calculateLocalContrast, contrastCore } from "../calculators/contrast.mjs";
 
@@ -14,7 +15,9 @@ const metrics = [
   ["total-time", "totalTime", " с", format]
 ];
 
-export function setupContrast(section, settings) {
+export function setupContrast(section, { contrast: settings, title }) {
+  const access = section.closest("#study").querySelector("[data-venous-access]");
+  const updateAccess = globalThis.RH_VENOUS_ACCESS.mount(access, contrastCore);
   const protocol = contrastCore.protocols[settings.protocol];
   const fieldNote = protocol?.fieldNote;
   const description = "contrast-feedback" + (fieldNote ? " contrast-field-note" : "");
@@ -113,6 +116,8 @@ export function setupContrast(section, settings) {
     const calculation = protocol
       ? contrastCore.calculate(settings.protocol, weight.value, height?.value ?? "", value)
       : calculateLocalContrast(weight.value, value, settings);
+    const flow = settings.coefficients ? settings.flow : calculation.result?.flow;
+    updateAccess([{ title, flow }]);
     const { result, error, warnings: items = [], invalidWeight, invalidHeight } = calculation;
     weight.setAttribute("aria-invalid", String(Boolean(invalidWeight)));
     height?.setAttribute("aria-invalid", String(Boolean(invalidHeight)));

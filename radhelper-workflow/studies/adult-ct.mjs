@@ -101,7 +101,7 @@ export function adultCt(data) {
       </div></div>` : "") + preparationActions(prep) + (contrast ? `
         <p class="mini-note ${selectable ? "contrast-only" : ""}">Уточните реакции на йодсодержащий контраст и функцию почек. При ОПП или СКФ ниже 45 сообщите врачу. Порог уведомления взят из памятки RadHelper.</p>
       ` : ""),
-      ...(contrast && { access: venousAccess({ angiography: !selectable }) }),
+      ...(contrast && { access: venousAccess() }),
       position: position(...positioning),
       scan: scanCoverage({
         image: illustrations + scan.image,

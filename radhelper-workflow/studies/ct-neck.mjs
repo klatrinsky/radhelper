@@ -10,6 +10,7 @@ export default adultCt({
   ],
   contrast: {
     coefficients: contrastCore.coefficients,
+    flow: contrastCore.targetFlows.routine,
     intro: "Расчёт объёма по ветке «Не ангиография» RadHelper. Скорость и задержку задаёт согласованный протокол."
   },
   contrastTips: ["Масса в кг · коэффициент концентрации. Округление до целого мл, предел RadHelper — 150 мл."],

@@ -69,6 +69,42 @@
   const range = ([from, to]) => from + "–" + to;
   const scaleForConcentration = (value, concentration, reference = referenceConcentration) => value * reference / concentration;
 
+  const targetFlows = Object.freeze({ routine: 3, arterial: 4, perfusion: maxFlow });
+
+  const standardFlowRange = Object.freeze([targetFlows.routine, maxFlow]);
+
+  // Верхние включительные границы зелёного и жёлтого статусов для штатных скоростей.
+  const accessThresholds = Object.freeze({
+    "20G": Object.freeze({ elbow: Object.freeze([3.5, maxFlow]), forearm: Object.freeze([3, 3.5]) }),
+    "18G": Object.freeze({ elbow: Object.freeze([maxFlow, maxFlow]), forearm: Object.freeze([3.5, 4]) }),
+    "16G": Object.freeze({ elbow: Object.freeze([maxFlow, maxFlow]), forearm: Object.freeze([4, maxFlow]) })
+  });
+  const excludedGauges = Object.freeze(["24G", "22G"]);
+  const accessGauges = Object.freeze([...excludedGauges, ...Object.keys(accessThresholds)]);
+  const positive = value => Number.isFinite(value) && value > 0;
+  const preferredAccess = (flow) => {
+    const gauge = ["18G", "20G", "16G"].find(candidate => flow <= accessThresholds[candidate].elbow[0]);
+    return gauge ? { gauge, site: "elbow" } : undefined;
+  };
+
+  function assessVenousAccess(flow, { catheter, site } = {}) {
+    if (!accessGauges.includes(catheter) || !site) {
+      return { status: "neutral", reason: "select-access" };
+    }
+    if (!positive(flow)) return { status: "neutral", reason: "missing-flow" };
+    if (flow > maxFlow) return { status: "red", reason: "outside-standard" };
+    const limits = Object.hasOwn(accessThresholds, catheter) && Object.hasOwn(accessThresholds[catheter], site)
+      ? accessThresholds[catheter][site] : null;
+    const excluded = excludedGauges.includes(catheter) || site === "hand";
+    if (excluded || (limits && flow > limits[1])) {
+      return { status: "red", reason: "incompatible", preferred: preferredAccess(flow) };
+    }
+    if (!limits) return { status: "neutral", reason: "individual" };
+    if (flow < standardFlowRange[0]) return { status: "yellow", reason: "outside-standard" };
+    if (limits && flow > limits[0]) return { status: "yellow", reason: "agreement" };
+    return { status: "green", reason: "working" };
+  }
+
   function calculate(id, rawWeight, rawHeight, concentration) {
     const protocol = Object.hasOwn(protocols, id) ? protocols[id] : null;
     if (!protocol || !concentrations.includes(concentration)) return {};
@@ -114,8 +150,14 @@
       warnings.push("При выраженном нарушении периферического кровотока согласуйте параметры сканирования с врачом.");
     }
     if (volumeCapped) limits.push("Сработал предел объёма " + maxVolume + " мл. Расчётная масса йода не обеспечивается полностью.");
-    if (rawFlow > maxFlow) limits.push("Сработал предел скорости " + formatOne(maxFlow) +
-      " мл/с. Расчётная скорость поступления йода не достигается, длительность болюса может отличаться от базовой.");
+    if (legs && outside(rawFlow, standardFlowRange)) {
+      const flowRange = standardFlowRange.map(formatMeasure).join("–");
+      const message = "Индивидуальная скорость до округления вне штатного диапазона " + flowRange +
+        " мл/с. Согласуйте параметры с врачом до введения.";
+      limits.push(rawFlow > maxFlow ? message + " Сработал предел скорости " + formatMeasure(maxFlow) +
+        " мл/с. Расчётная скорость поступления йода не достигается, длительность болюса может отличаться от базовой."
+        : message);
+    }
     if (!legs && concentration < referenceConcentration) limits.push("Концентрация ниже локального ориентира " + referenceConcentration +
       " мг йода/мл. При заданной скорости поступает меньше йода в секунду. Согласуйте параметры с врачом.");
     if (!nominalVial && concentration !== referenceConcentration) {
@@ -135,6 +177,6 @@
   globalThis.RH_CONTRAST = Object.freeze({
     referenceConcentration, maxVolume, maxFlow, saline, concentrations, coefficients, validWeight,
     protocols, adultProtocolNote, vascularAccessNote, inputNumber, interpolate, injectorProgram,
-    scaleForConcentration, formatOne, formatMeasure, calculate,
+    scaleForConcentration, formatOne, formatMeasure, calculate, targetFlows, standardFlowRange, accessThresholds, excludedGauges, accessGauges, assessVenousAccess,
   });
 })();

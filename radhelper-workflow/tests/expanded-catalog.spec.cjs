@@ -124,6 +124,11 @@ test('КТ шеи переключает подготовку и контрол�
   await expect(page.getByRole('dialog').getByRole('img')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.locator('#tracking, .injector')).toHaveCount(0);
+  const assessment = page.locator('#access .venous-result');
+  await expect(assessment).toContainText('3 мл/с');
+  await page.locator('#access').getByRole('button', { name: '20G' }).click();
+  await page.locator('#access').getByLabel('Место установки').selectOption('forearm');
+  await expect(assessment).toHaveAttribute('data-status', 'green');
   await page.locator('#weight').fill('70');
   await page.locator('#concentration').selectOption('350');
   await expect(page.locator('#contrast-volume')).toHaveText('98 мл');

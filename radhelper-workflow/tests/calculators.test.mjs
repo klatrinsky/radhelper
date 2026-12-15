@@ -50,6 +50,13 @@ test("КТА ног: интерполяция, пересчёт, округле�
   assert.equal(limited.result.volume, 150);
   assert.equal(limited.result.flow, 4.5);
   assert.match(limited.warnings.join(" "), /предел объёма.*предел скорости/);
+  assert.match(limited.warnings.join(" "), /Согласуйте параметры с врачом/);
+  const below = contrastCore.calculate("legs", "55", "", 400);
+  assert.equal(below.result.flow, 2.6);
+  assert.match(below.warnings.join(" "), /вне штатного диапазона 3–4,5 мл\/с/);
+  const roundedToBoundary = contrastCore.calculate("legs", "80", "", 400);
+  assert.equal(roundedToBoundary.result.flow, 3);
+  assert.match(roundedToBoundary.warnings.join(" "), /вне штатного диапазона/);
   assert.ok(contrastCore.calculate("legs", "301", "", 350).error);
   assert.deepEqual(contrastCore.calculate("legs", "", "", 350), {});
 });
@@ -148,4 +155,37 @@ test("локальный расчёт контраста воспроизвод�
   const capped = contrastCore.calculate(protocol, "101", "221", 300);
   assert.equal(capped.result.volume, 150);
   assert.match(capped.warnings.join(" "), /предел объёма/);
+});
+
+test("оценка венозного доступа соблюдает границы локальной матрицы", () => {
+  const { assessVenousAccess } = contrastCore;
+  const assess = (flow, catheter, site) => assessVenousAccess(flow, { catheter, site }).status;
+  const cases = [
+    ["16G", "elbow", ["green", "green", "green", "green"]],
+    ["16G", "forearm", ["green", "green", "green", "yellow"]],
+    ["18G", "elbow", ["green", "green", "green", "green"]],
+    ["18G", "forearm", ["green", "green", "yellow", "red"]],
+    ["20G", "elbow", ["green", "green", "yellow", "yellow"]],
+    ["20G", "forearm", ["green", "yellow", "red", "red"]]
+  ];
+  const columns = [3, 3.5, 4, 4.5];
+  for (const [gauge, site, expected] of cases) {
+    assert.deepEqual(columns.map(flow => assess(flow, gauge, site)), expected, gauge + " " + site);
+  }
+  for (const gauge of contrastCore.accessGauges) {
+    assert.ok(columns.every(flow => assess(flow, gauge, "hand") === "red"), gauge);
+  }
+  for (const gauge of ["22G", "24G"]) {
+    for (const site of ["elbow", "forearm", "other"]) {
+      assert.ok(columns.every(flow => assess(flow, gauge, site) === "red"), gauge + " " + site);
+    }
+  }
+  assert.equal(assess(3.1, "20G", "forearm"), "yellow");
+  assert.equal(assess(3.6, "20G", "forearm"), "red");
+  assert.equal(assess(4.1, "16G", "forearm"), "yellow");
+  assert.equal(assess(4.01, "18G", "forearm"), "red");
+  assert.equal(assess(4.51, "18G", "elbow"), "red");
+  assert.equal(assess(2.6, "18G", "elbow"), "yellow");
+  assert.equal(assess(3, "18G", "other"), "neutral");
+  assert.equal(assess(4.5), "neutral");
 });

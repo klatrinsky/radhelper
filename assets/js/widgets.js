@@ -127,15 +127,17 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
   const { maxVolume: MAX, maxFlow: FLOW_MAX, saline: SALINE, referenceConcentration: REF,
     coefficients: K, inputNumber, validWeight, interpolate, formatOne: fmt } = core;
   const ZONES = [
-    { id: "bca", name: "БЦА", weightRange: [60, 100], volumeRange: [50, 70], minC: 320 },
-    { id: "pe", name: "ТЭЛА" },
-    { id: "aorta-part", name: "Грудная или брюшная аорта", weightRange: [60, 100], volumeRange: [80, 100] },
-    { id: "aorta-full", name: "Вся аорта" },
-    { id: "arms", name: "Руки", fixedVolume: 80, warn: "Катетер — в руку, которую НЕ исследуют." },
-    { id: "legs", name: "Ноги" },
+    { id: "bca", name: "БЦА", title: "КТА БЦА", weightRange: [60, 100], volumeRange: [50, 70], minC: 320 },
+    { id: "pe", name: "ТЭЛА", title: "КТА лёгочных артерий" },
+    { id: "aorta-part", name: "Грудная или брюшная аорта", title: "КТА грудной или брюшной аорты", weightRange: [60, 100], volumeRange: [80, 100] },
+    { id: "aorta-full", name: "Вся аорта", title: "КТА всей аорты" },
+    { id: "arms", name: "Руки", title: "КТА верхних конечностей", fixedVolume: 80, warn: "Катетер — в руку, которую НЕ исследуют." },
+    { id: "legs", name: "Ноги", title: "КТА нижних конечностей" },
   ];
 
-  let conc = null, zone = null;
+  const access = globalThis.RH_VENOUS_ACCESS;
+  const ordinaryTargets = access.ordinaryTargets(core);
+  let conc = null, zone = null, angioFlow;
 
   const field = (id, label, ph) =>
     '<div class="w-field" data-f="' + id + '">' +
@@ -169,9 +171,12 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
       '<div class="w-field-note" id="w-angio-fields-note" hidden></div>' +
       '<div class="w-out w-a-out" aria-live="polite"></div>' +
       '<div class="w-a-more"></div>' +
-    "</div>";
+    '</div><div class="w-venous" data-update-target="venous-access"></div>';
 
   if (markupOnly) {
+    el.innerHTML += '<ul>' + ordinaryTargets.map(({ title, flow }) =>
+      '<li>' + title + ' · ' + core.formatMeasure(flow) + ' мл/с</li>').join("") + '</ul>' +
+      access.methodology(core);
     const references = new Map(Object.values(core.protocols).flatMap(protocol =>
       protocol.sources.map(([label, url]) => [url, label])));
     el.innerHTML += '<details><summary>Медицинские источники</summary><ul>' +
@@ -199,11 +204,7 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
     const volume = ml > MAX
       ? '<span class="w-num">' + MAX + ' мл</span><span class="w-hint">максимум</span>'
       : '<span class="w-num">' + ml + " мл</span>";
-    outPlain.innerHTML = volume +
-      '<strong class="w-line" data-update-target="plain-flow">Скорость введения: 3,5–4,5 мл/с</strong>' +
-      '<div class="w-hint">Предпочтительно ближе к 4,5 мл/с, если позволяют протокол и венозный доступ. ' +
-      'Если есть сомнения в доступе до введения, проверьте его и согласуйте меньшую скорость. ' +
-      'При подозрении на экстравазацию во время введения сразу остановите инъекцию.</div>';
+    outPlain.innerHTML = volume;
   }
 
   /* ---------- ангиография ---------- */
@@ -232,7 +233,18 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
       '<div class="w-line">Физраствор: ' + saline + " мл, " + fmt(flow) + " мл/с</div>";
   }
 
+  const updateAccess = access.mount($(".w-venous"), core, ordinaryTargets);
+  function showAccess() {
+    const title = ZONES.find(item => item.id === zone)?.title || "Ангиография";
+    updateAccess($('[data-pane="angio"]').hidden ? ordinaryTargets : [{ title, flow: angioFlow }]);
+  }
+
   function showAngio() {
+    angioFlow = renderAngio();
+    showAccess();
+  }
+
+  function renderAngio() {
     const z = ZONES.find(x => x.id === zone);
     const protocol = z && core.protocols[z.id];
     const needsHeight = Boolean(protocol?.fieldNote);
@@ -257,7 +269,7 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
       if (!calculation.result) return empty(outA, needsHeight ? "введите рост или вес" : "введите вес");
       showProgram(calculation.result);
       moreA.insertAdjacentHTML("beforeend", angioDetails(protocol, calculation));
-      return;
+      return calculation.result.flow;
     }
 
     const kg = showWeight ? inputNumber(wA.value, validWeight) : null;
@@ -279,14 +291,15 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
         ". С " + c + " контраст будет слабее даже с пересчитанным объёмом — сообщите врачу до введения.</div>" : "") +
       (z.warn ? '<div class="w-warn">' + z.warn + "</div>" : "") +
       '<div class="w-rule">Подходит: ' + (z.minC ? z.minC + "–370" : "350 и выше") +
-        ". Объём пересчитан на " + c + " (база — " + REF + ")." +
-        " Катетер в кисти или вена сомнительная — сообщите врачу до введения.</div>" +
+        ". Объём пересчитан на " + c + " (база — " + REF + ").</div>" +
       '<details><summary>Как рассчитано</summary><p>Локальный протокол отделения · ' +
       z.name + ". " + explanation + "</p></details>");
+    return FLOW_MAX;
   }
 
   /* ---------- переключатели ---------- */
   window.RH_TABS($(".w-mode"), el.querySelectorAll(".w-pane"), "contrast-mode", 0);
+  $(".w-mode").addEventListener("click", showAccess);
   el.querySelectorAll(".w-conc .pick").forEach(b => b.addEventListener("click", () => {
     conc = b.dataset.c;
     el.querySelectorAll(".w-conc .pick").forEach(x => x.setAttribute("aria-pressed", x === b));
@@ -303,6 +316,21 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
   hA.addEventListener("input", showAngio);
   showPlain();
   showAngio();
+};
+
+/* Оценка доступа для существующей памятки по фазам инжектора. */
+RH_WIDGETS["injector-access"] = function (el, { markupOnly = false } = {}) {
+  const core = globalThis.RH_CONTRAST;
+  const access = globalThis.RH_VENOUS_ACCESS;
+  const targets = [...access.ordinaryTargets(core), {
+    title: "КТ-перфузия головного мозга", flow: core.targetFlows.perfusion
+  }];
+  if (markupOnly) {
+    el.innerHTML = '<ul>' + targets.map(({ title, flow }) =>
+      '<li>' + title + ' · ' + core.formatMeasure(flow) + ' мл/с</li>').join("") + '</ul>' + access.methodology(core);
+    return;
+  }
+  access.mount(el, core, targets);
 };
 
 /* Доза КТ по DLP — МУ 2.6.1.3584-19 (изменения в МУ 2.6.1.2944-11), таблица 6.1, взрослые.

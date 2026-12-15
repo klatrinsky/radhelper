@@ -95,9 +95,12 @@
       }) : Promise.resolve();
       const widget = section.dataset.widget;
       const scripts = widget && !window.RH_WIDGETS ? window.RH_COMPONENTS.load("js/widgets.js") : null;
-      const contrast = widget === "contrast-volume" && !window.RH_CONTRAST
+      const needsAccess = widget === "contrast-volume" || widget === "injector-access";
+      const contrast = needsAccess && !window.RH_CONTRAST
         ? window.RH_COMPONENTS.load("../radhelper-workflow/js/calculators/contrast-core.js") : null;
-      const ready = Promise.all([content, scripts, contrast]).then(() => {
+      const access = needsAccess && !window.RH_VENOUS_ACCESS
+        ? window.RH_COMPONENTS.load("../radhelper-workflow/js/widgets/venous-access.js") : null;
+      const ready = Promise.all([content, scripts, contrast, access]).then(() => {
         const fallback = section.querySelector(".static-widget");
         if (fallback) {
           const live = document.createElement("div");
