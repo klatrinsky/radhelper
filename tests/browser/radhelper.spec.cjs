@@ -716,6 +716,7 @@ test('памятка лаборанта загружает только свои
 test('SOS открывает памятки с клавиатуры и возвращает к заполненному калькулятору', async ({ page, isMobile }) => {
   await page.goto('/?lab#contrast-volume');
   const calculator = page.locator('#contrast-volume');
+  const calculatorSummary = calculator.locator(':scope > summary');
   const weight = calculator.getByRole('textbox', { name: 'Вес пациента, кг', exact: true });
   await calculator.getByRole('button', { name: '350', exact: true }).click();
   await weight.fill('70');
@@ -771,7 +772,7 @@ test('SOS открывает памятки с клавиатуры и возв�
   await expect(navigation.getByRole('link', { name: /Расчёт объёма контраста/ })).toBeFocused();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/?lab#contrast-volume');
-  await expect(calculator.locator('summary')).toBeFocused();
+  await expect(calculatorSummary).toBeFocused();
   await expect(weight).toHaveValue('70');
   await expect(result).toHaveText(/98/);
   await expect(sos).toBeVisible();
@@ -788,7 +789,7 @@ test('SOS открывает памятки с клавиатуры и возв�
   await expect(anaphylaxis).toBeFocused();
   await page.goForward();
   await expect(page).toHaveURL('/?lab#contrast-volume');
-  await expect(calculator.locator('summary')).toBeFocused();
+  await expect(calculatorSummary).toBeFocused();
   await expect(weight).toHaveValue('70');
   await expect(result).toHaveText(/98/);
 
