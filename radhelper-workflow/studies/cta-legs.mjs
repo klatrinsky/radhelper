@@ -2,11 +2,13 @@ import { positionFigure, trackingFigures, scanCoverage, preparationActions } fro
 import { venousAccess } from "./cta-access.mjs";
 import { doseTable } from "./dose-table.mjs";
 
+const scanRange = "От уровня аортального отверстия диафрагмы до кончиков пальцев обеих стоп.";
+
 const runoff = {
   title: "КТ-ангиография артерий нижних конечностей",
   scan: {
-    start: "Уровень почек",
-    end: "Подошвы обеих стоп",
+    start: "Уровень аортального отверстия диафрагмы",
+    end: "Кончики пальцев обеих стоп",
     equipment: "кВ, мАс/модуляция, pitch и скорость стола — по согласованному протоколу сканера."
   },
   contrast: {
@@ -35,6 +37,8 @@ const runoff = {
       "", "https://www.acr.org/Clinical-Resources/Clinical-Tools-and-Reference/Contrast-Manual"],
     ["ESUR. Почечные риски при введении контрастных препаратов",
       "", "https://esur-cm.org/index.php/en/b-renal-adverse-reactions"],
+    ["Pollak и соавт. Границы КТА аорты и артерий нижних конечностей",
+      "", "https://pmc.ncbi.nlm.nih.gov/articles/PMC3504350/"],
     ["Horehledova и соавт., 2018. КТА ног и оценка качества контрастирования",
       "", "https://doi.org/10.1007/s00270-018-1979-z"]
   ]
@@ -98,7 +102,7 @@ runoff.phases = [
 
 runoff.layout = "legs";
 runoff.sequence = true;
-runoff.scanMarkers = { top: .426, bottom: .974, left: .14, right: .85 };
+runoff.scanMarkers = { top: .391, bottom: .977, left: .14, right: .85 };
 
 runoff.quality.weakChecks = [
   ["Где стоял кружок? Проверьте просвет аорты.", "#tracking"],
@@ -121,8 +125,8 @@ runoff.content = {
   tracking_figure: trackingFigures([
     {
       image: "./illustrations/cta-legs/tracking-scout.jpeg",
-      alt: "Топограмма с линией на уровне почек",
-      caption: "Срез на уровне почек"
+      alt: "Топограмма с линией среза мониторинга на уровне почек",
+      caption: "Срез мониторинга на уровне почек"
     },
     {
       image: "./illustrations/cta-legs/tracking-axial.svg",
@@ -133,14 +137,14 @@ runoff.content = {
   scan_content: scanCoverage({
     ...runoff.scan,
     image: "./illustrations/cta-legs/scan.webp",
-    alt: "Зона сканирования на схеме тела выделена от уровня почек до подошв обеих стоп.",
-    fallback: "От уровня почек до подошв обеих стоп.",
+    alt: "Границы сканирования. " + scanRange,
+    fallback: scanRange,
     startLabel: "Старт", endLabel: "Конец",
     direction: "Сверху вниз"
   }),
   preparation_content: preparationActions([["Спросить", "Реакции на контраст, почки, метформин, беременность."]]),
   quality_content: `
-    <p>Проверьте полный охват до стоп и различимость просвета артерий без смаза.</p>
+    <p>Проверьте охват от уровня аортального отверстия диафрагмы до кончиков пальцев обеих стоп и различимость просвета артерий без смаза.</p>
     <div class="fields" id="quality-fields">
       <div>
         <label for="quality-hu">Брюшная аорта, HU</label>

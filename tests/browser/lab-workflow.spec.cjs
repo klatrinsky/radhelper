@@ -53,7 +53,9 @@ test('LabHelper оценивает обе скорости при обычной
   const plain = calculator.locator('[data-pane="plain"]');
   const access = calculator.locator('.venous-access');
   const results = access.locator('.venous-result');
+  const adultNote = calculator.getByText('Калькулятор предназначен для взрослых пациентов (18+)', { exact: true });
 
+  await expect(adultNote).toBeVisible();
   await expect(results).toHaveCount(2);
   await expect(results.first()).not.toContainText("Например");
   await expect(results.last()).not.toContainText("Например");
@@ -82,6 +84,7 @@ test('LabHelper оценивает обе скорости при обычной
   await expect(access).toContainText('немедленно прекратите введение');
 
   await calculator.getByRole('tab', { name: 'Ангиография', exact: true }).click();
+  await expect(adultNote).toBeVisible();
   await expect(results).toHaveCount(1);
   await calculator.getByRole('button', { name: 'ТЭЛА', exact: true }).click();
   await expect(calculator.locator('.w-a-out')).toContainText('1 флакон 50 мл');

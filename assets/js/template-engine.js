@@ -715,12 +715,25 @@
           discFields.push(() => { span.textContent = read() || ""; });
           target.append(span);
           out.push(() => read() || EMPTY);
-        } else if (calc === "ПЛОТНОСТЬ КОНКРЕМЕНТА") {
-          target.append(", плотностью ");
-          const input = field("__::Плотность, HU", target, []);
+        } else if (calc?.startsWith("ТЕКСТ ПОЛЯ:")) {
+          const key = lower(calc.slice("ТЕКСТ ПОЛЯ:".length).trim());
+          const span = document.createElement("span");
+          const input = textAreas.get(key);
+          const read = () => input.value.trim();
+          input.addEventListener("input", () => { span.textContent = read(); });
+          target.append(span);
+          out.push(read);
+        } else if (calc === "ПЛОТНОСТЬ КОНКРЕМЕНТА" || calc?.startsWith("ОБЪЁМ ВЫПОТА:")) {
+          const density = calc === "ПЛОТНОСТЬ КОНКРЕМЕНТА";
+          const side = density ? "" : calc.slice("ОБЪЁМ ВЫПОТА:".length).trim();
+          const prefix = density ? ", плотностью " : ", ориентировочно ";
+          const unit = density ? " HU" : " мл";
+          const label = density ? "Плотность, HU" : "Объём выпота " + side + ", мл";
+          target.append(prefix);
+          const input = field("__::" + label, target, []);
           input.inputMode = "decimal";
-          target.append(" HU");
-          out.push(() => input.value.trim() ? ", плотностью " + input.value.trim() + " HU" : "");
+          target.append(unit);
+          out.push(() => input.value.trim() ? prefix + input.value.trim() + unit : "");
         } else if (calc?.startsWith("НАТИВНЫЙ BOSNIAK II:")) {
           nativeBosniakCategory(calc.slice("НАТИВНЫЙ BOSNIAK II:".length).trim(), target, out);
         } else if (calc !== undefined && /^перечень\s*:/i.test(calc)) {  // {{ПЕРЕЧЕНЬ: имена | № варианта | одно | несколько}}

@@ -78,8 +78,21 @@ for (const [id, title, figureCount] of studies) {
       await expect(page.locator('#access, #tracking, #contrast, #egfr')).toHaveCount(4);
       await expect(page.getByRole('link', { name: 'Рассчитать СКФ' })).toHaveCount(0);
       await expect(page.locator('#egfr-widget [data-creatinine]')).toBeVisible();
+      await expect(page.locator('#contrast-form').getByText('Калькулятор предназначен для взрослых пациентов (18+)', { exact: true })).toBeVisible();
       await expect(page.locator('#scan .scan-modes, #scan .inline-warning'))
         .toHaveCount(id === 'cta-pulmonary' ? 2 : 0);
+    }
+    if (id === 'cta-legs') {
+      await expect(page.locator('#scan .start span')).toHaveText('Уровень аортального отверстия диафрагмы');
+      await expect(page.locator('#scan .end span')).toHaveText('Кончики пальцев обеих стоп');
+      await expect(page.locator('#tracking')).toContainText('Срез мониторинга на уровне почек');
+      const scan = page.locator('#scan-figure');
+      await expect(scan).toHaveAccessibleName(/от уровня аортального отверстия диафрагмы до кончиков пальцев обеих стоп/i);
+      // Две пунктирные линии на топограмме 600 × 900.
+      await expect.poll(() => scan.evaluate(canvas => {
+        const context = canvas.getContext('2d');
+        return [352, 879].map(y => Array.from(context.getImageData(89, y, 1, 1).data));
+      })).toEqual([[98, 238, 226, 255], [98, 238, 226, 255]]);
     }
 
     const root = page.locator('html');

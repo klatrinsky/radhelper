@@ -275,6 +275,32 @@ test('архив сохраняет новость об экспорте схе�
   await expect(archive.getByRole('img', { name: 'Схема артерий в PNG' })).toBeVisible();
 });
 
+test('рамка обновления в калькуляторе LabHelper исчезает через пять секунд', async ({ page }) => {
+  const now = new Date('2026-12-15T12:00:00Z');
+  await page.clock.install({ time: now });
+  await page.clock.pauseAt(now);
+  await page.goto('/?lab#contrast-volume');
+  const calculator = page.locator('#contrast-volume');
+  await calculator.getByRole('tab', { name: 'Ангиография', exact: true }).click();
+  await calculator.getByRole('button', { name: 'ТЭЛА', exact: true }).click();
+  await calculator.getByRole('button', { name: '350', exact: true }).click();
+  const summary = calculator.locator('[data-update-target="angio-calculation"]');
+  await expect(summary).toHaveClass(/update-highlight/);
+  await expect(summary).not.toHaveCSS('box-shadow', 'none');
+
+  await page.clock.runFor(4999);
+  await expect(summary).toHaveClass(/update-highlight/);
+  await page.clock.runFor(1);
+  await expect(summary).toHaveCSS('box-shadow', 'none', { timeout: 500 });
+  await expect(badge(summary)).toHaveText('Обновлено');
+  await expect(calculator.locator('.w-a-out')).toContainText('50 мл');
+
+  await calculator.getByRole('button', { name: '300', exact: true }).click();
+  await expect(badge(summary)).toHaveText('Обновлено');
+  await expect(summary).not.toHaveClass(/update-highlight/);
+  await expect(calculator.locator('.w-a-out')).toContainText('58 мл');
+});
+
 for (const colorScheme of ['light', 'dark']) {
   test(`подсветка протокола исчезает через пять секунд в теме ${colorScheme}`, async ({ page, context }) => {
     await page.emulateMedia({ colorScheme });

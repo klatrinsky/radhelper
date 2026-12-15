@@ -23,6 +23,7 @@ export function setupContrast(section, { contrast: settings, title }) {
   const description = "contrast-feedback" + (fieldNote ? " contrast-field-note" : "");
   section.insertAdjacentHTML("beforeend", `
     <form id="contrast-form" novalidate>
+      <p class="mini-note">Калькулятор предназначен для взрослых пациентов (18+)</p>
       <p class="aside"></p>
       <div class="fields${settings.protocol === "pe" ? " pulmonary-contrast-fields" : ""}">
         <div>

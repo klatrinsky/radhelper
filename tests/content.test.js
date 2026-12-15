@@ -103,6 +103,11 @@ test("шаблоны: каждый {{КАЛЬКУЛЯТОР}} существуе
     const text = body("content/templates/" + f);
     const fields = calculatorFields(text);
     for (const [, raw] of text.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)) {
+      const textField = raw.match(/^ТЕКСТ ПОЛЯ:\s*(.+)$/);
+      if (textField) {
+        assert.ok(fields.has("@" + textField[1]), f + ": не найдено поле для " + raw);
+        continue;
+      }
       const nativeBosniak = raw.match(/^НАТИВНЫЙ BOSNIAK II:(.*)$/);
       if (nativeBosniak) {
         const label = nativeBosniak[1].trim();
@@ -111,7 +116,7 @@ test("шаблоны: каждый {{КАЛЬКУЛЯТОР}} существуе
       }
       if (/^(ПЕРЕЧЕНЬ|ВСЕ)\s*:/.test(raw) || /^ЛЁГКИЕ БЕЗ НАХОДОК:\s+\S/.test(raw) ||
           diagramDirectives.has(raw) || discDirective.test(raw) ||
-          /^РАЗМЕРЫ (?:ПЕЧЕНИ|СЕЛЕЗЁНКИ)(?::\s+\S.*)?$/.test(raw) || raw === "ПЛОТНОСТЬ КОНКРЕМЕНТА") continue;
+          /^РАЗМЕРЫ (?:ПЕЧЕНИ|СЕЛЕЗЁНКИ)(?::\s+\S.*)?$/.test(raw) || raw === "ПЛОТНОСТЬ КОНКРЕМЕНТА" || /^ОБЪЁМ ВЫПОТА: (справа|слева)$/.test(raw)) continue;
       const def = C[raw];
       assert.ok(def, f + ": нет калькулятора {{" + raw + "}}");
       if (def.raw) continue;                                   // такие считают и по неполным данным

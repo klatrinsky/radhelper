@@ -67,6 +67,7 @@ for (const { id, figureCount, dose, volume } of studies) {
     }
 
     if (volume) {
+      await expect(page.locator('#contrast-form').getByText('Калькулятор предназначен для взрослых пациентов (18+)', { exact: true })).toBeVisible();
       await page.locator('#weight').fill('70');
       await page.locator('#concentration').selectOption('350');
       await expect(page.locator('#contrast-volume')).toHaveText(volume + ' мл');
@@ -116,6 +117,7 @@ test('КТ шеи переключает подготовку и контрол�
 
   await mode.selectOption('enhanced');
   for (const block of await contrast.all()) await expect(block).toBeVisible();
+  await expect(page.locator('#contrast-form').getByText('Калькулятор предназначен для взрослых пациентов (18+)', { exact: true })).toBeVisible();
   await expect(page.locator('#planning .contrast-only')).toBeVisible();
   await expect(page.locator('#quality .contrast-only')).toBeVisible();
   await expect(page.locator('#quality-status')).toHaveText('Отмечено 0 из 3');

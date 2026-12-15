@@ -146,6 +146,7 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
     "</div>";
 
   el.innerHTML =
+    '<div class="w-rule">Калькулятор предназначен для взрослых пациентов (18+)</div>' +
     '<div class="w-label">Концентрация контраста, мг йода/мл</div>' +
     '<div class="picks w-conc">' +
       Object.keys(K).map(c => '<button type="button" class="pick" data-c="' + c + '" aria-pressed="false">' + c + "</button>").join("") +

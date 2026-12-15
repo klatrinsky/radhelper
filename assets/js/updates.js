@@ -11,7 +11,7 @@
   const roots = document.querySelectorAll("#catalog, #study, #list, #labLinks, #sosLinks, [data-update-item]");
   if (!roots.length) return;
   const badges = new WeakMap();
-  const templateHighlights = new WeakMap();
+  const highlights = new WeakMap();
   let config = new Map();
   let nextId = 0;
 
@@ -85,15 +85,15 @@
     const describedBy = host.getAttribute("aria-describedby");
     host.setAttribute("aria-describedby", describedBy ? describedBy + " " + badge.id : badge.id);
     if (host.hasAttribute("data-update-target")) {
-      const template = host.closest("#study .tpl");
-      if (template && !templateHighlights.has(template)) {
-        templateHighlights.set(template, true);
+      const scope = host.closest("#study .tpl") || host.closest("[data-update-scope]");
+      if (!highlights.has(scope)) {
+        highlights.set(scope, true);
         setTimeout(() => {
-          templateHighlights.set(template, false);
-          template.querySelectorAll(".update-highlight").forEach(element => element.classList.remove("update-highlight"));
+          highlights.set(scope, false);
+          scope.querySelectorAll(".update-highlight").forEach(element => element.classList.remove("update-highlight"));
         }, 5000);
       }
-      if (!template || templateHighlights.get(template)) host.classList.add("update-highlight");
+      if (highlights.get(scope)) host.classList.add("update-highlight");
     }
     host.append(badge);
     badges.set(host, badge);

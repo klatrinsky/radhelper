@@ -88,6 +88,17 @@
       toggle: "ADI", pick: x => x > 2 ? 1 : 0 }
   };
 
+  CALC["КТИ ОГК"] = {
+    inputs: CALC["КТИ"].inputs, parseInput: parsePositiveLength, raw: true, optional: true,
+    text([heart, chest]) {
+      if (!Number.isFinite(heart) || !Number.isFinite(chest)) return "";
+      const index = CALC["КТИ"].f(heart, chest);
+      return Number.isFinite(index)
+        ? ", кардиоторакальный индекс " + fmt(index, CALC["КТИ"].digits) + "% в горизонтальном положении пациента"
+        : "";
+    }
+  };
+
   // Стеноз ВСА по сторонам: поля [Dмин П] [Dдист П] [Dлук П] (и Л), калькуляторы {{NASCET П}}, {{ECST П}}.
   // NASCET сам ставит {#градация П: незначимый|умеренный|выраженный}: < 50% — 0, 50–69% — 1, ≥ 70% — 2.
   ["П", "Л"].forEach(side => {

@@ -707,8 +707,8 @@ test("КТ ОГК: фраза о свежих изменениях зависи�
     assert.equal(tpl.text().match(fresh)?.length, count, file);
   }
 
-  const { el, tpl, cycle, type } = template("ct-chest.md");
-  cycle("Сердце");
+  const { el, tpl, type } = template("ct-chest.md");
+  templateToggle(el, "Сердце не увеличено").click();
   templateToggle(el, "+ бронхоэктазы").click();
   templateToggle(el, "Внутригрудные лимфатические узлы не увеличены").click();
   assert.equal(tpl.text().match(fresh)?.length, 2);
@@ -716,7 +716,7 @@ test("КТ ОГК: фраза о свежих изменениях зависи�
     type("L1 HU", "110");
     assert.equal(tpl.text().match(fresh)?.length, 2);
     assert.match(tpl.text("protocol"), /косвенные МСКТ-признаки остеопороза/);
-    assert.doesNotMatch(tpl.text("conclusion"), /остеопороз|денситометрия/i);
+    assert.match(tpl.text("conclusion"), /Косвенные МСКТ-признаки остеопороза/);
     type("L1 HU", value);
     assert.equal(tpl.text().match(fresh)?.length, 2);
     assert.doesNotMatch(tpl.text(), /остеопороз/i);
