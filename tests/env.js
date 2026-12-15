@@ -56,6 +56,7 @@ function widget(name) {
   const dom = new JSDOM("<!doctype html><div id=w></div>", { runScripts: "outside-only", url: BASE });
   dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/js/tabs.js"), "utf8"));
   dom.window.eval(fs.readFileSync(path.join(ROOT, "radhelper-workflow/js/calculators/contrast-core.js"), "utf8"));
+  dom.window.eval(fs.readFileSync(path.join(ROOT, "radhelper-workflow/js/widgets/venous-access.js"), "utf8"));
   dom.window.eval(fs.readFileSync(path.join(ROOT, "assets/js/widgets.js"), "utf8"));
   const el = dom.window.document.getElementById("w");
   dom.window.RH_WIDGETS[name](el);
