@@ -18,6 +18,7 @@ ct-chest-short.md
 ct-chest-ldct.md
 cta-pulmonary.md
 cta-pulmonary-pe.md
+ct-active-bleeding.md
 cta-thoracic-aorta.md
 cta-thoracoabdominal-aorta.md
 ct-coronary-calcium.md

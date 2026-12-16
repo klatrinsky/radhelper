@@ -1,4 +1,12 @@
 {
+  "guide:renal-mass": {
+    "type": "new",
+    "date": "2026-12-16"
+  },
+  "protocol:ct-active-bleeding": {
+    "type": "new",
+    "date": "2026-12-16"
+  },
   "protocol:cta-pulmonary-pe": {
     "type": "new",
     "date": "2026-12-05"

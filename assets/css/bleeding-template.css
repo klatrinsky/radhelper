@@ -1,0 +1,16 @@
+.bleeding-template { white-space: normal; }
+.bleeding-template fieldset { min-inline-size: 0; padding: 0; border: 0; margin: 6px 0; }
+.bleeding-template .bleeding-hematoma { border-top: 1px solid var(--line); margin-block: 10px 4px; }
+.bleeding-template legend { font-weight: 700; }
+.bleeding-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin-block: 4px; }
+.bleeding-row > label { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px; min-width: 0; max-width: 100%; }
+.bleeding-row .fld { box-sizing: border-box; min-height: 34px; max-width: 100%; }
+.bleeding-template [hidden] { display: none; }
+.bleeding-phases input { accent-color: var(--accent); }
+.bleeding-template .bleeding-add { color: var(--accent); }
+.bleeding-template [data-description],
+.bleeding-template [data-conclusion] { white-space: pre-wrap; }
+@media (max-width: 640px), (pointer: coarse) {
+  .bleeding-row .fld { min-height: 44px; }
+  .bleeding-phases label { align-items: center; min-height: 44px; }
+}

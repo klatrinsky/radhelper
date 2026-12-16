@@ -45,7 +45,7 @@ function writePublicPages(output) {
   const browser = {};
   browser.window = browser;
   for (const script of ['assets/js/loader.js', 'assets/js/markdown.js', 'assets/js/findings.js',
-    ...venousAccessScripts, 'assets/js/widgets.js', 'assets/js/feedback.js']) {
+    ...venousAccessScripts, 'assets/js/widgets.js', 'assets/js/renal-mass.js', 'assets/js/feedback.js']) {
     runInNewContext(read(script), browser, { filename: script });
   }
   const { orderFiles, readTemplate, readTool } = browser.RH_LOADER;
@@ -187,7 +187,7 @@ ${offline}
 
   function widgetMarkup(id) {
     const widget = { dataset: {} };
-    browser.RH_WIDGETS[id](widget, { markupOnly: true });
+    browser.RH_WIDGETS[id](widget, { markupOnly: true, bosniakHref: pages['guide:bosniak'].path });
     return '<fieldset class="widget static-widget" disabled>' + widget.innerHTML + '</fieldset>';
   }
 
@@ -311,7 +311,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     const featureFiles = new Set(components.template(page.item?.text || ''));
     if (page.item?.kind === 'tool') featureFiles.add('js/findings.js');
     const widget = page.guide && widgetType(page.guide.html);
-    const optional = new Set([...components.optional, 'js/findings.js', 'js/widgets.js']);
+    const optional = new Set([...components.optional, 'js/findings.js', 'js/widgets.js', 'js/renal-mass.js']);
     const ordered = [];
     html = html.replace(/<script src="([^"]+)"><\/script>\n/g, (tag, src) => {
       if (src === 'radhelper-workflow/js/theme.js') return tag;
@@ -326,7 +326,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     ordered.push(...[...featureFiles].filter(file => file.endsWith('.js')).map(file => 'assets/' + file));
     if (widget) {
       const files = ['contrast-volume', 'injector-access'].includes(widget) ? venousAccessScripts : [];
-      ordered.push(...files, 'assets/js/widgets.js');
+      ordered.push(...files, widget === 'renal-mass' ? 'assets/js/renal-mass.js' : 'assets/js/widgets.js');
     }
     const indexes = page.item ? [] : ['assets/js/guide-index.js', ...(!lab ? ['assets/js/template-index.js'] : [])];
     const boot = [...indexes, 'assets/js/components.js', ...ordered, 'assets/js/start.js'];

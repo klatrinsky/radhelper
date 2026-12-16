@@ -6,6 +6,7 @@ fleischner.md
 lungrads.md
 bosniak.md
 adrenal.md
+renal-mass.md
 nascet.md
 cac.md
 genant.md

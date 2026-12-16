@@ -52,7 +52,9 @@
   }
 
   window.RH_CALC = CALC;
-  window.RH_TEMPLATE = (text, el, modality) => buildTemplate(text, el, modality === "КТ");
+  window.RH_TEMPLATE = (text, el, modality) => text.trim() === "{{КТ КРОВОТЕЧЕНИЕ}}"
+    ? window.createBleedingTemplate(el)
+    : buildTemplate(text, el, modality === "КТ");
   const INPUT_NAMES = new Set(Object.values(CALC).flatMap(c => c.inputs).concat(["T total", "T% total", "Z total", "Z% total"]));
 
   function groupedGenant(fractures) {

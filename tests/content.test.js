@@ -103,6 +103,10 @@ test("шаблоны: каждый {{КАЛЬКУЛЯТОР}} существуе
     const text = body("content/templates/" + f);
     const fields = calculatorFields(text);
     for (const [, raw] of text.matchAll(/\{\{\s*([^{}]+?)\s*\}\}/g)) {
+      if (raw === "КТ КРОВОТЕЧЕНИЕ") {
+        assert.equal(text.trim(), "{{КТ КРОВОТЕЧЕНИЕ}}", f + ": конструктор должен занимать весь шаблон");
+        continue;
+      }
       const textField = raw.match(/^ТЕКСТ ПОЛЯ:\s*(.+)$/);
       if (textField) {
         assert.ok(fields.has("@" + textField[1]), f + ": не найдено поле для " + raw);

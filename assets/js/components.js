@@ -7,6 +7,7 @@
     { files: ["js/disc-location-model.js", "js/disc-location-picker.js", "js/disc-location-template.js", "css/disc-location.css"], pattern: /\{\{СХЕМА ДИСКОВ:/ },
     { files: ["js/neck-template.js"], pattern: /АВТОЗАКЛЮЧЕНИЕ ШЕИ/ },
     { files: ["js/aspects.js", "js/stroke-template.js", "css/stroke.css"], pattern: /\{\{ОНМК\}\}/ },
+    { files: ["js/bleeding-template.js", "css/bleeding-template.css"], pattern: /^\{\{КТ КРОВОТЕЧЕНИЕ\}\}\s*$/ },
     { files: ["js/pulmonary-embolism.js", "css/pulmonary-embolism.css"], pattern: /\{\{ТЭЛА\}\}/ },
     { files: ["js/bowel-obstruction.js", "css/bowel-obstruction.css"], pattern: /\{\{КИШЕЧНАЯ НЕПРОХОДИМОСТЬ\}\}/ },
     { files: ["js/abdomen-guides.js"], pattern: /\{\{РАЗМЕРЫ (?:ПЕЧЕНИ|СЕЛЕЗЁНКИ)|Свободные пространства брюшной полости без особенностей\./ },

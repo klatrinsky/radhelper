@@ -82,6 +82,7 @@
   .w-out.q-ok .w-num { color: var(--warn); }
   .w-out.q-bad { background: color-mix(in srgb, var(--err) 12%, var(--card)); }
   .w-out.q-bad .w-num { color: var(--err); }
+  .widget[data-widget="renal-mass"] [data-verdict][data-insufficient] { color: var(--err); }
   .w-qfields { display: flex; flex-direction: column; gap: 8px; }
   .w-chk { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; font-size: 1rem; }
   .w-chk input { width: 20px; height: 20px; margin: 2px 0 0; flex: none; }

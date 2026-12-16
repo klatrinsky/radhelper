@@ -94,7 +94,8 @@
         delete section.dataset.pending;
       }) : Promise.resolve();
       const widget = section.dataset.widget;
-      const scripts = widget && !window.RH_WIDGETS ? window.RH_COMPONENTS.load("js/widgets.js") : null;
+      const widgetScript = widget === "renal-mass" ? "js/renal-mass.js" : "js/widgets.js";
+      const scripts = widget && !window.RH_WIDGETS?.[widget] ? window.RH_COMPONENTS.load(widgetScript) : null;
       const needsAccess = widget === "contrast-volume" || widget === "injector-access";
       const contrast = needsAccess && !window.RH_CONTRAST
         ? window.RH_COMPONENTS.load("../radhelper-workflow/js/calculators/contrast-core.js") : null;
