@@ -375,6 +375,9 @@ test('каталог закрывает соседние группы, а пои
 test('каталог ведёт к справочным разделам и обоим типам конструкторов', async ({ page }) => {
   await page.goto('/');
   const catalog = page.locator('#catalog');
+  const constructors = catalog.locator('.search-group').filter({
+    has: page.getByText('Интерактивные конструкторы', { exact: true })
+  });
   await catalog.getByText('Шкалы и калькуляторы', { exact: true }).click();
   await catalog.getByText('Оценка риска', { exact: true }).click();
   await catalog.getByRole('link', { name: /Bosniak 2019/ }).click();
@@ -391,16 +394,16 @@ test('каталог ведёт к справочным разделам и об
 
   await page.getByRole('link', { name: 'На главную RadHelper', exact: true }).click();
   await expect(page).toHaveURL('/#radhelper');
-  await catalog.getByText('Интерактивные конструкторы', { exact: true }).click();
-  await catalog.getByText('Случайные находки', { exact: true }).click();
-  await catalog.getByRole('link', { name: 'Образование печени', exact: true }).click();
+  await constructors.getByText('Интерактивные конструкторы', { exact: true }).click();
+  await constructors.getByText('Случайные находки', { exact: true }).click();
+  await constructors.getByRole('link', { name: 'Образование печени', exact: true }).click();
   await expect(page).toHaveURL(/\?protocol=liver-mass$/);
   await expect(page.locator('#study .finding')).toBeVisible();
 
   await page.goto('/');
-  await catalog.getByText('Интерактивные конструкторы', { exact: true }).click();
-  await catalog.getByText('Описание переломов', { exact: true }).click();
-  await catalog.getByRole('link', { name: 'Конструктор переломов', exact: true }).click();
+  await constructors.getByText('Интерактивные конструкторы', { exact: true }).click();
+  await constructors.getByText('Описание переломов', { exact: true }).click();
+  await constructors.getByRole('link', { name: 'Конструктор переломов', exact: true }).click();
   await expect(page).toHaveURL(/\/pages\/fractures\.html$/);
 });
 
