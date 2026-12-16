@@ -64,6 +64,11 @@
   }
 
   // Калькуляторы. Чтобы добавить свой: имя, какие поля нужны, формула и сколько знаков после запятой.
+  const evans = {
+    inputs: ["Рога", "Череп"], digits: 2, parseInput: parsePositiveLength,
+    f: (horns, skull) => Number.isFinite(skull) && horns > 0 && horns < skull ? horns / skull : NaN,
+  };
+
   const CALC = {
     "CAC-DRS": { inputs: ["CAC LM", "CAC LAD", "CAC LCx", "CAC RCA"], raw: true, optional: true,
       warnIfEmpty: true, parseInput: parseAgatston, text: agatstonReport },
@@ -86,10 +91,10 @@
       text: ([d], tg) => tg("аорта") === 1 && Number.isFinite(d) && d > 40 ? "Расширение восходящей аорты." : "" },
     "ВЫВОД ЛЁГОЧНЫЙ СТВОЛ": { inputs: ["Диаметр лёгочного ствола"], uses: ["лёгочный ствол"], raw: true, optional: true,
       text: ([d], tg) => tg("лёгочный ствол") === 1 && Number.isFinite(d) && d > 30 ? "Косвенные признаки лёгочной гипертензии." : "" },
-    "ЭВАНС":  { inputs: ["Рога", "Череп"], digits: 2, parseInput: parsePositiveLength,
-      f: (horns, skull) => Number.isFinite(skull) && horns > 0 && horns < skull ? horns / skull : NaN,
+    "ЭВАНС":  { ...evans,
       // Переключатель использует отображаемый индекс: расширение при значении > 0,30.
       toggle: "желудочки", pick: x => x > 0.3 ? 1 : 0, reset: true },
+    "ЭВАНС РУЧНОЙ": evans,
     // поле называется «L1 HU», а не «L1»: иначе [L1] в «Снижение высоты тела [L1] позвонка» становилось полем плотности
     "L1 HU":  { inputs: ["L1 HU"], digits: 0,                         // плотность тела L1, HU (Pickhardt 2013)
       f: hu => hu,
