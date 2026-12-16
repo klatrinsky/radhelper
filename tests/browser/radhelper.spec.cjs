@@ -117,9 +117,9 @@ test('подвал показывает условия и четыре подп�
     await expect(contacts).toBeVisible();
     await expect(footer.locator('p')).toHaveText([
       notice,
-      '© 2026 Е. А. Круглов · Условия использования RadHelper',
+      '© 2026 Е. А. Круглов · О проекте · Условия использования RadHelper',
     ]);
-    await expect(footer.getByRole('link')).toHaveCount(5);
+    await expect(footer.getByRole('link')).toHaveCount(6);
     await expect(contacts.locator('img')).toHaveJSProperty('naturalWidth', 108);
 
     const bounds = await contacts.getByRole('link').evaluateAll(links =>
@@ -197,11 +197,39 @@ test('подвал центрирует ссылки и иконки в разд
   }
 });
 
+test('страница «О проекте» открывается из обеих главных, вопросы раскрываются с клавиатуры', async ({ page }) => {
+  for (const route of ['/', '/lab/']) {
+    await page.goto(route);
+    const navigation = page.getByRole('contentinfo').getByRole('navigation', { name: 'Информация о проекте' });
+    await expect(navigation.getByRole('link', { name: 'Условия использования', exact: true })).toBeVisible();
+    await navigation.getByRole('link', { name: 'О проекте', exact: true }).click();
+    await expect(page).toHaveURL('/pages/about.html');
+    await expect(page.getByRole('heading', { level: 1, name: 'О проекте' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Команда проекта' })).toBeVisible();
+    const questions = page.locator('.faq details');
+    await expect(questions).toHaveCount(11);
+    await expect(page.locator('.faq details[open]')).toHaveCount(0);
+    const principles = questions.filter({ hasText: 'Каким принципам следует RadHelper?' });
+    await principles.locator('summary').press('Enter');
+    await expect(principles.locator('p')).toBeVisible();
+    await expect(principles.locator('p')).toContainText('Поддержка проекта носит исключительно добровольный характер.');
+    await principles.locator('summary').press('Enter');
+    await expect(principles).toHaveJSProperty('open', false);
+    const clinicalUse = questions.filter({ hasText: 'Можно ли использовать шаблоны в клинической практике?' });
+    await clinicalUse.locator('summary').press('Enter');
+    await expect(clinicalUse).toHaveJSProperty('open', true);
+    await expect(clinicalUse.getByRole('link')).toHaveAttribute('href', 'terms.html');
+    await clinicalUse.locator('summary').press('Enter');
+    await expect(clinicalUse).toHaveJSProperty('open', false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
+  }
+});
+
 test('общие иконки подвала видны на главных, в архивах и отдельных инструментах', async ({ page }) => {
   const routes = [
     '/', '/lab/', '/?updates', '/?lab&updates',
     '/pages/fractures.html', '/pages/hand-oa.html', '/pages/disc-location.html',
-    '/pages/leg-arteries.html', '/pages/lung-segments.html', '/pages/terms.html',
+    '/pages/leg-arteries.html', '/pages/lung-segments.html', '/pages/terms.html', '/pages/about.html',
     '/radhelper-workflow/', '/radhelper-workflow/?study=ct-brain',
   ];
   const contacts = page.getByRole('contentinfo').getByRole('navigation', { name: 'Контакты и поддержка проекта' });
@@ -383,6 +411,7 @@ test('отдельные страницы открываются напряму�
     'leg-arteries': 'Артерии нижних конечностей',
     'lung-segments': 'Рентгенография ОГК',
     terms: 'Условия использования RadHelper',
+    about: 'О проекте',
   };
   for (const [slug, title] of Object.entries(pages)) {
     await page.goto('/pages/' + slug + '.html');

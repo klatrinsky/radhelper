@@ -340,7 +340,8 @@ test("история сохраняет полные записи, анонсы 
       assert.match(archive.textContent, /Котик в логотипе LabHelper/);
     }
     assert.equal($("footer #newsArchiveBtn"), null);
-    assert.equal($("footer p:nth-child(2) a").getAttribute("href"), "pages/terms.html");
+    assert.equal($('footer p:nth-child(2) a[href="pages/terms.html"]').textContent, "Условия использования RadHelper");
+    assert.equal($('footer p:nth-child(2) a[href="pages/about.html"]').textContent, "О проекте");
     assert.equal($("footer #lastUpdate"), null);
   }
   assert.match(read("LICENSE"), /CC BY-NC 4\.0/);

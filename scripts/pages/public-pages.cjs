@@ -379,7 +379,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     const file = 'pages/' + id + '.html';
     write(file, replace(read(file), '</head>', '<meta name="robots" content="noindex">\n</head>'));
   }
-  for (const file of ['pages/hand-oa.html', 'pages/terms.html']) write(file, read(file));
+  for (const file of ['pages/hand-oa.html', 'pages/terms.html', 'pages/about.html']) write(file, read(file));
 
   write('sitemap.xml', '<?xml version="1.0" encoding="UTF-8"?>\n' +
     '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +

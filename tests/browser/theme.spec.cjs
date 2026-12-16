@@ -66,6 +66,7 @@ for (const systemTheme of ['light', 'dark']) {
       ['/pages/fractures.html', 'Конструктор переломов'],
       ['/pages/hand-oa.html', 'Остеоартроз суставов кистей'],
       ['/pages/terms.html', 'Условия использования RadHelper'],
+      ['/pages/about.html', 'О проекте'],
     ]) {
       await page.goto(path);
       await expect(page.getByRole('heading', { level: 1, name: title, exact: true })).toBeVisible();
