@@ -142,3 +142,24 @@ test('КЛКТ сохраняет область, находки и текст �
     await page.screenshot({ path: join(process.env.RADHELPER_KLKT_SCREENSHOTS, mobile ? 'klkt-390.png' : 'klkt-desktop.png') });
   }
 });
+
+test('КЛКТ копирует выведение материала за апекс с локализацией и размером', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(address);
+  await tooth(page, '1.6').click();
+  await toggleTooth(page, 'pathology').check();
+  await toggleTooth(page, 'canals').selectOption('1');
+  await toggleTooth(page, 'depulp').check();
+  await page.getByRole('checkbox', { name: 'За апекс' }).check();
+  const amount = page.getByRole('combobox', { name: 'Количество материала' });
+  await expect(amount).toHaveValue('');
+  await page.locator('[data-ct="beyondLocation"]').selectOption('в полость деструкции');
+  await page.locator('[data-ct="beyondFragmentsMM"]').fill('2');
+  const expected = 'Отмечается выведение пломбировочного материала за апекс в полость деструкции, фрагменты до 2 мм.';
+  await expect(page.locator('#out')).toContainText(expected);
+  await page.locator('#copyDesc').click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(expected);
+
+  await amount.selectOption('небольшого');
+  await expect(page.locator('#out')).toContainText('выведение небольшого количества пломбировочного материала');
+});

@@ -422,3 +422,24 @@ test('заключение различает долю, лёгочное пол�
     'Рентгенологическая находка в сегменте S5 верхней доли левого легкого — определяются линейные тени.'
   ].join('\n'));
 });
+
+test('схема лёгких копирует уменьшение объёма и усиление рисунка без указания степени', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?protocol=xr-chest');
+  await page.getByText('Схема лёгких', { exact: true }).click();
+  const kind = form(page).getByRole('combobox', { name: 'Находка', exact: true });
+  await area(page, 'front', 'segments', 'right-s3').press('Enter');
+  await kind.selectOption('atelectasis');
+  await form(page).getByRole('combobox', { name: 'Уменьшение объёма', exact: true }).selectOption({ label: 'Без уточнения степени' });
+  await save(page);
+  await area(page, 'front', 'segments', 'left-s5').press('Enter');
+  await kind.selectOption('markings');
+  await expect(form(page).getByLabel('Степень выраженности')).toHaveValue('');
+  await save(page);
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect.poll(clipboard).toContain('определяется ателектаз. Объём уменьшен.');
+  expect(await clipboard()).toContain('определяется усиление легочного рисунка.');
+  await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
+  await expect.poll(clipboard).toContain('Рентгенологические признаки усиления легочного рисунка S5 левого легкого.');
+});

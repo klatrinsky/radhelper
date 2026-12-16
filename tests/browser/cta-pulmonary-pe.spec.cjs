@@ -10,40 +10,65 @@ const impression = page => page.getByRole('button', { name: 'Скопирова�
 const reset = page => page.getByRole('button', { name: 'Сбросить', exact: true });
 const resetConfirmation = page => page.getByRole('dialog', { name: 'Сбросить заполненную форму?' });
 
-test('норма КТА копирует отношение ПЖ/ЛЖ отдельно от выбранной врачом оценки размеров ПЖ', async ({ context, page }) => {
+test('норма КТА переключает оценку лёгочного ствола и рассчитывает ПЖ/ЛЖ', async ({ context, page }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(normalUrl);
   await expect(page.getByRole('tab', { name: 'Норма', selected: true })).toBeVisible();
-  const ratio = page.getByRole('textbox', { name: 'Соотношение ПЖ/ЛЖ', exact: true });
+  const trunk = page.locator('[data-update-target="toggle:лёгочный ствол"]');
+  const trunkDiameter = page.getByRole('textbox', { name: 'Диаметр лёгочного ствола, мм', exact: true });
+  const right = page.getByRole('textbox', { name: 'Диаметр ПЖ, мм', exact: true });
+  const left = page.getByRole('textbox', { name: 'Диаметр ЛЖ, мм', exact: true });
+  const ratio = page.locator('#study .tpl > .ln').filter({ hasText: 'Соотношение ПЖ/ЛЖ' });
   const size = page.getByRole('button', { name: '+ Размеры правого желудочка', exact: true });
   const notEnlarged = page.getByRole('button', { name: 'Правый желудочек не расширен.', exact: true });
-  const enlarged = page.getByRole('button', { name: 'Правый желудочек расширен.', exact: true });
-  await expect(ratio).toHaveValue('');
-  await expect(size).toBeVisible();
-  await page.getByText('Лёгочный ствол не расширен (', { exact: false }).getByRole('textbox').fill('28');
-  await ratio.fill('1,4');
-  await report(page).click();
-  await expect.poll(() => clipboard(page)).toContain('Соотношение ПЖ/ЛЖ — 1,4.');
-  expect(await clipboard(page)).not.toMatch(/Правый желудочек (?:не )?расширен/);
 
-  await ratio.fill('0,9');
+  const copy = async expected => {
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await report(page).click();
+    await expect.poll(() => clipboard(page)).toContain(expected);
+    return clipboard(page);
+  };
+  await expect(trunk).toHaveAccessibleName('Лёгочный ствол не расширен');
+  await expect(trunkDiameter).toBeHidden();
+  await expect(right).toHaveValue('');
+  await expect(left).toHaveValue('');
+  expect(await copy('Лёгочный ствол не расширен.')).not.toContain('Соотношение ПЖ/ЛЖ');
+  await trunk.press('Enter');
+  await trunkDiameter.fill('34');
+  await right.fill('42,7');
+  await left.fill('36.5');
+  await expect(ratio).toHaveText('Соотношение ПЖ/ЛЖ — 1,17.');
+  let description = await copy('Соотношение ПЖ/ЛЖ — 1,17.');
+  expect(description).toMatch(/^Лёгочный ствол расширен до 34 мм\./);
+  expect(description).not.toMatch(/42,7|36[,.]5|Диаметр [ПЛ]Ж|Правый желудочек (?:не )?расширен/);
+
+  await trunk.click();
+  await expect(trunkDiameter).toBeHidden();
   await size.press('Enter');
-  await report(page).click();
-  await expect.poll(() => clipboard(page)).toContain('Соотношение ПЖ/ЛЖ — 0,9.\nПравый желудочек не расширен.');
-
+  description = await copy('Соотношение ПЖ/ЛЖ — 1,17.\nПравый желудочек не расширен.');
+  expect(description).toMatch(/^Лёгочный ствол не расширен\./);
+  expect(description).not.toContain('34 мм');
   await notEnlarged.click();
-  await ratio.fill('1,4');
-  await expect(enlarged).toBeVisible();
-  await report(page).click();
-  await expect.poll(() => clipboard(page)).toContain('Соотношение ПЖ/ЛЖ — 1,4.\nПравый желудочек расширен.');
-  expect(await clipboard(page)).not.toContain('Правый желудочек не расширен.');
+  expect(await copy('Соотношение ПЖ/ЛЖ — 1,17.\nПравый желудочек расширен.')).not.toContain('Правый желудочек не расширен.');
 
-  await enlarged.click();
-  await expect(size).toBeVisible();
-  await expect(ratio).toHaveValue('1,4');
+  for (const invalid of ['', '0', '-2', '36,5 мм']) {
+    await left.fill(invalid);
+    await expect(ratio).toHaveCount(0);
+    expect(await copy('Правый желудочек расширен.')).not.toMatch(/ПЖ\/ЛЖ|1,17/);
+  }
+  await left.fill('36,5');
+  expect(await copy('Соотношение ПЖ/ЛЖ — 1,17.')).toContain('Правый желудочек расширен.');
   await impression(page).click();
   await expect.poll(() => clipboard(page)).toBe('МСКТ картина без признаков тромбоэмболии лёгочных артерий.');
   await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await trunk.press('Enter');
+  await expect(trunkDiameter).toHaveValue('34');
+  await reset(page).click();
+  await expect(trunkDiameter).toBeHidden();
+  await expect(right).toHaveValue('');
+  await expect(left).toHaveValue('');
+  expect(await copy('Лёгочный ствол не расширен.')).not.toMatch(/ПЖ\/ЛЖ|Правый желудочек расширен/);
 });
 
 test('заполненная ТЭЛА сбрасывается только после подтверждения и сохраняет фокус', async ({ page, isMobile }) => {

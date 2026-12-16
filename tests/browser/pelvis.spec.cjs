@@ -62,7 +62,7 @@ test('Односторонний коксартроз: норма противо
     const normalOption = body.getByRole('button', { name: normal, exact: true });
     const conclusion = `Рентгенологические признаки остеоартроза ${affected} тазобедренного сустава, II стадия по Kellgren–Lawrence.`;
     const protocol = await copy(page, 'протокол');
-    expect(protocol).toContain(`Суставная щель ${affected} тазобедренного сустава незначительно сужена`);
+    expect(protocol).toContain(`Суставная щель ${affected} тазобедренного сустава сужена`);
     expect(protocol).not.toContain(`${opposite} тазобедренного сустава`);
     await expect(normalOption).toBeHidden();
     expect(await copy(page, 'заключение')).toBe(conclusion);
@@ -163,7 +163,7 @@ test('Рентгенография таза открывается напрям�
   await page.getByLabel('Описание деструктивных изменений костей таза').fill('Очаг костной деструкции в левой подвздошной кости, 12 × 8 мм.');
   const protocol = await copy(page, 'протокол');
   expect(protocol).toContain('Справа суставная щель неравномерно сужена, субхондральный склероз определяется, краевые остеофиты множественные.');
-  expect(protocol).toContain('Слева суставная щель незначительно сужена, субхондральный склероз не выражен, краевые остеофиты определяются.');
+  expect(protocol).toContain('Слева суставная щель сужена, субхондральный склероз не выражен, краевые остеофиты определяются.');
   expect(protocol).toContain('Щель лонного сочленения расширена.');
   expect(protocol).toContain('Перелом верхней ветви правой лобковой кости.');
   expect(protocol).toContain('Очаг костной деструкции в левой подвздошной кости, 12 x 8 мм.');

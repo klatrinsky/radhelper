@@ -73,7 +73,6 @@
       chestWall: ["Грудная стенка", "грудной стенке", "грудной стенкой", "грудную стенку"]
     };
     const severityAdjectives = {
-      "незначительная": { nominative: "незначительное", genitive: "незначительного" },
       "умеренная": { nominative: "умеренное", genitive: "умеренного" },
       "выраженная": { nominative: "выраженное", genitive: "выраженного" }
     };
@@ -83,8 +82,10 @@
       shape: { label: "Форма тени", options: ["Округлая", "Овальная", "Неправильная"] },
       margins: { label: "Контуры", options: ["Чёткие, ровные", "Чёткие, неровные", "Нечёткие"] },
       uniformity: { label: "Структура тени", options: ["Однородная", "Неоднородная"] },
-      volume: { label: "Уменьшение объёма", options: ["Незначительное", "Умеренное", "Выраженное"] },
-      severity: { label: "Степень выраженности", options: ["Незначительная", "Умеренная", "Выраженная"] },
+      volume: { label: "Уменьшение объёма", options: {
+        present: "Без уточнения степени", "умеренное": "Умеренное", "выраженное": "Выраженное"
+      } },
+      severity: { label: "Степень выраженности", options: ["Умеренная", "Выраженная"] },
       structure: { label: "Соседняя структура", options: Object.fromEntries(
         Object.entries(structures).map(([key, [label]]) => [key, label])) },
       relation: { label: "Отношение к структуре", options: {
@@ -199,7 +200,7 @@
       if (shape) parts.push("Форма тени " + shape + ".");
       if (margins) parts.push("Контуры " + margins + ".");
       if (uniformity) parts.push("Структура тени " + uniformity + ".");
-      if (volume) parts.push("Уменьшение объёма " + volume + ".");
+      if (volume) parts.push(volume === "present" ? "Объём уменьшен." : "Уменьшение объёма " + volume + ".");
       if (structure && relation) {
         const [, dative, instrumental, accusative] = structures[structure];
         parts.push({

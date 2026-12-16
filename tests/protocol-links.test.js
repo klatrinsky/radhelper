@@ -120,6 +120,7 @@ test("сохранённая форма снимает подсветку оди
   const w = await openSite({ query: "?protocol=ct-brain-short" });
   t.after(() => w.close());
   const $ = selector => w.document.querySelector(selector);
+  $('[data-update-target="toggle:расширение желудочков"]').click();
   const field = $('.tpl input[data-name="Рога"]');
   const switchTab = () => $(".tab:not([aria-selected=true])").click();
   switchTab();
@@ -248,8 +249,8 @@ test("КТ почек: можно вернуться к автоматическ
     assert.equal(clipboard, "Текст заключения врача.");
     $(".copy").click();
     assert.match(clipboard, id === "ct-kidneys"
-      ? /^Исследование выполнено без внутривенного контрастирования\./
-      : /^Применено внутривенное болюсное контрастирование \(нативная, кортикомедуллярная, нефрографическая и экскреторная фазы\)\./);
+      ? /^Правая почка обычных размеров/
+      : /^Фазы сканирования: нативная, кортикомедуллярная, нефрографическая и экскреторная\./);
     assert.doesNotMatch(clipboard, /заключение|вручную/i);
 
     mode.click();

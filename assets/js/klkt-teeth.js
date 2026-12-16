@@ -73,7 +73,7 @@ const emptyCanal = () => ({
   name:'', hasInlay:false,
   inlayType:'Культевая вкладка', inlayLength:'1/3',
   canalFilled:'', canalMM:'', canalVisible:'',
-  beyondApex:false, beyondAmount:'незначительного', beyondLocation:'в костную ткань', beyondFragmentsMM:''
+  beyondApex:false, beyondAmount:'', beyondLocation:'в костную ткань', beyondFragmentsMM:''
 });
 
 const emptyCariesItem = () => ({
@@ -432,12 +432,14 @@ function canalFilledText(c){
   return 'запломбирован на всём протяжении';
 }
 
+const smallBeyondAmount = c => ['небольшого', 'небольшого количества'].includes(c.beyondAmount);
+
 function beyondApexText(c){
   if(!c || !c.beyondApex) return '';
-  const amount = c.beyondAmount || 'незначительного';
+  const amount = smallBeyondAmount(c) ? 'небольшого количества ' : '';
   const loc    = c.beyondLocation || 'в костную ткань';
   const mm     = c.beyondFragmentsMM ? ', фрагменты до ' + c.beyondFragmentsMM + ' мм' : '';
-  return `Отмечается выведение ${amount} количества пломбировочного материала за апекс ${loc}${mm}.`;
+  return `Отмечается выведение ${amount}пломбировочного материала за апекс ${loc}${mm}.`;
 }
 
 function cariesBody(cd){
@@ -1281,10 +1283,10 @@ function renderCanalsBranches(n){
           <label class="chk" style="margin-top:6px"><input type="checkbox" data-ct="beyondApex" data-ci="${i}" ${c.beyondApex?'checked':''}>За апекс</label>
           ${c.beyondApex ? `
             <div class="grid" style="margin-top:6px">
-              <label class="f">Отмечается выведение
+              <label class="f">Количество материала
                 <select data-ct="beyondAmount" data-ci="${i}">
-                  <option ${c.beyondAmount==='незначительного'?'selected':''}>незначительного количества</option>
-                  <option ${c.beyondAmount==='небольшого'?'selected':''}>небольшого количества</option>
+                  <option value="">Не указано</option>
+                  <option value="небольшого" ${smallBeyondAmount(c)?'selected':''}>небольшое количество</option>
                 </select></label>
               <label class="f">Локализация
                 <select data-ct="beyondLocation" data-ci="${i}">

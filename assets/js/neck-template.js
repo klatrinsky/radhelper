@@ -44,15 +44,6 @@
     const visible = name => selected(name) === 1;
     const manual = () => selected('заключение') === 1;
 
-    function describeTechnique() {
-      const technique = ['МСКТ мягких тканей шеи выполнена ' +
-        (contrast() ? 'с внутривенным введением контрастного вещества.' : 'без введения контрастного вещества.')];
-      if (visible('границы и ограничения') && value('ограничения')) {
-        technique.push(sentence('Границы или ограничения оценки — ' + value('ограничения')));
-      }
-      return technique.join(' ');
-    }
-
     function lesion(kind, heading, diagnosis, morphology, enhancementGroup, enhancementField) {
       const location = ['локализация ' + kind, 'сторона ' + kind].map(value).filter(Boolean).join(' ');
       const size = value('размеры ' + kind);
@@ -95,7 +86,7 @@
     }
 
     function buildReport(findings) {
-      const report = [describeTechnique()];
+      const report = [];
       const free = [];
       const unassigned = findings.some(finding => !finding.block);
       let allNormal = true;

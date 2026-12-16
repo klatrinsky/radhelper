@@ -66,9 +66,10 @@ test('нативная норма в открытых строках, штатн
   await expect(tpl(page).getByText('Текст протокола', { exact: true })).toHaveCount(0);
   await expect(group(page, 'глотка и гортань').getByText('Просвет глотки и гортани сохранён.', { exact: false })).toBeVisible();
   await expect(group(page, 'кости').getByText('Деструктивных изменений костей в зоне исследования не выявлено.')).toBeVisible();
-  const description = await readProtocol(page, 'МСКТ мягких тканей шеи выполнена без введения контрастного вещества.');
+  const description = await readProtocol(page, 'Просвет глотки и гортани сохранён.');
   expect(description).toContain('Увеличенных шейных лимфатических узлов не выявлено.');
-  expect(description).not.toMatch(/Объём введения|Контрастное усиление|\[__\]/);
+  expect(description).toMatch(/^Просвет глотки и гортани сохранён\./);
+  expect(description).not.toMatch(/МСКТ мягких тканей шеи выполнена|Границы или ограничения|Объём введения|Контрастное усиление|\[__\]/);
   const conclusion = await readConclusion(page, 'МСКТ картина мягких тканей шеи без видимых патологических изменений');
   await save(page, testInfo, '01-native', description, conclusion, true);
 
@@ -79,12 +80,13 @@ test('нативная норма в открытых строках, штатн
   await expect(auto(page)).toContainText('без видимых патологических изменений');
 
   await group(page, 'режим шеи').click();
-  await readProtocol(page, 'МСКТ мягких тканей шеи выполнена с внутривенным введением контрастного вещества.');
+  await readProtocol(page, 'Просвет глотки и гортани сохранён.');
   await expect(auto(page)).toContainText('без видимых патологических изменений');
   await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
   await expect(group(page, 'режим шеи')).toContainText('с внутривенным введением контрастного вещества', { useInnerText: true });
-  const contrastDescription = await readProtocol(page, 'МСКТ мягких тканей шеи выполнена с внутривенным введением контрастного вещества.');
-  expect(contrastDescription).toContain('Увеличенных шейных лимфатических узлов не выявлено.');
+  const contrastDescription = await readProtocol(page, 'Просвет глотки и гортани сохранён.');
+  expect(contrastDescription).toBe(description);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   await readConclusion(page, 'МСКТ картина мягких тканей шеи без видимых патологических изменений');
 });
 
@@ -92,6 +94,8 @@ test('контрастное образование и лимфоузел, см�
   await open(page, 'contrast');
   await expect(group(page, 'режим шеи').getByText('с внутривенным введением контрастного вещества', { exact: true })).toBeVisible();
   await expect(page.getByRole('textbox', { name: 'локализация образования' })).toHaveValue('в области небной миндалины');
+  const limitation = 'Оценка границ образования ограничена артефактами от зубных конструкций.';
+  await page.getByLabel('структура образования').fill(limitation);
   await group(page, 'изменённый лимфоузел').click();
   await page.getByLabel('уровень лимфоузла').selectOption('уровня IIA');
   await page.getByLabel('сторона лимфоузла').selectOption('слева');
@@ -107,6 +111,7 @@ test('контрастное образование и лимфоузел, см�
   const conclusion = await readConclusion(page, 'МСКТ признаки образования в области небной миндалины слева.');
   expect(conclusion).toContain('Признаки изменённого лимфоузла уровня IIA слева.');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
+  expect(description).toContain(limitation);
   await save(page, testInfo, '02-contrast', description, conclusion, true);
 
   await page.getByRole('button', { name: 'Редактировать заключение', exact: true }).click();
@@ -115,7 +120,9 @@ test('контрастное образование и лимфоузел, см�
   await group(page, 'режим шеи').click();
   await expect(page.getByLabel('накопление образования')).toBeHidden();
   await expect(page.getByLabel('локализация образования')).toHaveValue('в области небной миндалины');
-  expect(await readProtocol(page, '24 x 18 x 21 мм')).not.toMatch(/йогексол|объём|фаза|усиление/i);
+  const nativeDescription = await readProtocol(page, '24 x 18 x 21 мм');
+  expect(nativeDescription).toContain(limitation);
+  expect(nativeDescription).not.toMatch(/йогексол|объём|фаза|усиление/i);
   expect(await readConclusion(page, 'лимфоузла уровня IIA слева')).not.toMatch(/усилени|контраст/i);
   await group(page, 'режим шеи').click();
   await expect(page.getByLabel('Текст заключения')).toHaveValue(/неоднородным усилением/);

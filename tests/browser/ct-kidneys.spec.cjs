@@ -89,7 +89,7 @@ for (const [id, benignHu] of [['ct-kidneys', '-9'], ['ct-kidneys-short', '70']])
     const summary = page.getByRole('region', { name: 'Заключение', exact: true });
     const conclusionDensity = summary.getByRole('textbox', { name, exact: true });
     const copies = [
-      [copyProtocol(page), protocolDensity, /^Исследование выполнено без внутривенного контрастирования/],
+      [copyProtocol(page), protocolDensity, /^Правая почка обычных размеров/],
       [copyConclusion(page), conclusionDensity, /^МСКТ картина: (Конкременты в почках не выявлены|ЧЛС не расширены)\./],
     ];
     const clip = () => clipboard(page);

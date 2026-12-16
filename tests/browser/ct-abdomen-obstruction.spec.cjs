@@ -122,7 +122,7 @@ test('вкладка КТ брюшной полости переносит ур�
   const scrollPosition = await page.evaluate(() => window.scrollY);
   await impression(page).click();
   await expect.poll(() => clipboard(page)).toBe(['МСКТ признаки механической кишечной непроходимости.', ...findings].join('\n'));
-  const protocol = ['Исследование выполнено без внутривенного контрастирования.', ...findings].join('\n');
+  const protocol = findings.join('\n');
   await reportAtConclusion(page).click();
   await expect.poll(() => clipboard(page)).toBe(protocol);
   expect(await page.evaluate(() => window.scrollY)).toBe(scrollPosition);
@@ -239,7 +239,7 @@ test('прямая ссылка, оценка усиления по методи
   await impression(page).click();
   await expect.poll(() => clipboard(page)).toBe('МСКТ картина: ' + contrastFindings);
   await report(page).click();
-  await expect.poll(() => clipboard(page)).toBe('Исследование выполнено с внутривенным контрастированием.\n' + contrastFindings);
+  await expect.poll(() => clipboard(page)).toBe(contrastFindings);
 
   await method.selectOption('native');
   await expect(enhancement).toBeHidden();

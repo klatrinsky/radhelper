@@ -35,8 +35,7 @@ test('ОНМК открывается по ссылке и копирует на
   await expect(ischemia).toHaveValue('no');
   await expect(bleeding).toHaveValue('no');
   const description = await copyText(page, 'Скопировать протокол');
-  expect(description).toBe('Исследование выполнено без внутривенного контрастирования.\n\n' +
-    absenceOfBleeding + '\nРанние КТ-признаки ишемии в бассейнах средних мозговых артерий не определяются.\n' +
+  expect(description).toBe(absenceOfBleeding + '\nРанние КТ-признаки ишемии в бассейнах средних мозговых артерий не определяются.\n' +
     'Срединные структуры не смещены. КТ-признаков объёмного образования и масс-эффекта не выявлено.\n' +
     'Желудочковая система не расширена. Базальные цистерны прослеживаются, не сдавлены.\n' + intactBones);
   expect(await copyText(page, 'Скопировать заключение')).toBe(negative);

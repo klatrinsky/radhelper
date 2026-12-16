@@ -20,6 +20,13 @@
     return Number.isFinite(length) && length > 0 ? length : undefined;
   }
 
+  function parseUnsignedDecimal(value) {
+    const decimal = value.trim().replace(",", ".");
+    if (!decimal) return undefined;
+    if (!/^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(decimal) || !Number.isFinite(Number(decimal))) return null;
+    return decimal.replace(/^\+/, "").replace(/^\./, "0.").replace(/\.$/, "").replace(".", ",");
+  }
+
   function nativeBosniakDensityError(value) {
     const decimal = value.trim().replace(/[−–—]/g, "-").replace(",", ".");
     if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(decimal) || !Number.isFinite(Number(decimal))) {
@@ -51,14 +58,20 @@
     const total = (sum / scale).toString() + (fraction ? "," + fraction : "");
     const vessels = scores.filter(score => score.units > 0n).length;
     const modifier = vessels ? "/N" + vessels : "";
-    const finding = ["Коронарный кальциноз не выявлен", "Незначительный коронарный кальциноз",
+    const finding = ["Коронарный кальциноз не выявлен", "Коронарный кальциноз",
       "Умеренный коронарный кальциноз", "Выраженный коронарный кальциноз"][category];
     return "Суммарный индекс Агатстона — " + total + ". " + finding + " (CAC-DRS A" + category + modifier + ").";
   }
 
   // Калькуляторы. Чтобы добавить свой: имя, какие поля нужны, формула и сколько знаков после запятой.
   const CALC = {
-    "CAC-DRS": { inputs: ["CAC LM", "CAC LAD", "CAC LCx", "CAC RCA"], raw: true, parseInput: parseAgatston, text: agatstonReport },
+    "CAC-DRS": { inputs: ["CAC LM", "CAC LAD", "CAC LCx", "CAC RCA"], raw: true, optional: true,
+      warnIfEmpty: true, parseInput: parseAgatston, text: agatstonReport },
+    "ПЖ/ЛЖ": { inputs: ["Диаметр ПЖ", "Диаметр ЛЖ"], raw: true, optional: true,
+      parseInput: parsePositiveLength, text: ([right, left]) => {
+        const ratio = right / left;
+        return Number.isFinite(ratio) && ratio > 0 ? "Соотношение ПЖ/ЛЖ — " + fmt(ratio, 2) + "." : "";
+      } },
     "MEYERDING": { inputs: ["Смещение"], text: percent =>
       percent <= 25 ? "I" : percent <= 50 ? "II" : percent <= 75 ? "III" : percent <= 100 ? "IV" : "V" },
     "NASCET": { inputs: ["Dмин", "Dдист"], digits: 0,
@@ -100,7 +113,7 @@
   };
 
   // Стеноз ВСА по сторонам: поля [Dмин П] [Dдист П] [Dлук П] (и Л), калькуляторы {{NASCET П}}, {{ECST П}}.
-  // NASCET сам ставит {#градация П: незначимый|умеренный|выраженный}: < 50% — 0, 50–69% — 1, ≥ 70% — 2.
+  const nascetGrade = percent => percent < 50 ? 0 : percent < 70 ? 1 : 2;
   ["П", "Л"].forEach(side => {
     CALC["ТПС " + side] = { inputs: ["ТПС " + side + " Dмин", "ТПС " + side + " Dреф"], raw: true,
       parseInput: parsePositiveLength, text: ([minimum, reference]) => {
@@ -109,10 +122,61 @@
       } };
     CALC["NASCET " + side] = { inputs: ["Dмин " + side, "Dдист " + side], digits: 0,
       f: (dmin, ddist) => dmin > 0 && ddist > 0 ? Math.max(0, 1 - dmin / ddist) * 100 : NaN,
-      toggle: "градация " + side, pick: x => x < 50 ? 0 : x < 70 ? 1 : 2, reset: true };
+      toggle: "градация " + side, pick: nascetGrade, reset: true };
     CALC["ECST " + side] = { inputs: ["Dмин " + side, "Dлук " + side], digits: 0,
       f: (dmin, dbulb) => dmin > 0 && dbulb >= dmin ? (1 - dmin / dbulb) * 100 : NaN };
+
+    const right = side === "П";
+    const methodGroup = "метод стеноза устья ВСА " + (right ? "справа" : "слева");
+    const measurements = {
+      inputs: ["Dмин " + side, "Dдист " + side, "Dлук " + side],
+      uses: [methodGroup], raw: true, parseInput: parsePositiveLength
+    };
+    const quantify = ([minimum, distal, bulb], toggle) => {
+      const ecst = toggle(methodGroup) === 1;
+      const method = ecst ? "ECST" : "NASCET";
+      const reference = ecst ? bulb : distal;
+      const { f, digits } = CALC[method + " " + side];
+      const value = f(minimum, reference);
+      if (!Number.isFinite(value)) return null;
+      const percent = Number(value.toFixed(digits));
+      const label = percent === 100 ? "более 99" : fmt(value, digits);
+      return { label: label + "% по " + method, method, percent, minimum, reference };
+    };
+    CALC["СТЕНОЗ УСТЬЯ ВСА " + side] = { ...measurements,
+      text: (values, toggle) => quantify(values, toggle)?.label || "без количественной оценки" };
+    CALC["ИЗМЕРЕНИЯ УСТЬЯ ВСА " + side] = { ...measurements, optional: true,
+      text: (values, toggle) => {
+        const result = quantify(values, toggle);
+        if (!result) return "";
+        const reference = result.method === "ECST" ? "расчётный исходный диаметр луковицы" : "диаметр дистальной ВСА";
+        const mm = value => String(value).replace(".", ",") + " мм";
+        return "(минимальный просвет " + mm(result.minimum) + ", " + reference + " " + mm(result.reference) + ")";
+      } };
+    CALC["ВЫВОД СТЕНОЗА УСТЬЯ ВСА " + side] = { ...measurements,
+      text: (values, toggle) => {
+        const result = quantify(values, toggle);
+        const location = " устья " + (right ? "правой" : "левой") + " ВСА";
+        if (!result) return "Стеноз" + location + " без количественной оценки";
+        const grade = result.method === "NASCET"
+          ? ["Стеноз", "Умеренный стеноз", "Выраженный стеноз"][nascetGrade(result.percent)]
+          : "Стеноз";
+        return grade + location + " — " + result.label;
+      } };
   });
+
+  // Ручной процент по площади в ветке стеноза. Окклюзия имеет отдельную ветку.
+  const areaStenosisSegments = ["БЦС", ...["П", "Л"].flatMap(side =>
+    ["ПкА", "ОСА", "дистальная ВСА", "НСА", "ПА"].map(vessel => vessel + " " + side))];
+  for (const segment of areaStenosisSegments) {
+    CALC["СТЕНОЗ ПО ПЛОЩАДИ " + segment] = {
+      inputs: [segment + " % по площади"], raw: true, parseInput: parseUnsignedDecimal,
+      text: ([value]) => {
+        const percent = num(value ?? "");
+        return percent > 0 && percent < 100 ? "до " + value + "% по площади" : "без количественной оценки";
+      }
+    };
+  }
 
   // Компрессионный перелом: снижение высоты тела позвонка, % = (1 − снижённая / должная) × 100, и степень по Genant (1993):
   // После округления: < 20% — 0, 20–25% — 1, 26–40% — 2, > 40% — 3. Морфологический вывод выбирается вручную.
@@ -128,13 +192,6 @@
 
   // Площадь поперечного сечения дурального мешка (Schönström и соавт., PMID 9431634).
   const duralSacAreaLabel = "Площадь поперечного сечения дурального мешка";
-  function parseDuralSacArea(value) {
-    const decimal = value.trim().replace(",", ".");
-    if (!decimal) return undefined;
-    if (!/^\+?(?:\d+(?:\.\d*)?|\.\d+)$/.test(decimal) || !Number.isFinite(Number(decimal))) return null;
-    return decimal.replace(/^\+/, "").replace(/^\./, "0.").replace(/\.$/, "").replace(".", ",");
-  }
-
   function centralStenosisDegree(area) {
     if (!area) return "";
     // У целочисленных порогов достаточно целой части числа, площадь в тексте сохраняет введённые знаки.
@@ -148,7 +205,7 @@
     const areaName = "S " + level;
     const assessment = "стеноз " + level;
     const enabled = "стеноз канала " + level;
-    const measurement = { inputs: [], discAreaLevel: level, raw: true, optional: true, parseInput: parseDuralSacArea };
+    const measurement = { inputs: [], discAreaLevel: level, raw: true, optional: true, parseInput: parseUnsignedDecimal };
 
     CALC[areaName] = { ...measurement,
       text: ([area]) => area ? duralSacAreaLabel + " " + area + " кв.мм." : "" };
@@ -384,5 +441,8 @@
     return where + " точки терапевтического вмешательства для возраста " + ages;
   }
 
-  window.RH_CALCULATORS = { CALC, DXA, PH, num, fmt, parsePositiveLength, tpsStenosis, parseDuralSacArea, nativeBosniakDensityError };
+  window.RH_CALCULATORS = {
+    CALC, DXA, PH, num, fmt, parsePositiveLength, tpsStenosis,
+    parseDuralSacArea: parseUnsignedDecimal, nativeBosniakDensityError
+  };
 })();

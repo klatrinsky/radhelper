@@ -27,9 +27,6 @@ for (const [modality, protocol] of [
     await expect(checkbox).not.toBeChecked();
     await expect(findings).toHaveValue('');
     if (modality === 'КТ') {
-      await page.locator('summary[data-update-target="details:Измерения для индекса Эванса"]').click();
-      await page.getByLabel('Максимальная ширина передних рогов боковых желудочков, мм').fill('23');
-      await page.getByLabel('Максимальный внутренний поперечник черепа, мм').fill('114');
       await page.getByLabel('Степень корковой атрофии по шкале GCA, 0–3 балла').fill('1');
     }
     if (modality === 'Рентген') {

@@ -146,8 +146,7 @@
       showField("gas-detail", read("gas") === "yes");
       showField("fluid-detail", read("fluid") === "yes");
 
-      const description = [native ? "Исследование выполнено без внутривенного контрастирования." :
-        "Исследование выполнено с внутривенным контрастированием."];
+      const description = [];
       const conclusion = [];
       const both = text => {
         description.push(text);

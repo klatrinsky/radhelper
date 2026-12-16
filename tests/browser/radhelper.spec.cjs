@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const brainProtocol = '/?protocol=ct-brain-short';
 const findingsLabel = 'Дополнительные находки';
+const ventricles = page => page.locator('[data-update-target="toggle:расширение желудочков"]');
 const evansMeasurements = page => page.locator('summary[data-update-target="details:Измерения для индекса Эванса"]');
 
 test('страницы загружаются и работают без запросов к сторонним доменам', async ({ page, context, baseURL }) => {
@@ -534,7 +535,7 @@ test('подсказка «Поправить» видна под открыты
   expect(helpBox.x).toBeGreaterThanOrEqual(0);
   expect(helpBox.x + helpBox.width).toBeLessThanOrEqual(page.viewportSize().width);
 
-  const fragment = await page.locator('#study .tpl').getByText('Сканирование выполнено с ЭКГ-синхронизацией без внутривенного контрастирования.', { exact: true }).evaluate(line => {
+  const fragment = await page.locator('#study .tpl').getByText('Сканирование выполнено с ЭКГ-синхронизацией.', { exact: true }).evaluate(line => {
     line.scrollIntoView({ block: 'center', behavior: 'instant' });
     const range = document.createRange();
     range.selectNodeContents(line);
@@ -588,7 +589,9 @@ test('числовые поля краткой КТ мозга имеют под
   const skull = page.getByRole('textbox', { name: 'Максимальный внутренний поперечник черепа, мм', exact: true });
   const gca = page.getByRole('textbox', { name: 'Степень корковой атрофии по шкале GCA, 0–3 балла', exact: true });
   const fields = [horns, skull, gca];
+  await expect(evansMeasurements(page)).toBeHidden();
   await expect(horns).toBeHidden();
+  await ventricles(page).click();
   await evansMeasurements(page).click();
   for (const [index, field] of fields.entries()) {
     await expect(field).toHaveValue('');
@@ -607,7 +610,7 @@ test('числовые поля краткой КТ мозга имеют под
     expect(Math.max(b.x - a.x - a.width, b.y - a.y - a.height)).toBeGreaterThanOrEqual(6);
     await horns.tap();
     await expect(horns).toBeFocused();
-    await expect(page.getByRole('button', { name: /^Желудочки не расширены, индекс Эванса/ })).toBeVisible();
+    await expect(ventricles(page)).toHaveAccessibleName('Боковые желудочки расширены, индекс Эванса __.');
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
   }
 
@@ -629,65 +632,79 @@ test('числовые поля краткой КТ мозга имеют под
   await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
   await expect.poll(clipboard).toContain('Боковые желудочки расширены, индекс Эванса 0,31. Очагов ишемии');
   const report = await clipboard();
-  expect(report).toContain('Атрофия по шкале GCA 2.');
+  expect(report).toContain('Костно-травматических изменений не выявлено. Атрофия по шкале GCA 2.');
+  expect(report).toMatch(/^Внутричерепных кровоизлияний/);
   expect(report).not.toMatch(/передние рога|поперечник черепа|0–3 балла|Как измерить|ЗАКЛЮЧЕНИЕ/i);
   await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
   await expect.poll(clipboard).toContain('Вентрикуломегалия (индекс Эванса 0,31).');
   expect(await clipboard()).not.toContain('Атрофия по шкале GCA');
+
+  await ventricles(page).click();
+  await expect(evansMeasurements(page)).toBeHidden();
+  await expect(horns).toBeHidden();
+  await expect(skull).toBeHidden();
+  await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect.poll(clipboard).toContain('Желудочки не расширены. Очагов ишемии');
+  expect(await clipboard()).not.toMatch(/индекс Эванса|0,31/i);
+  await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
+  await expect.poll(clipboard).toContain('МСКТ картина без признаков острой интракраниальной патологии.');
+  expect(await clipboard()).not.toMatch(/вентрикуломегалия|индекс Эванса|0,31/i);
+
+  await ventricles(page).click();
+  await expect(horns).toHaveValue('31');
+  await expect(ventricles(page)).toHaveAccessibleName('Боковые желудочки расширены, индекс Эванса 0,31.');
 });
 
-for (const protocol of [brainProtocol, '/?protocol=ct-brain']) {
-  test(`индекс Эванса проверяет размеры и обновляет описание и заключение (${protocol})`, async ({ page, context }) => {
-    await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-    await page.goto(protocol);
-    await evansMeasurements(page).click();
-    const horns = page.locator('#study input[data-name="Рога"]:visible');
-    const skull = page.locator('#study input[data-name="Череп"]:visible');
-    const template = page.locator('#study .tpl');
-    const conclusion = template.locator('.tpl-conclusion');
-    const protocolButton = page.locator('#study .copy');
-    const conclusionButton = page.locator('#study .copy-conclusion');
-    const copy = async (button, expected) => {
-      await page.evaluate(() => navigator.clipboard.writeText(''));
-      await button.click();
-      if (await button.innerText() === 'Всё равно скопировать') await button.click();
-      await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(expected);
-      return page.evaluate(() => navigator.clipboard.readText());
-    };
-    const missing = async () => {
-      await expect(template).toContainText('Желудочки не расширены, индекс Эванса __', { useInnerText: true });
-      await expect(conclusion).not.toContainText('Вентрикуломегалия', { useInnerText: true });
-    };
-    await expect(horns).toHaveValue('');
-    await expect(skull).toHaveValue('');
-    await missing();
+test('индекс Эванса проверяет размеры и обновляет описание и заключение в подробной КТ мозга', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?protocol=ct-brain');
+  await evansMeasurements(page).click();
+  const horns = page.locator('#study input[data-name="Рога"]:visible');
+  const skull = page.locator('#study input[data-name="Череп"]:visible');
+  const template = page.locator('#study .tpl');
+  const conclusion = template.locator('.tpl-conclusion');
+  const protocolButton = page.locator('#study .copy');
+  const conclusionButton = page.locator('#study .copy-conclusion');
+  const copy = async (button, expected) => {
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await button.click();
+    if (await button.innerText() === 'Всё равно скопировать') await button.click();
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain(expected);
+    return page.evaluate(() => navigator.clipboard.readText());
+  };
+  const missing = async () => {
+    await expect(template).toContainText('Желудочки не расширены, индекс Эванса __', { useInnerText: true });
+    await expect(conclusion).not.toContainText('Вентрикуломегалия', { useInnerText: true });
+  };
+  await expect(horns).toHaveValue('');
+  await expect(skull).toHaveValue('');
+  await missing();
 
+  await skull.fill('100');
+  for (const [width, index] of [['29,4', '0,29'], ['29,6', '0,30'], ['30', '0,30'], ['30,4', '0,30']]) {
+    await horns.fill(width);
+    await expect(template).toContainText(`Желудочки не расширены, индекс Эванса ${index}`, { useInnerText: true });
+    await expect(conclusion).not.toContainText('Вентрикуломегалия', { useInnerText: true });
+  }
+  await horns.fill('30,6');
+  await expect(template).toContainText('Боковые желудочки расширены, индекс Эванса 0,31', { useInnerText: true });
+  await expect(conclusion).toContainText('Вентрикуломегалия (индекс Эванса 0,31).', { useInnerText: true });
+  await copy(protocolButton, 'Боковые желудочки расширены, индекс Эванса 0,31');
+  await copy(conclusionButton, 'Вентрикуломегалия (индекс Эванса 0,31).');
+
+  await horns.clear();
+  await missing();
+  for (const [width, diameter] of [['180', '150'], ['32', '0'], ['0', '150'], ['-32', '150'], ['32мм', '100']]) {
     await skull.fill('100');
-    for (const [width, index] of [['29,4', '0,29'], ['29,6', '0,30'], ['30', '0,30'], ['30,4', '0,30']]) {
-      await horns.fill(width);
-      await expect(template).toContainText(`Желудочки не расширены, индекс Эванса ${index}`, { useInnerText: true });
-      await expect(conclusion).not.toContainText('Вентрикуломегалия', { useInnerText: true });
-    }
-    await horns.fill('30,6');
-    await expect(template).toContainText('Боковые желудочки расширены, индекс Эванса 0,31', { useInnerText: true });
-    await expect(conclusion).toContainText('Вентрикуломегалия (индекс Эванса 0,31).', { useInnerText: true });
-    await copy(protocolButton, 'Боковые желудочки расширены, индекс Эванса 0,31');
-    await copy(conclusionButton, 'Вентрикуломегалия (индекс Эванса 0,31).');
-
-    await horns.clear();
+    await horns.fill('32');
+    await expect(conclusion).toContainText('Вентрикуломегалия (индекс Эванса 0,32).', { useInnerText: true });
+    await skull.fill(diameter);
+    await horns.fill(width);
     await missing();
-    for (const [width, diameter] of [['180', '150'], ['32', '0'], ['0', '150'], ['-32', '150'], ['32мм', '100']]) {
-      await skull.fill('100');
-      await horns.fill('32');
-      await expect(conclusion).toContainText('Вентрикуломегалия (индекс Эванса 0,32).', { useInnerText: true });
-      await skull.fill(diameter);
-      await horns.fill(width);
-      await missing();
-    }
-    await copy(protocolButton, 'Желудочки не расширены, индекс Эванса [__]');
-    expect(await copy(conclusionButton, 'МСКТ картина без признаков острой интракраниальной патологии.')).not.toContain('Вентрикуломегалия');
-  });
-}
+  }
+  await copy(protocolButton, 'Желудочки не расширены, индекс Эванса [__]');
+  expect(await copy(conclusionButton, 'МСКТ картина без признаков острой интракраниальной патологии.')).not.toContain('Вентрикуломегалия');
+});
 
 test('атлас GCA и схема Эванса загружаются при открытии своей подсказки', async ({ page }) => {
   const imageRequests = [];
@@ -714,6 +731,7 @@ test('атлас GCA и схема Эванса загружаются при о
   await summary.click();
   await expect(atlas).toBeVisible();
 
+  await ventricles(page).click();
   await evansMeasurements(page).click();
   await page.getByRole('button', { name: 'Как измерить индекс Эванса?' }).click();
   await expect.poll(() => evans.evaluate(image => image.naturalWidth)).toBeGreaterThan(0);
@@ -1065,6 +1083,7 @@ test('сброс очищает текущую вкладку и сохраня�
   const short = page.getByRole('tab', { name: 'Кратко' });
   const detailed = page.getByRole('tab', { name: 'Подробно' });
 
+  await ventricles(page).click();
   await evansMeasurements(page).click();
   await horns.fill('23');
   await findings.fill('Ввод в кратком варианте.');
@@ -1077,7 +1096,9 @@ test('сброс очищает текущую вкладку и сохраня�
   await expect(horns).toHaveValue('23');
   await expect(findings).toHaveValue('Ввод в кратком варианте.');
   await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await expect(evansMeasurements(page)).toBeHidden();
   await expect(evansMeasurements(page).locator('..')).toHaveJSProperty('open', false);
+  await ventricles(page).click();
   await evansMeasurements(page).click();
   await expect(horns).toHaveValue('');
   await expect(findings).toHaveValue('');
@@ -1086,4 +1107,51 @@ test('сброс очищает текущую вкладку и сохраня�
   await detailed.click();
   await expect(horns).toHaveValue('28');
   await expect(findings).toHaveValue('Ввод в подробном варианте.');
+});
+
+test('CAC-DRS не занимает строку до расчёта и появляется в обеих копиях при четырёх нулях', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?protocol=ct-coronary-calcium');
+  const study = page.locator('#study');
+  const field = vessel => study.locator('input[data-name="CAC ' + vessel + '"]');
+  const result = study.locator('.tpl > .ln').filter({ has: page.locator('.calc') });
+  const conclusion = study.locator('.tpl-conclusion > .ln').filter({ has: page.locator('.calc') });
+  const age = study.locator('.tpl > .ln').filter({ hasText: 'Коронарный возраст' });
+  const ageGap = () => study.evaluate(study => {
+    const row = name => study.querySelector('input[data-name="CAC ' + name + '"]').closest('.ln');
+    const rca = row('RCA').getBoundingClientRect();
+    const lcx = row('LCx').getBoundingClientRect();
+    const age = [...study.querySelectorAll('.tpl > .ln')].find(row => row.textContent.includes('Коронарный возраст'));
+    return age.getBoundingClientRect().top - rca.bottom - (rca.top - lcx.bottom);
+  });
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  await expect(field('RCA')).toBeVisible();
+  await expect(result).toHaveCount(1);
+  await expect(result).toBeHidden();
+  await expect(conclusion).toBeHidden();
+  await expect.poll(ageGap).toBeLessThan(1);
+
+  await age.getByRole('textbox').fill('64');
+  for (const vessel of ['LM', 'LAD', 'LCx']) await field(vessel).fill('0');
+  await expect(result).toBeHidden();
+  await expect.poll(ageGap).toBeLessThan(1);
+
+  await field('RCA').fill('0');
+  const zero = 'Суммарный индекс Агатстона — 0. Коронарный кальциноз не выявлен (CAC-DRS A0).';
+  await expect(result).toHaveText(zero);
+  await expect(conclusion).toContainText(zero);
+  await expect.poll(ageGap).toBeGreaterThan(1);
+  await study.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
+  await expect.poll(clipboard).toContain('Правая коронарная артерия (RCA) — 0.\n' + zero + '\nКоронарный возраст — 64.');
+  await study.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
+  await expect.poll(clipboard).toBe('МСКТ картина: ' + zero);
+
+  await field('RCA').fill('12,5');
+  await expect(result).toContainText('Суммарный индекс Агатстона — 12,5. Коронарный кальциноз (CAC-DRS A1/N1).');
+  await expect(conclusion).toContainText('CAC-DRS A1/N1');
+  await field('RCA').clear();
+  await expect(result).toBeHidden();
+  await expect(conclusion).toBeHidden();
+  await expect.poll(ageGap).toBeLessThan(1);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 });

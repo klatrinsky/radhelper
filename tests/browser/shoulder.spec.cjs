@@ -252,6 +252,13 @@ test('выбор АКС без дегенеративных признаков �
   await expect(conclusion).not.toContainText(acArthrosis, { useInnerText: true });
   expect(await copy(page, 'протокол')).toContain('Суставная щель акромиально-ключичного сочленения не сужена.');
 
+  for (const narrowing of ['сужена', 'умеренно сужена', 'резко сужена']) {
+    await acSpace.selectOption(narrowing);
+    expect(await copy(page, 'протокол')).toContain('Суставная щель акромиально-ключичного сочленения ' + narrowing + '.');
+    expect(await copy(page, 'заключение')).toBe(acArthrosis);
+  }
+  await acSpace.selectOption('не сужена');
+
   await site.selectOption('Плечевой сустав и АКС');
   await toggle(page, 'степень артроза').click();
   expect(await copy(page, 'заключение')).toBe(shoulderArthrosis);

@@ -754,12 +754,12 @@
             calcs.push(c);
             out.push(() => {
               if (c.value) return c.value;
-              if (def.optional) return EMPTY;
+              if (def.optional && !def.warnIfEmpty) return EMPTY;
               // Подсветить пустое или некорректно заполненное поле калькулятора.
               const invalid = input => !input.value.trim() || (def.parseInput && def.parseInput(input.value) === undefined);
               const n = def.inputs.find(n => named[n]?.some(invalid));
               missing.push(n ? { label: n, el: named[n].find(invalid) } : { label: key, el: span });
-              return "[__]";
+              return def.optional ? EMPTY : "[__]";
             });
           }
           target.append(span);

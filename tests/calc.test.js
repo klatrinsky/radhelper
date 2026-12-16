@@ -367,9 +367,13 @@ function templateToggle(el, prefix) {
 
 test("вступление протокола сохраняет методику исследования и переходит к описанию", () => {
   const protocol = file => template(file).tpl.text("protocol");
+  for (const file of ["cta-bca.md", "cta-bca-stenosis.md"]) {
+    assert.match(protocol(file), /^Дуга аорты /, file);
+  }
+  assert.match(protocol("ct-coronary-calcium.md"), /^Сканирование выполнено с ЭКГ-синхронизацией\.[\n]/);
   assert.match(protocol("ct-spine-lumbar.md"), /^Поясничный лордоз сохранён\./);
   assert.match(protocol("ct-pelvis-f.md"), /размеры \[__\] x \[__\] x \[__\] мм/);
-  assert.match(protocol("ct-perfusion.md"), /^Применено внутривенное болюсное контрастирование\. Зона сканирования — 20 мм на уровне базальных ядер\. Постобработка syngo\.via/);
+  assert.match(protocol("ct-perfusion.md"), /^Зона сканирования — 20 мм на уровне базальных ядер\. Постобработка syngo\.via/);
   assert.match(protocol("ct-voiding-urethrography.md"), /Отсроченное сканирование выполнено на 10-й минуте, микционная фаза — в положении на правом боку/);
   assert.match(protocol("xr-chest-supine.md"), /^Снимки выполнены в прямой и боковой проекциях в горизонтальном положении пациента\. Лёгочные поля/);
 });
@@ -467,6 +471,7 @@ test("Агатстон: сумма, границы CAC-DRS и число арт�
       const text = tpl.text(section);
       assert.ok(text.includes("Суммарный индекс Агатстона — " + sum + "."));
       assert.ok(text.includes("(CAC-DRS " + category + ")."));
+      if (category.startsWith("A1/")) assert.ok(text.includes(". Коронарный кальциноз (CAC-DRS "));
       assert.equal(tpl.missing(section).length, 0);
     }
   }
@@ -477,28 +482,49 @@ test("Агатстон: сумма, границы CAC-DRS и число арт�
   }
 });
 
-test("шаблон КТА БЦА: стеноз попадает в заключение с правильной градацией", () => {
+test("шаблон КТА БЦА: градация NASCET берётся из округлённого результата", () => {
   const t = template("cta-bca-stenosis.md");
-  t.cycle("Dмин П");                                                 // «без стенозов» → «стеноз устья …»
-  t.type("Dмин П", "1,5"); t.type("Dдист П", "5"); t.type("Dлук П", "7,5");
-  const out = t.tpl.text();
-  assert.match(out, /стеноз устья 80% по ECST и 70% по NASCET/);
-  assert.match(out, /Выраженный стеноз устья правой ВСА — 70% по NASCET \(80% по ECST\)\./);
-  assert.match(out, /Слева:\nСтеноза устья левой ВСА нет\./);
-  t.cycle("Dмин Л");
-  t.type("Dмин Л", "3"); t.type("Dдист Л", "5"); t.type("Dлук Л", "6");
-  assert.match(t.tpl.text().split("ЗАКЛЮЧЕНИЕ:")[1],
-    /Справа:\nВыраженный стеноз[^\n]+70% по NASCET \(80% по ECST\)\.[\s\S]*Слева:\nНезначительный стеноз[^\n]+40% по NASCET \(50% по ECST\)\./);
-  t.cycle("Dмин Л");
-  assert.match(t.tpl.text().split("Слева:").at(-1), /Почти полная окклюзия левой ВСА с частичным спадением/);
-  assert.doesNotMatch(t.tpl.text().split("Слева:").at(-1), /NASCET|ECST/);
+  t.el.querySelector('[data-update-target="toggle:ВСА П"]').click();
+  t.type("Dмин П", "3");
+  t.type("Dдист П", "5");
+  assert.match(t.tpl.text("conclusion"), /^Стеноз устья правой ВСА — 40% по NASCET\.$/m);
+  t.type("Dмин П", "2,52");
+  t.type("Dдист П", "5");
+  assert.match(t.tpl.text("protocol"), /Стеноз устья ВСА 50% по NASCET/);
+  assert.match(t.tpl.text("conclusion"), /Умеренный стеноз устья правой ВСА — 50% по NASCET/);
+  t.type("Dмин П", "1,5");
+  assert.match(t.tpl.text("conclusion"), /Выраженный стеноз устья правой ВСА — 70% по NASCET/);
+  t.type("Dмин П", "0,02");
+  assert.match(t.tpl.text("conclusion"), /Выраженный стеноз устья правой ВСА — более 99% по NASCET/);
+  t.type("Dмин П", "0");
+  assert.match(t.tpl.text("conclusion"), /Стеноз устья правой ВСА без количественной оценки/);
 });
 
-test("шаблон КТА БЦА: градация считается по округлённому значению (49,6% → 50% → умеренный)", () => {
+test("шаблон КТА БЦА: все поля стеноза по площади синхронизируют обе копии", () => {
   const t = template("cta-bca-stenosis.md");
-  t.cycle("Dмин П");
-  t.type("Dмин П", "2,52"); t.type("Dдист П", "5");
-  assert.match(t.tpl.text(), /Умеренный стеноз устья правой ВСА — 50% по NASCET/);
+  const segments = ["БЦС", ...["П", "Л"].flatMap(side =>
+    ["ПкА", "ОСА", "дистальная ВСА", "НСА", "ПА"].map(vessel => vessel + " " + side))];
+  for (const [index, segment] of segments.entries()) {
+    const field = segment + " % по площади";
+    t.cycle(field);
+    t.type(field, index + ",5");
+  }
+  for (const section of ["protocol", "conclusion"]) {
+    const report = t.tpl.text(section);
+    for (const [index, segment] of segments.entries()) {
+      assert.ok(report.includes("до " + index + ",5% по площади"), segment);
+    }
+    assert.doesNotMatch(report, /по диаметру|\{\{СТЕНОЗ/);
+  }
+
+  for (const input of ["", "–5", "23 мм", "0", "100", "120"]) {
+    t.type("БЦС % по площади", input);
+    for (const section of ["protocol", "conclusion"]) {
+      const report = t.tpl.text(section);
+      assert.match(report, /брахиоцефального ствола (?:стенозировано )?без количественной оценки\./i);
+      assert.doesNotMatch(report, /(?:^| )0,5% по площади/);
+    }
+  }
 });
 
 test("шаблоны КТА БЦА: схема Виллизиева круга заполняет описание и заключение", () => {

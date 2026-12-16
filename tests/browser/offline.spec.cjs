@@ -322,7 +322,7 @@ test('прямые ссылки публичного каталога сохра
   await page.getByRole('textbox', { name: 'Череп', exact: true }).fill('140');
   await page.getByRole('textbox', { name: 'gca', exact: true }).fill('0');
   await page.getByRole('button', { name: 'Скопировать протокол', exact: true }).click();
-  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('Исследование выполнено без внутривенного');
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toMatch(/^Внутримозговых, субарахноидальных/);
   await page.getByRole('button', { name: 'Скопировать заключение', exact: true }).click();
   await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toContain('МСКТ картина без признаков острой интракраниальной патологии');
   await page.getByRole('button', { name: 'Поделиться', exact: true }).click();
@@ -463,6 +463,7 @@ test('меню делится публичным маршрутом без да�
 
   await page.goto(site.url + 'protocols/ct-brain/?protocol=ct-brain-short&extra=discard#study');
   await expect(page.getByRole('tab', { name: 'Кратко', exact: true })).toHaveAttribute('aria-selected', 'true');
+  await page.locator('[data-update-target="toggle:расширение желудочков"]').click();
   await page.locator('summary[data-update-target="details:Измерения для индекса Эванса"]').click();
   const horns = page.getByRole('textbox', { name: 'Максимальная ширина передних рогов боковых желудочков, мм', exact: true });
   await horns.fill('31');
