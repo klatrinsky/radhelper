@@ -41,7 +41,7 @@ test('каталог ведёт к зарегистрированным карт
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     const after = page.locator('#after');
     const afterTitles = id === 'ct-enterography'
-      ? ['Контроль качества', 'Типичные технические ошибки']
+      ? ['Контроль качества', 'Типичные технические ошибки', 'Лучевая нагрузка']
       : ['Контроль качества', 'Лучевая нагрузка'];
     if (id === 'ct-enterography') {
       for (const check of await page.locator('#oral-checklist input').all()) await check.check();

@@ -1,6 +1,7 @@
 import { positionFigure, scanCoverage } from "../js/content.mjs";
 import { contrastCore } from "../js/calculators/contrast.mjs";
 import { venousAccess } from "./cta-access.mjs";
+import { doseTable } from "./dose-table.mjs";
 
 const step = (id, title, extra) => ({ id, title, content: id, ...extra });
 const preparationSource = "https://gravitas.acr.org/PPTS/DownloadPreviewDocument?DocId=75&ReleaseId=2#page=3";
@@ -34,10 +35,18 @@ export default {
     ] },
     { id: "after", steps: [
       step("quality", "Контроль качества", { widget: "quality-review" }),
-      step("errors", "Типичные технические ошибки")
+      step("errors", "Типичные технические ошибки"),
+      { id: "dose", title: "Лучевая нагрузка", size: "wide", className: "dose", widget: "dose-regional" }
     ] }
   ],
   scanMarkers: { top: 0.319, bottom: 0.886, left: 0.09, right: 0.91, showArrow: false },
+  dose: {
+    regions: { abdpel: doseTable.regions.abdpel },
+    studies: [["Анатомический охват", [[doseTable.regions.abdpel.name, "abdpel"]]]],
+    defaultRegion: "abdpel",
+    maxDLP: doseTable.maxDLP,
+    guideline: "https://meganorm.ru/Data2/0/4294789/4294789836.pdf#page=7"
+  },
   contrast: {
     coefficients: contrastCore.coefficients,
     concentrations: contrastCore.concentrations,
@@ -111,10 +120,6 @@ export default {
         <li>Обрезанный малый таз, движение и толстые реконструкции затрудняют оценку мелких изменений и свищей.</li>
       </ul>
     `
-  },
-  review: {
-    title: "Параметры для локального согласования",
-    html: "<ul><li>Объём питьевой воды, размер и время порций, действия при неполном приёме и задержке сканирования.</li><li>Препарат для внутривенного введения, объём, скорость, промывка и фаза по клинической задаче.</li></ul>"
   },
   references: [
     ["ACR–SABI–SAR–SPR · КТ-энтерография, подготовка водой и параметры съёмки", "", "https://gravitas.acr.org/PPTS/DownloadPreviewDocument?DocId=75&ReleaseId=2"],

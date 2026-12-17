@@ -30,7 +30,7 @@ test('КТ-энтерография открывает следующие эта
   await expect(checks.first()).toHaveAccessibleName('Сверено время первого глотка');
   await expect(checks.last()).toHaveAccessibleName('Сверен фактически выпитый объём воды');
   await expect(preparation.locator('input:checked')).toHaveCount(0);
-  const stages = await page.locator('#contrast, #access, #position, #during, #after, #navigation a[href="#after"]').all();
+  const stages = await page.locator('#contrast, #access, #position, #during, #after, #dose, #navigation a[href="#after"]').all();
   for (const stage of stages) await expect(stage).toBeHidden();
   await checks.first().check();
   for (const stage of stages) await expect(stage).toBeHidden();
@@ -89,6 +89,14 @@ test('КТ-энтерография открывает следующие эта
   await questions.first().getByRole('radio', { name: 'Нет', exact: true }).check();
   await expect(status).toHaveText('Проверено 5 из 5. Требуют внимания: 1.');
   await expect(issues).toHaveText([/^Недостаточное растяжение/]);
+  await expect(page.locator('#protocol-review')).toHaveCount(0);
+  const dose = page.locator('#dose');
+  const dlp = dose.getByRole('textbox', { name: 'DLP, мГр·см' });
+  await expect(dose.getByRole('combobox').locator('option:checked')).toHaveText('живот + таз (Body 32)');
+  await dlp.fill('1000');
+  await expect(dose.locator('.w-num')).toHaveText('15,00 мЗв');
+  await dlp.fill('0');
+  await expect(dlp).toHaveAttribute('aria-invalid', 'true');
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   expect(errors).toEqual([]);
 });
