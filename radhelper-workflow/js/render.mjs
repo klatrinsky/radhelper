@@ -9,6 +9,8 @@ const requiredFields = {
     'input[name="quality-shins"][value="no"]', "#quality-verdict"],
   "quality-pulmonary": ["#quality-fields #quality-hu", "#quality-fields #quality-aorta", "#quality-verdict"],
   "quality-checklist": ['#quality-checks input[type="checkbox"]', "#quality-status"],
+  "quality-review": ["[data-quality-check] input[value=yes]", "[data-quality-check] input[value=no]",
+    "[data-quality-issue]", "#quality-status"],
   "quality-arterial": ['#quality-checks input[type="checkbox"]', "#quality-status"],
   "dose-confirmed": ["#dose-rows", "button#dose-add", "#dose-result"]
 };

@@ -6,6 +6,7 @@ import { setupFixedDose } from "./dose-fixed.mjs";
 import { setupConfirmedDose } from "./dose-confirmed.mjs";
 import { setupLegQuality, setupPulmonaryQuality } from "./quality-cta.mjs";
 import { setupChecklist } from "./quality-checklist.mjs";
+import { setupQualityReview } from "./quality-review.mjs";
 
 function mountDose(section, settings, setup) {
   const container = node("div");
@@ -22,6 +23,7 @@ export const widgets = new Map([
   ["quality-legs", (section, study) => setupLegQuality(study.quality)],
   ["quality-pulmonary", (section, study) => setupPulmonaryQuality(study.quality)],
   ["quality-checklist", section => setupChecklist(section)],
+  ["quality-review", setupQualityReview],
   ["quality-arterial", (section, study) => setupChecklist(section, study.quality)],
   ["dose-legs", (section, study) => mountDose(section, study.dose, setupTableDose)],
   ["dose-regional", (section, study) => mountDose(section, study.dose, setupTableDose)],

@@ -216,6 +216,13 @@ html:has(#figure-viewer[open]) { overflow: hidden; }
 
 .checklist label { display: flex; align-items: center; min-height: 44px; gap: 9px; margin: 0; font-weight: 500; cursor: pointer; }
 .checklist input { margin: 0; padding: 0; min-height: 0; width: 18px; height: 18px; flex: none; accent-color: var(--accent); }
+#oral-checklist:has(input:checked):not(:has(input:not(:checked))) .checklist-instruction,
+#oral-checklist:has(input:not(:checked)) ~ .step,
+#before:has(#oral-checklist input:not(:checked)) ~ .phase,
+#study:has(#oral-checklist input:not(:checked)) #navigation li:has(a:is([href$="#during"], [href$="#after"])),
+#study:has(#oral-checklist input:not(:checked)) > :is(#protocol-review, #sources) {
+  display: none;
+}
 .checks-status { margin-top: 6px; }
 .diagram text { fill: #dce7eb; font: 17px system-ui, sans-serif; }
 .diagram .marker { fill: #62eee2; font-weight: 650; paint-order: stroke; stroke: #141c2a; stroke-width: 3px; }

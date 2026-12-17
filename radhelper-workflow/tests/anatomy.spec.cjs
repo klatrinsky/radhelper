@@ -4,7 +4,7 @@ const areas = [
   ['Голова', ['ct-brain', 'ct-sinus']],
   ['Шея', ['ct-neck', 'cta-bca']],
   ['Грудная клетка', ['cta-pulmonary', 'cta-aorta-thoracic']],
-  ['Живот', ['cta-aorta-abdominal']],
+  ['Живот', ['ct-enterography', 'cta-aorta-abdominal']],
   ['Грудь + живот', ['cta-aorta-full']],
   ['Нижние конечности', ['cta-legs']],
 ];

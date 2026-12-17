@@ -40,8 +40,16 @@ test('каталог ведёт к зарегистрированным карт
     await page.goto('./?protocol=' + id + '#after');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     const after = page.locator('#after');
-    await expect(after.getByRole('heading', { level: 3 })).toHaveText(['Контроль качества', 'Лучевая нагрузка']);
-    await expect(after).not.toContainText(/реконструкц/i);
+    const afterTitles = id === 'ct-enterography'
+      ? ['Контроль качества', 'Типичные технические ошибки']
+      : ['Контроль качества', 'Лучевая нагрузка'];
+    if (id === 'ct-enterography') {
+      for (const check of await page.locator('#oral-checklist input').all()) await check.check();
+      await expect(page.locator('#during #scan')).toBeVisible();
+    } else {
+      await expect(after).not.toContainText(/реконструкц/i);
+    }
+    await expect(after.getByRole('heading', { level: 3 })).toHaveText(afterTitles);
     await page.getByRole('link', { name: 'К каталогу исследований' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Технологические карты');
   }

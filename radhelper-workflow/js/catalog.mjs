@@ -26,6 +26,11 @@ export const catalog = [
     load: () => import("../studies/ct-neck.mjs")
   },
   {
+    id: "ct-enterography",
+    title: "КТ-энтерография",
+    load: () => import("../studies/ct-enterography.mjs")
+  },
+  {
     id: "cta-bca",
     title: "МСКТ-ангиография брахиоцефальных артерий",
     load: () => import("../studies/cta-bca.mjs")

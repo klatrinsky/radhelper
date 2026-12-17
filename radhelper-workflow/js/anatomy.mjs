@@ -5,7 +5,7 @@ const studiesByZone = {
   head: ["ct-brain", "ct-sinus"],
   neck: ["ct-neck", "cta-bca"],
   chest: ["cta-pulmonary", "cta-aorta-thoracic"],
-  abdomen: ["cta-aorta-abdominal"],
+  abdomen: ["ct-enterography", "cta-aorta-abdominal"],
   torso: ["cta-aorta-full"],
   legs: ["cta-legs"]
 };
