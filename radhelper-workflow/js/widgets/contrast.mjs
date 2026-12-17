@@ -104,11 +104,19 @@ export function setupContrast(section, { contrast: settings, title }) {
             <option value="">Выберите</option>
           </select>
         </div>
+        ${settings.localFlow ? `<div>
+          <label for="contrast-flow">Скорость по протоколу отделения, мл/с</label>
+          <input id="contrast-flow" type="text" inputmode="decimal" autocomplete="off" aria-describedby="contrast-flow-feedback">
+          <p class="feedback error" id="contrast-flow-feedback" role="status"></p>
+        </div>` : ""}
       </div>
       ${fieldNote ? '<p class="mini-note" id="contrast-field-note"></p>' : ""}
       <p class="feedback muted" id="contrast-feedback" role="status"></p>
       ${settings.protocol === "pe" ? '<div id="contrast-result-status" role="status" aria-atomic="true"></div>' : ""}
-      ${settings.coefficients ? '<div class="w-out" role="status"><span class="w-hint">Объём контраста</span><span id="contrast-volume" class="w-num">—</span></div>' : injectorTable}
+      ${settings.coefficients ? `<div class="w-out contrast-volume-result" role="status">
+        <span class="w-hint">Объём контраста</span>
+        <span id="contrast-volume"><strong class="w-num">—</strong><span class="contrast-volume-unit"></span></span>
+      </div>` : injectorTable}
       ${protocol ? `<p class="mini-note" id="contrast-bmi" role="status" hidden></p>
         <p class="mini-note" id="contrast-notice" role="status" hidden></p>` : ""}
       <ul class="warnings" id="contrast-warnings" aria-live="polite" hidden></ul>
@@ -128,8 +136,12 @@ export function setupContrast(section, { contrast: settings, title }) {
   const weight = form.querySelector("#weight");
   const height = form.querySelector("#height");
   const concentration = form.querySelector("#concentration");
+  const localFlow = form.querySelector("#contrast-flow");
+  const flowFeedback = form.querySelector("#contrast-flow-feedback");
   const feedback = form.querySelector("#contrast-feedback");
   const resultStatus = form.querySelector("#contrast-result-status");
+  const volumeNumber = form.querySelector(".contrast-volume-result .w-num");
+  const volumeUnit = form.querySelector(".contrast-volume-unit");
   const warnings = form.querySelector("#contrast-warnings");
   const details = form.querySelector("#contrast-calculation");
   const bmi = form.querySelector("#contrast-bmi");
@@ -146,7 +158,7 @@ export function setupContrast(section, { contrast: settings, title }) {
       details.querySelector("[data-sources]").append(item);
     }
   }
-  const fields = metrics.map(([id, ...metric]) => [form.querySelector("#" + id), ...metric])
+  const fields = metrics.map(([id, ...metric]) => [form.querySelector(".injector #" + id), ...metric])
     .filter(([field]) => field);
   for (const value of protocol ? contrastCore.concentrations : settings.concentrations) {
     const option = node("option", String(value));
@@ -159,7 +171,13 @@ export function setupContrast(section, { contrast: settings, title }) {
     const calculation = protocol
       ? contrastCore.calculate(settings.protocol, weight.value, height?.value ?? "", value)
       : calculateLocalContrast(weight.value, value, settings);
-    const flow = settings.coefficients ? settings.flow : calculation.result?.flow;
+    let flow = settings.coefficients ? settings.flow : calculation.result?.flow;
+    if (localFlow) {
+      flow = contrastCore.inputNumber(localFlow.value, [Number.MIN_VALUE, Number.MAX_VALUE]);
+      const invalid = Number.isNaN(flow);
+      localFlow.setAttribute("aria-invalid", String(invalid));
+      flowFeedback.textContent = invalid ? "Введите скорость больше нуля." : "";
+    }
     updateAccess([{ title, flow }]);
     const { result, error, warnings: items = [], invalidWeight, invalidHeight } = calculation;
     weight.setAttribute("aria-invalid", String(Boolean(invalidWeight)));
@@ -171,6 +189,10 @@ export function setupContrast(section, { contrast: settings, title }) {
     for (const [field, key, unit, render] of fields) {
       const formatValue = protocol && render === format ? contrastCore.formatOne : render;
       field.textContent = result ? formatValue(result[key]) + unit : "—";
+    }
+    if (volumeNumber) {
+      volumeNumber.textContent = result?.volume ?? "—";
+      volumeUnit.textContent = result ? " мл" : "";
     }
     if (resultStatus) {
       const { formatOne } = contrastCore;

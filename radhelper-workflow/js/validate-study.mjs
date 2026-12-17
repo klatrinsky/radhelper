@@ -85,6 +85,10 @@ function validateWidget(widget, study, fail) {
     const within = (range, bounds) => pair(range) && range[0] < range[1] &&
       range[0] >= bounds[0] && range[1] <= bounds[1];
     if (settings.validWeight[0] >= settings.validWeight[1]) fail("contrast.validWeight", "границы массы должны возрастать");
+    if (settings.localFlow !== undefined && (typeof settings.localFlow !== "boolean" ||
+        (settings.localFlow && settings.coefficients === undefined))) {
+      fail("contrast.localFlow", "ввод скорости доступен при расчёте объёма по коэффициентам");
+    }
     if (settings.coefficients !== undefined) {
       if (!object(settings.coefficients) || !settings.concentrations.every(c => positive(settings.coefficients[c]))) {
         fail("contrast.coefficients", "нужен положительный коэффициент для каждой концентрации");

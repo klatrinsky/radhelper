@@ -26,6 +26,12 @@ export const catalog = [
     load: () => import("../studies/ct-neck.mjs")
   },
   {
+    id: "ct-abdomen",
+    title: "Многофазная КТ органов брюшной полости",
+    keywords: "обп очаги печени поджелудочная железа острый живот малый таз",
+    load: () => import("../studies/ct-abdomen.mjs")
+  },
+  {
     id: "ct-enterography",
     title: "КТ-энтерография",
     load: () => import("../studies/ct-enterography.mjs")

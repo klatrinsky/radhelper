@@ -88,6 +88,11 @@ label { display: block; margin-bottom: 3px; font-size: .88rem; font-weight: 620;
   position: absolute; width: 1px; height: 1px; overflow: hidden;
   clip-path: inset(50%); white-space: nowrap;
 }
+.contrast-volume-result { display: flex; flex-wrap: wrap; align-items: baseline; gap: .25rem .75rem; }
+.contrast-volume-result .w-num {
+  font-size: 1.75rem; font-weight: 800; line-height: 1.15; font-variant-numeric: tabular-nums;
+}
+.contrast-volume-result #contrast-volume { white-space: nowrap; }
 .injector { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .89rem; font-variant-numeric: tabular-nums; }
 .injector caption { text-align: left; font-weight: 700; padding-bottom: 4px; }
 .injector th, .injector td { text-align: start; padding: 6px 4px; border-bottom: 1px solid var(--line); }
