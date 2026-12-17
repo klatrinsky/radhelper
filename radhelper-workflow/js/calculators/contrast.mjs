@@ -32,3 +32,10 @@ export function calculateLocalContrast(rawWeight, concentration, settings) {
   const result = coefficients ? { volume } : contrastCore.injectorProgram(volume, settings.flow, settings.saline);
   return result ? { result, warnings } : { error: "Проверьте параметры программы инжектора." };
 }
+export function calculateFixedVolumeContrast(rawFlow, { flowRange, volume, saline }) {
+  const flow = contrastCore.inputNumber(rawFlow, flowRange);
+  return {
+    invalidFlow: Number.isNaN(flow),
+    result: contrastCore.injectorProgram(volume, flow, saline)
+  };
+}

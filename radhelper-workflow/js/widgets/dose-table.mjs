@@ -1,7 +1,8 @@
-import { validDlp, effectiveDose, decDose, dec, totalDlpLabel, enteredDlpLabel } from "../calculators/dose.mjs";
+import { validDlp, validDoseValue, effectiveDose, decDose, dec, totalDlpLabel, enteredDlpLabel } from "../calculators/dose.mjs";
 
 export function setupTableDose(el, settings) {
-  const { regions: REGIONS, studies: STUDIES, guideline: SRC, ctaLegsSource: SRC_CTA, handSource: SRC_HAND, defaultRegion, maxDLP } = settings;
+  const { regions: REGIONS, studies: STUDIES, guideline: SRC, ctaLegsSource: SRC_CTA, handSource: SRC_HAND,
+    defaultRegion, maxDLP, recordedPhantoms } = settings;
   const ALL = STUDIES.flatMap(([g, list]) => list.map(([name, r]) => ({ id: g + "|" + name, name, r: REGIONS[r] })));
   const esc = s => s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 
@@ -9,7 +10,8 @@ export function setupTableDose(el, settings) {
   const localReferences = SRC_CTA && SRC_HAND;
 
   el.innerHTML =
-    '<div class="w-label">По строке на каждое сканирование. Сверьте фантом с отчётом.</div>' +
+    '<div class="w-label">' + (recordedPhantoms ? 'Добавьте по строке на каждую серию из отчёта.'
+      : 'По строке на каждое сканирование. Сверьте фантом с отчётом.') + '</div>' +
     '<div class="w-rows"></div>' +
     '<button type="button" class="w-add">+ ещё сканирование</button>' +
     '<div class="w-out" aria-live="polite"></div>' +
@@ -31,19 +33,36 @@ export function setupTableDose(el, settings) {
     const id = "w-dlp-" + (++n);
     const r = document.createElement("div");
     r.className = "w-row";
+    if (recordedPhantoms) r.classList.add("w-row-with-ctdi");
     r.innerHTML =
       '<select class="w-input w-sel" aria-label="Исследование">' +
         '<option value="">Что сканировали…</option>' +
         STUDIES.map(([g, list]) => '<optgroup label="' + esc(g) + '">' +
-          list.map(([name, r]) => '<option value="' + esc(g + "|" + name) + '">' + esc(REGIONS[r].short || name) + " (" + REGIONS[r].ph + ")</option>").join("") +
+          list.map(([name, r]) => {
+            const label = REGIONS[r].short || name;
+            const phantomLabel = recordedPhantoms ? "" : " (" + REGIONS[r].ph + ")";
+            return '<option value="' + esc(g + "|" + name) + '">' + esc(label + phantomLabel) + "</option>";
+          }).join("") +
           "</optgroup>").join("") +
       "</select>" +
-      '<input id="' + id + '" class="w-input w-dlp" type="text" inputmode="decimal" autocomplete="off" placeholder="DLP" aria-label="DLP, мГр·см">' +
-      '<span class="w-unit">мГр·см</span>' +
+      (recordedPhantoms ? `<label class="w-field">Фантом из отчёта
+        <select class="w-input w-phantom"><option value="">Выберите</option>
+          ${recordedPhantoms.map(phantom => `<option value="${esc(phantom)}">${esc(phantom)} см</option>`).join("")}
+        </select></label>
+        <label class="w-field">CTDIvol, мГр
+          <input class="w-input w-ctdi" type="text" inputmode="decimal" autocomplete="off">
+        </label>
+        <label class="w-field">DLP, мГр·см
+          <input class="w-input w-dlp" type="text" inputmode="decimal" autocomplete="off">
+        </label>` :
+        '<input id="' + id + '" class="w-input w-dlp" type="text" inputmode="decimal" autocomplete="off" placeholder="DLP" aria-label="DLP, мГр·см">' +
+        '<span class="w-unit">мГр·см</span>') +
       '<button type="button" class="w-del" aria-label="Убрать строку">×</button>';
     const select = r.querySelector(".w-sel");
     select.value = initialStudy;
     select.addEventListener("change", show);
+    r.querySelector(".w-phantom")?.addEventListener("change", show);
+    r.querySelector(".w-ctdi")?.addEventListener("input", show);
     r.querySelector(".w-dlp").addEventListener("input", show);
     r.querySelector(".w-del").addEventListener("click", () => { r.remove(); show(); });
     rows.appendChild(r);
@@ -61,19 +80,34 @@ export function setupTableDose(el, settings) {
     list.forEach(r => {
       const select = r.querySelector(".w-sel");
       const input = r.querySelector(".w-dlp");
+      const phantom = r.querySelector(".w-phantom");
+      const ctdiInput = r.querySelector(".w-ctdi");
       const st = ALL.find(x => x.id === select.value), reg = st && st.r;
       const raw = input.value.trim().replace(",", ".");
+      const ctdi = ctdiInput?.value.trim().replace(",", ".");
       const invalid = Boolean(raw) && !validDlp(raw, maxDLP);
+      const invalidCtdi = Boolean(ctdi) && !validDoseValue(ctdi);
+      const hasDose = Boolean(raw || ctdi);
+      const mismatchedPhantom = Boolean(phantom && reg && hasDose && phantom.value !== reg.ph);
       input.setAttribute("aria-invalid", String(invalid));
-      select.setAttribute("aria-invalid", String(Boolean(raw) && !reg));
-      if (!reg && !raw) { incomplete = true; return; }
+      select.setAttribute("aria-invalid", String(hasDose && !reg));
+      ctdiInput?.setAttribute("aria-invalid", String(invalidCtdi));
+      phantom?.setAttribute("aria-invalid", String(mismatchedPhantom));
+      if (!reg && !hasDose && !phantom?.value) { incomplete = true; return; }
       if (invalid) { err = invalidValue; return; }
+      if (invalidCtdi) { err ||= "Проверьте CTDIvol: нужно положительное число в мГр."; return; }
       if (!reg) { err ||= "выберите исследование"; return; }
+      if (mismatchedPhantom) {
+        err ||= phantom.value ? "Для этого охвата и фантома коэффициент не задан. Согласуйте расчёт."
+          : "Выберите фантом по отчёту о дозе.";
+        return;
+      }
       if (!raw) { err ||= "введите DLP"; return; }
       const e = effectiveDose(+raw, reg.k);
       total += e;
       totalDlp += Number(raw);
-      used.push(st.name + " → " + reg.name + ": " + enteredDlpLabel(raw) + " · " + dec(reg.k, reg.digits) + " = " + decDose(e) + " мЗв");
+      const ctdiLabel = ctdi ? " · CTDIvol " + enteredDlpLabel(ctdi) + " мГр" : "";
+      used.push(st.name + " → " + reg.name + ": " + enteredDlpLabel(raw) + " · " + dec(reg.k, reg.digits) + " = " + decDose(e) + " мЗв" + ctdiLabel);
       if (reg.note) notices.add(reg.note);
     });
     if (err === invalidValue) { out.classList.add("bad"); out.innerHTML = '<span class="w-hint">' + err + "</span>"; return; }

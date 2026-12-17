@@ -124,6 +124,11 @@ test('Pages публикует весь открытый каталог и со�
       assert.doesNotMatch(read('pages/' + id + '.html'), /<meta property="og:/);
     }
     assert.ok(!existsSync(join(output, 'radhelper-workflow/prototypes')));
+    assert.ok(!existsSync(join(output, 'radhelper-workflow/drafts')));
+    assert.ok(!existsSync(join(output, 'radhelper-workflow/cards/ct-perfusion')));
+    assert.doesNotMatch(read('assets/js/workflow-registry.js'), /card:ct-perfusion/);
+    assert.doesNotMatch(read('content/news_lab.md'), /radhelper-workflow\/\?study=ct-perfusion/);
+    assert.doesNotMatch(worker, /radhelper-workflow\/(?:drafts\/|[^"]*ct-perfusion)/);
 
     const root = 'https://preview.example/repo/';
     const registry = { window: {} };
@@ -156,6 +161,9 @@ test('Pages публикует весь открытый каталог и со�
         assert.equal(redirected('workflow', 'radhelper-workflow/?' + key + '=' + id + '#before'),
           root + 'radhelper-workflow/cards/' + id + '/#before');
       }
+    }
+    for (const key of ['study', 'protocol']) {
+      assert.equal(redirected('workflow', 'radhelper-workflow/?' + key + '=ct-perfusion'), undefined);
     }
     for (const path of ['?protocol=missing', '#unknown', '?lab&updates#release']) {
       assert.equal(redirected('rad', path), undefined);

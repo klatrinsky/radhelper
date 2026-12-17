@@ -1,6 +1,6 @@
 import "./venous-access.js";
 import { node } from "../dom.mjs";
-import { calculateLocalContrast, contrastCore } from "../calculators/contrast.mjs";
+import { calculateFixedVolumeContrast, calculateLocalContrast, contrastCore } from "../calculators/contrast.mjs";
 
 const formatter = new Intl.NumberFormat("ru-RU", {
   minimumFractionDigits: 1, maximumFractionDigits: 1, useGrouping: false
@@ -15,9 +15,73 @@ const metrics = [
   ["total-time", "totalTime", " с", format]
 ];
 
-export function setupContrast(section, { contrast: settings, title }) {
+const injectorTable = `
+      <table class="injector">
+        <caption>Программа инжектора</caption>
+        <thead>
+          <tr><th scope="col">Фаза</th><th scope="col">Объём</th><th scope="col">Скорость</th><th scope="col">Время</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Контраст</th>
+            <td id="contrast-volume">—</td>
+            <td rowspan="2" title="Одинаковая скорость в обеих фазах" id="injection-flow">—</td>
+            <td id="contrast-time">—</td>
+          </tr>
+          <tr>
+            <th scope="row">Физраствор</th>
+            <td id="saline-volume">—</td>
+            <td id="saline-time">—</td>
+          </tr>
+        </tbody>
+        <tfoot>
+          <tr><th scope="row" colspan="3">Общее время введения</th><td id="total-time">—</td></tr>
+        </tfoot>
+      </table>`;
+
+function mountAccess(section) {
   const access = section.closest("#study").querySelector("[data-venous-access]");
-  const updateAccess = globalThis.RH_VENOUS_ACCESS.mount(access, contrastCore);
+  return globalThis.RH_VENOUS_ACCESS.mount(access, contrastCore);
+}
+
+export function setupFixedVolumeContrast(section, { contrast: settings, title }) {
+  const updateAccess = mountAccess(section);
+  section.insertAdjacentHTML("beforeend", `
+    <div class="fields">
+      <div>
+        <label for="contrast-flow">Скорость обеих фаз, мл/с</label>
+        <input id="contrast-flow" type="text" inputmode="decimal" autocomplete="off" aria-describedby="contrast-feedback">
+      </div>
+    </div>
+    <p class="feedback muted" id="contrast-feedback" role="status"></p>
+    ${injectorTable}
+  `);
+  const field = section.querySelector("#contrast-flow");
+  const feedback = section.querySelector("#contrast-feedback");
+  const fields = metrics.map(([id, ...metric]) => [section.querySelector("#" + id), ...metric]);
+  const range = settings.flowRange.map(contrastCore.formatMeasure).join("–");
+
+  function update() {
+    const { invalidFlow, result } = calculateFixedVolumeContrast(field.value, settings);
+    field.setAttribute("aria-invalid", String(invalidFlow));
+    feedback.classList.toggle("error", invalidFlow);
+    feedback.textContent = invalidFlow ? "Введите скорость в диапазоне " + range + " мл/с."
+      : result ? "Сверьте пригодность венозного доступа для выбранной скорости."
+      : "Укажите скорость в диапазоне " + range + " мл/с.";
+    for (const [output, key, unit, render] of fields) {
+      const value = result?.[key] ?? settings[key];
+      const formatValue = key === "flow" ? contrastCore.formatMeasure : render;
+      output.textContent = value === undefined ? "—" : formatValue(value) + unit;
+    }
+    updateAccess([{ title, flow: result?.flow }]);
+  }
+  field.addEventListener("input", update);
+  window.addEventListener("pageshow", update);
+  update();
+}
+
+export function setupContrast(section, { contrast: settings, title }) {
+  const updateAccess = mountAccess(section);
   const protocol = contrastCore.protocols[settings.protocol];
   const fieldNote = protocol?.fieldNote;
   const description = "contrast-feedback" + (fieldNote ? " contrast-field-note" : "");
@@ -44,29 +108,7 @@ export function setupContrast(section, { contrast: settings, title }) {
       ${fieldNote ? '<p class="mini-note" id="contrast-field-note"></p>' : ""}
       <p class="feedback muted" id="contrast-feedback" role="status"></p>
       ${settings.protocol === "pe" ? '<div id="contrast-result-status" role="status" aria-atomic="true"></div>' : ""}
-      ${settings.coefficients ? '<div class="w-out" role="status"><span class="w-hint">Объём контраста</span><span id="contrast-volume" class="w-num">—</span></div>' : `
-      <table class="injector">
-        <caption>Программа инжектора</caption>
-        <thead>
-          <tr><th scope="col">Фаза</th><th scope="col">Объём</th><th scope="col">Скорость</th><th scope="col">Время</th></tr>
-        </thead>
-        <tbody>
-          <tr>
-            <th scope="row">Контраст</th>
-            <td id="contrast-volume">—</td>
-            <td rowspan="2" title="Одинаковая скорость в обеих фазах" id="injection-flow">—</td>
-            <td id="contrast-time">—</td>
-          </tr>
-          <tr>
-            <th scope="row">Физраствор</th>
-            <td id="saline-volume">—</td>
-            <td id="saline-time">—</td>
-          </tr>
-        </tbody>
-        <tfoot>
-          <tr><th scope="row" colspan="3">Общее время введения</th><td id="total-time">—</td></tr>
-        </tfoot>
-      </table>`}
+      ${settings.coefficients ? '<div class="w-out" role="status"><span class="w-hint">Объём контраста</span><span id="contrast-volume" class="w-num">—</span></div>' : injectorTable}
       ${protocol ? `<p class="mini-note" id="contrast-bmi" role="status" hidden></p>
         <p class="mini-note" id="contrast-notice" role="status" hidden></p>` : ""}
       <ul class="warnings" id="contrast-warnings" aria-live="polite" hidden></ul>

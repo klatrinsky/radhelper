@@ -36,6 +36,7 @@ const widgetSettings = {
   egfr: ["egfr", { notifyAt: nonNegative, goodAbove: nonNegative, mediumAt: nonNegative }],
   "contrast-cta": ["contrast", { intro: text, protocol: value => Object.hasOwn(contrastCore.protocols, value) }],
   "contrast-local": ["contrast", { intro: text, concentrations, validWeight: pair, maxVolume: positive }],
+  "contrast-fixed-volume": ["contrast", { volume: positive, saline: positive, flowRange: pair }],
   "quality-legs": ["quality", {
     acceptableHU: Number.isFinite, goodHU: Number.isFinite, maxInputHU: Number.isFinite,
     messages: object, weakChecks: values => Array.isArray(values) && values.every(item =>
@@ -77,6 +78,9 @@ function validateWidget(widget, study, fail) {
       .some(value => value !== undefined && typeof value !== "boolean")) {
     fail("egfr", "настройки включения границ должны быть логическими значениями");
   }
+  if (widget === "contrast-fixed-volume" && settings.flowRange[0] >= settings.flowRange[1]) {
+    fail("contrast.flowRange", "границы скорости должны возрастать");
+  }
   if (widget === "contrast-local") {
     const within = (range, bounds) => pair(range) && range[0] < range[1] &&
       range[0] >= bounds[0] && range[1] <= bounds[1];
@@ -114,6 +118,11 @@ function validateWidget(widget, study, fail) {
           !digits(region.digits)) {
         fail("dose.regions." + key, "ожидаются название, фантом, положительный коэффициент и точность подписи");
       }
+    }
+    if (settings.recordedPhantoms !== undefined &&
+        (!Array.isArray(settings.recordedPhantoms) || !settings.recordedPhantoms.every(text) ||
+        !Object.values(settings.regions).every(region => settings.recordedPhantoms.includes(region.ph)))) {
+      fail("dose.recordedPhantoms", "в списке должны быть фантомы всех выбранных областей");
     }
     const keys = new Set();
     let hasDefault = false;

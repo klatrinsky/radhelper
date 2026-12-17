@@ -3,11 +3,13 @@ export function effectiveDose(dlp, coefficient) {
   return dlp * coefficient;
 }
 
-export function validDlp(raw, maxDlp) {
+export function validDoseValue(raw, max = Infinity) {
   if (!/^\d+(\.\d+)?$/.test(raw)) return false;
   const value = Number(raw);
-  return Number.isFinite(value) && value > 0 && value <= maxDlp;
+  return Number.isFinite(value) && value > 0 && value <= max;
 }
+
+export const validDlp = (raw, maxDlp) => validDoseValue(raw, maxDlp);
 
 export const dec = (value, digits) => value.toFixed(digits).replace(".", ",");
 // Все вызовы относятся к положительному DLP и коэффициенту.

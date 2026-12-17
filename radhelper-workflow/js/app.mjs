@@ -1,5 +1,5 @@
 import { $ } from "./dom.mjs";
-import { catalog } from "./catalog.mjs";
+import { loadCatalog } from "./catalog.mjs";
 
 function hashTarget() {
   try {
@@ -46,11 +46,13 @@ async function showCatalog(message) {
   const status = $("catalog-status");
   status.hidden = !message;
   status.textContent = message || "";
-  renderCatalog();
+  renderCatalog(catalog);
 }
 
 const params = new URLSearchParams(location.search);
 const site = window.RH_SITE;
+const includeDrafts = !site && ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+const catalog = await loadCatalog({ includeDrafts });
 const fixedCard = site?.entry.startsWith("card:") ? site.entry.slice("card:".length) : null;
 const studyId = fixedCard ?? params.get("study") ?? params.get("protocol");
 const record = catalog.find(study => study.id === studyId);
@@ -65,7 +67,7 @@ if (record) {
     const heading = $("study-title").parentElement;
     heading.classList.add("rh-share-heading");
     window.RH_SHARE.mount(heading, () => site?.publicUrl("card:" + record.id) ||
-      "/radhelper-workflow/cards/" + encodeURIComponent(record.id) + "/", $("study"));
+      new URL("?study=" + encodeURIComponent(record.id), location.href).href, $("study"));
     setupNavigation();
   } catch (error) {
     console.error(error);

@@ -1,7 +1,7 @@
 const { expect, test } = require('@playwright/test');
 
 const areas = [
-  ['Голова', ['ct-brain', 'ct-sinus']],
+  ['Голова', ['ct-brain', 'ct-sinus', 'ct-perfusion']],
   ['Шея', ['ct-neck', 'cta-bca']],
   ['Грудная клетка', ['cta-pulmonary', 'cta-aorta-thoracic']],
   ['Живот', ['ct-enterography', 'cta-aorta-abdominal']],
@@ -15,7 +15,8 @@ async function activate(locator, hasTouch) {
 }
 
 test('схема открывает все карты через выбор зоны мышью или касанием', async ({ page, baseURL, hasTouch }) => {
-  const { catalog } = await import('../js/catalog.mjs');
+  const { loadCatalog } = await import('../js/catalog.mjs');
+  const catalog = await loadCatalog({ includeDrafts: true });
   const origin = new URL(baseURL).origin;
   const external = [];
   await page.route('**/*', route => {

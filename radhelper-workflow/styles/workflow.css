@@ -158,6 +158,10 @@ html:has(#figure-viewer[open]) { overflow: hidden; }
 .quality-options legend { padding: 0; font-size: .88rem; font-weight: 620; }
 .quality-options label { display: inline-flex; align-items: center; min-height: 44px; margin: 0 10px 0 0; }
 .quality-options input { min-height: 0; margin: 0 6px 0 0; padding: 0; accent-color: var(--accent); }
+.catalog-search input { display: block; width: min(100%, 28rem); }
+#catalog-search-status:empty { margin: 0; }
+.perfusion-examples { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; }
+.perfusion-diagram img { display: block; width: 100%; height: auto; }
 #quality-verdict { padding: 8px 0; font-size: .89rem; }
 #quality-verdict[data-tone="idle"] { color: var(--muted); }
 #quality-verdict:is(.ok-tone, .warn-tone, .bad-tone) { padding-inline: 10px; }
@@ -172,6 +176,9 @@ html:has(#figure-viewer[open]) { overflow: hidden; }
 #quality-verdict ol { padding-inline-start: 20px; margin-bottom: 0; }
 .dose .w-rows { display: grid; gap: 6px; margin: 8px 0; }
 .dose .w-row { display: grid; grid-template-columns: minmax(0, 1fr) minmax(72px, 115px) auto auto; gap: 6px; align-items: center; }
+.dose .w-row-with-ctdi { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr) repeat(2, minmax(0, 1fr)) auto; align-items: end; }
+.dose .w-row-with-ctdi .w-field { min-width: 0; margin: 0; }
+.dose .w-row-with-ctdi .w-del { grid-column: -2; }
 .dose .pulmonary-dose-row { grid-template-columns: max-content minmax(0, 116px) auto; }
 .dose .w-input { width: 100%; min-width: 0; }
 .dose .w-unit, .dose .w-rule, .dose .w-small { color: var(--muted); font-size: .88rem; }
@@ -194,6 +201,9 @@ html:has(#figure-viewer[open]) { overflow: hidden; }
   .roi-grid img { max-width: 300px; }
   [data-layout="legs"] .dose .w-row { grid-template-columns: minmax(0, 1fr) auto auto; }
   .dose .w-sel { grid-column: 1 / -1; }
+  .dose .w-row-with-ctdi { grid-template-columns: repeat(2, minmax(0, 1fr)) auto; }
+  .dose .w-row-with-ctdi .w-phantom { display: block; }
+  .dose .w-row-with-ctdi .w-field:has(.w-phantom) { grid-column: 1 / -1; }
 }
 @media (max-width: 410px) {
   html { --anchor-offset-min: 105px; }

@@ -51,3 +51,9 @@ export const catalog = [
     load: () => import("../studies/cta-aorta-full.mjs")
   }
 ];
+
+export async function loadCatalog({ includeDrafts } = {}) {
+  if (!includeDrafts) return catalog;
+  const { drafts } = await import("../drafts/catalog.mjs");
+  return [...catalog, ...drafts];
+}

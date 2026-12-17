@@ -1,5 +1,5 @@
 import { node } from "../dom.mjs";
-import { setupContrast } from "./contrast.mjs";
+import { setupContrast, setupFixedVolumeContrast } from "./contrast.mjs";
 import { setupEgfr } from "./egfr.mjs";
 import { setupTableDose } from "./dose-table.mjs";
 import { setupFixedDose } from "./dose-fixed.mjs";
@@ -20,6 +20,7 @@ export const widgets = new Map([
   ["egfr", (section, study) => setupEgfr(section, study.egfr)],
   ["contrast-cta", setupContrast],
   ["contrast-local", setupContrast],
+  ["contrast-fixed-volume", setupFixedVolumeContrast],
   ["quality-legs", (section, study) => setupLegQuality(study.quality)],
   ["quality-pulmonary", (section, study) => setupPulmonaryQuality(study.quality)],
   ["quality-checklist", section => setupChecklist(section)],

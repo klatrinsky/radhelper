@@ -184,6 +184,13 @@ test('главная скачивает полную сборку Pages для �
   await expect(viewer).toBeVisible();
   await expect(viewer.locator('svg image')).toHaveAttribute('href', './illustrations/ct-brain/position.webp');
 
+  expect(site.downloaded.filter(path => path.startsWith('radhelper-workflow/') && /drafts\/|ct-perfusion/.test(path)))
+    .toEqual([]);
+  await offline.goto(site.url + 'radhelper-workflow/?study=ct-perfusion');
+  await expect(offline.locator('#catalog-status')).toHaveText('Технологическая карта не найдена.');
+  await offline.getByRole('searchbox', { name: 'Поиск технологических карт' }).fill('перфузия');
+  await expect(offline.locator('#catalog-search-status')).toHaveText('Карты не найдены.');
+
   await offline.goto(site.url + '?protocol=ct-spine-lumbar');
   await offline.getByText('Схема дисков', { exact: true }).click();
   await expect(offline.locator('[data-disc-level="L4–L5"] [data-disc-canal-area]')).toHaveValue('');
@@ -294,6 +301,11 @@ test('страницы публичного каталога показываю�
     ['radhelper-workflow/cards/ct-brain/', 'КТ головного мозга без контрастирования', '#sources a'],
   ];
   try {
+    for (const path of ['radhelper-workflow/cards/ct-perfusion/',
+      'radhelper-workflow/drafts/ct-perfusion/study.mjs',
+      'radhelper-workflow/drafts/ct-perfusion/illustrations/position.webp']) {
+      expect((await reader.request.get(site.url + path)).status()).toBe(404);
+    }
     for (const [path, heading, selector] of checks) {
       expect((await reader.goto(site.url + path)).status()).toBe(200);
       await expect(reader.locator('h1')).toHaveText(heading);

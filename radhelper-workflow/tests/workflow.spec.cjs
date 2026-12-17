@@ -27,7 +27,8 @@ async function computedBackgroundColor(page, color) {
 }
 
 test('каталог ведёт к зарегистрированным картам, доступен возврат и обрабатывается неизвестный адрес', async ({ page }) => {
-  const { catalog } = await import('../js/catalog.mjs');
+  const { loadCatalog } = await import('../js/catalog.mjs');
+  const catalog = await loadCatalog({ includeDrafts: true });
   const errors = recordErrors(page);
   await page.goto('./');
   await expect(page.locator('#catalog a')).toHaveCount(catalog.length);
@@ -40,9 +41,10 @@ test('каталог ведёт к зарегистрированным карт
     await page.goto('./?protocol=' + id + '#after');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
     const after = page.locator('#after');
-    const afterTitles = id === 'ct-enterography'
-      ? ['Контроль качества', 'Типичные технические ошибки', 'Лучевая нагрузка']
-      : ['Контроль качества', 'Лучевая нагрузка'];
+    const afterTitles = {
+      'ct-enterography': ['Контроль качества', 'Типичные технические ошибки', 'Лучевая нагрузка'],
+      'ct-perfusion': ['Постобработка и передача', 'Контроль качества', 'Лучевая нагрузка'],
+    }[id] || ['Контроль качества', 'Лучевая нагрузка'];
     if (id === 'ct-enterography') {
       for (const check of await page.locator('#oral-checklist input').all()) await check.check();
       await expect(page.locator('#during #scan')).toBeVisible();
@@ -54,7 +56,7 @@ test('каталог ведёт к зарегистрированным карт
     await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Технологические карты');
   }
   await page.goto('./?study=unknown');
-  await expect(page.getByRole('status')).toHaveText('Технологическая карта не найдена.');
+  await expect(page.locator('#catalog-status')).toHaveText('Технологическая карта не найдена.');
   expect(errors).toEqual([]);
 });
 
