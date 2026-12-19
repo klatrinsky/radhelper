@@ -210,8 +210,11 @@ test('опубликованные метки используют даты из
   await expect(page.locator('#newsArchive')).toContainText('Котик в логотипе LabHelper');
   await page.clock.setFixedTime(new Date('2026-12-05T12:00:00Z'));
   await page.goto('/?lab');
-  await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveText('Обновлено');
+  await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveCount(0);
   await expect(badge(under(page, '.lab-workflow-entry', 'tool:radhelper-workflow'))).toHaveText('Новое');
+  await page.clock.setFixedTime(new Date('2026-12-19T12:00:00Z'));
+  await page.reload();
+  await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveText('Обновлено');
 });
 
 test('самостоятельные инструменты используют те же даты и сохраняют имена заголовков', async ({ page }) => {
