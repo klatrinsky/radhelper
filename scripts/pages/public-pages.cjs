@@ -3,6 +3,7 @@ const { dirname, join, relative } = require('node:path');
 const { runInNewContext } = require('node:vm');
 const components = require('../../assets/js/components.js');
 const footerLinks = require('../../radhelper-workflow/js/footer-links.js');
+const projectTasks = require('../../assets/js/project-tasks.js');
 const { catalog } = require('../../radhelper-workflow/js/catalog.mjs');
 const { studyMarkup } = require('../../radhelper-workflow/js/study-markup.mjs');
 const { validateStudy } = require('../../radhelper-workflow/js/validate-study.mjs');
@@ -44,7 +45,7 @@ function writePublicPages(output) {
 
   const browser = {};
   browser.window = browser;
-  for (const script of ['assets/js/loader.js', 'assets/js/markdown.js', 'assets/js/findings.js',
+  for (const script of ['assets/js/loader.js', 'assets/js/markdown.js', 'assets/js/findings.js', 'assets/js/publication.js',
     ...venousAccessScripts, 'assets/js/widgets.js', 'assets/js/renal-mass.js', 'assets/js/feedback.js']) {
     runInNewContext(read(script), browser, { filename: script });
   }
@@ -76,6 +77,8 @@ function writePublicPages(output) {
       description: 'Расчёт объёма контраста и дозы, технологические карты КТ и памятки для рентгенолаборантов.' },
     workflow: { path: 'radhelper-workflow/', heading: 'Технологические карты', title: 'Технологические карты КТ — RadHelper Workflow',
       description: 'Каталог экспериментальных технологических карт КТ с этапами исследования, схемами и калькуляторами.' },
+    'html:tasks': { path: 'pages/tasks.html', heading: 'Задачи и предложения', title: 'Задачи и предложения — RadHelper',
+      description: 'Задачи по итогам обратной связи о RadHelper и их текущий статус.' },
   };
   const protocols = Object.create(null);
   function addTools(items, group = items) {
@@ -372,7 +375,12 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
   }
 
   for (const [id, page] of Object.entries(pages)) {
-    if (id.startsWith('html:')) write(page.path, decorate(read(page.path), id, { runtime: false, prefix: '../' }));
+    if (id === 'html:tasks') {
+      const html = replace(read(page.path), projectTasks.marker,
+        projectTasks.render(read('content/tasks.md'), browser.RH_PUBLICATION.startOf))
+        .replace(/<script defer src="\.\.\/assets\/js\/(publication|project-tasks)\.js"><\/script>\n/g, '');
+      write(page.path, decorate(html, id, { runtime: false, prefix: '../' }));
+    } else if (id.startsWith('html:')) write(page.path, decorate(read(page.path), id, { runtime: false, prefix: '../' }));
     else write(page.path + 'index.html', id === 'workflow' || page.card ? workflowPage(id, page) : radPage(id, page));
   }
   for (const id of demos) {

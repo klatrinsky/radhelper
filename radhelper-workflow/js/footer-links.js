@@ -22,6 +22,9 @@
         <path d="M4 9h12v4a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Zm12 1h2a2.5 2.5 0 0 1 0 5h-2.4M3 21h16M8 3v3m4-3v3"/>
       </svg>
     </a>
+    <a href="https://t.me/Rentgenovich_Community" target="_blank" rel="noopener" aria-label="Сообщество Рентгеновича в Telegram">
+      <img src="${workflowPath}illustrations/rentgenovich-community.jpg" width="22" height="22" alt="">
+    </a>
   </nav>`;
   }
 

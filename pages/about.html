@@ -12,27 +12,9 @@
 <link rel="stylesheet" href="../radhelper-workflow/styles/palette.css">
 <link rel="stylesheet" href="../radhelper-workflow/styles/footer-links.css">
 <script defer src="../radhelper-workflow/js/footer-links.js"></script>
+<link rel="stylesheet" href="../assets/css/project-page.css">
 <style>
-  :root { color-scheme: light; }
-  @media (prefers-color-scheme: dark) {
-    :root:not([data-theme="light"]) { color-scheme: dark; }
-  }
-  :root[data-theme="dark"] { color-scheme: dark; }
-  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.6 system-ui, sans-serif; }
-  .wrap { max-width: 760px; margin-inline: auto; padding-inline: 20px; }
-  header { background: var(--card); border-bottom: 1px solid var(--line); }
-  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding-block: var(--rh-nav-padding); }
-  a { color: var(--accent); }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-  main.wrap { padding-block: clamp(24px, 5vw, 48px) 40px; }
-  section + section { margin-top: 32px; }
-  h1, h2, h3 { margin: 0; line-height: 1.25; }
-  h1 { font-size: clamp(1.75rem, 5vw, 2.5rem); letter-spacing: -.035em; }
-  h2 { font-size: 1.25rem; }
-  h3 { font-size: 1.05rem; }
-  p { margin: 12px 0 0; }
   .team { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: 12px; margin-top: 12px; }
-  .member { padding: 16px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
   .member-meta { color: var(--muted); font-size: .9rem; margin-top: 4px; }
   .member-contacts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
   .member-contacts a {
@@ -40,6 +22,8 @@
     border: 1px solid var(--line); border-radius: 7px; font-size: .875rem; font-weight: 650; text-decoration: none;
   }
   .member-contacts a:hover { background: var(--head); }
+  .partner-heading { display: flex; align-items: center; gap: 12px; }
+  .partner-heading img { flex: none; border-radius: 50%; }
   .faq { margin-top: 12px; border-top: 1px solid var(--line); }
   .faq details { border-bottom: 1px solid var(--line); }
   .faq summary { cursor: pointer; font-weight: 600; padding: 11px 8px; }
@@ -47,8 +31,6 @@
   .faq p { margin: 0; padding: 2px 8px 0; }
   .faq p + p { padding-top: 8px; }
   .faq p:last-child { padding-bottom: 14px; }
-  footer { padding-block: 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: .875rem; }
-  .footer-meta { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
 </style>
 </head>
 <body>
@@ -69,7 +51,7 @@
   <section aria-labelledby="team-title">
     <h2 id="team-title">Команда проекта</h2>
     <div class="team">
-      <article class="member">
+      <article class="project-card">
         <h3>Круглов Егор Александрович</h3>
         <p class="member-meta">Врач-рентгенолог</p>
         <p class="member-meta">Автор проекта</p>
@@ -78,12 +60,28 @@
           <a href="mailto:klatrinsky@gmail.com" aria-label="Email Егора Круглова">Email</a>
         </div>
       </article>
-      <article class="member">
+      <article class="project-card">
         <h3>Ясаков Сергей Олегович</h3>
         <p class="member-meta">Врач-рентгенолог</p>
         <p class="member-meta">Соавтор проекта</p>
         <div class="member-contacts">
           <a href="https://t.me/Hellfly" aria-label="Telegram Сергея Ясакова">Telegram</a>
+        </div>
+      </article>
+    </div>
+  </section>
+  <section aria-labelledby="partners-title">
+    <h2 id="partners-title">Партнёры проекта</h2>
+    <div class="team">
+      <article class="project-card">
+        <div class="partner-heading">
+          <img src="../radhelper-workflow/illustrations/rentgenovich-community.jpg" width="64" height="64" alt="">
+          <h3>Сообщество Рентгеновича</h3>
+        </div>
+        <p>Сообщество Рентгеновича — Telegram-сообщество рентгенолаборантов и врачей-рентгенологов. Вместе с сообществом мы организуем независимое практическое тестирование RadHelper. Коллеги проверяют технологические карты КТ и калькуляторы в своей работе и делятся замечаниями по точности и удобству инструментов.</p>
+        <div class="member-contacts">
+          <a href="https://t.me/Rentgenovich_Community">Перейти в Telegram</a>
+          <a href="tasks.html">Задачи и предложения</a>
         </div>
       </article>
     </div>

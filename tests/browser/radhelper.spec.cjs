@@ -1,6 +1,8 @@
 const { test, expect } = require('@playwright/test');
 
 const brainProtocol = '/?protocol=ct-brain-short';
+const communityUrl = 'https://t.me/Rentgenovich_Community';
+const communityLinkName = 'Сообщество Рентгеновича в Telegram';
 const findingsLabel = 'Дополнительные находки';
 const ventricles = page => page.locator('[data-update-target="toggle:расширение желудочков"]');
 const evansMeasurements = page => page.locator('summary[data-update-target="details:Измерения для индекса Эванса"]');
@@ -98,12 +100,13 @@ test('Логотип LabHelper ведёт на главную из памято�
   }
 });
 
-test('подвал показывает условия и четыре подписанные иконки в одном ряду', async ({ page }) => {
+test('подвал показывает условия и пять подписанных иконок в одном ряду', async ({ page }) => {
   const destinations = [
     ['Telegram автора проекта', 'https://t.me/klatrinsky'],
     ['Канал "Ретро-радиология"', 'https://t.me/retro_radiology'],
     ['Письмо автору', 'mailto:klatrinsky@gmail.com'],
     ['Угостить автора кофе', 'https://pay.cloudtips.ru/p/3ed27ea0'],
+    [communityLinkName, communityUrl],
   ];
   const footer = page.getByRole('contentinfo');
   const contacts = footer.getByRole('navigation', { name: 'Контакты и поддержка проекта' });
@@ -120,8 +123,8 @@ test('подвал показывает условия и четыре подп�
       notice,
       '© 2026 Е. А. Круглов · О проекте · Условия использования RadHelper',
     ]);
-    await expect(footer.getByRole('link')).toHaveCount(6);
-    await expect(contacts.locator('img')).toHaveJSProperty('naturalWidth', 108);
+    await expect(footer.getByRole('link')).toHaveCount(7);
+    await expect(contacts.locator('img').first()).toHaveJSProperty('naturalWidth', 108);
 
     const bounds = await contacts.getByRole('link').evaluateAll(links =>
       links.map(link => {
@@ -207,6 +210,12 @@ test('страница «О проекте» открывается из обе�
     await expect(page).toHaveURL('/pages/about.html');
     await expect(page.getByRole('heading', { level: 1, name: 'О проекте' })).toBeVisible();
     await expect(page.getByRole('heading', { name: 'Команда проекта' })).toBeVisible();
+    const partners = page.getByRole('region', { name: 'Партнёры проекта' });
+    await expect(page.locator('section[aria-labelledby="team-title"] + section')).toHaveAttribute('aria-labelledby', 'partners-title');
+    await expect(partners.getByRole('heading', { name: 'Сообщество Рентгеновича' })).toBeVisible();
+    await expect(partners.locator('img')).toBeVisible();
+    await expect(partners.locator('img')).toHaveJSProperty('naturalWidth', 640);
+    await expect(partners.getByRole('link', { name: 'Перейти в Telegram' })).toHaveAttribute('href', communityUrl);
     const questions = page.locator('.faq details');
     await expect(questions).toHaveCount(11);
     await expect(page.locator('.faq details[open]')).toHaveCount(0);
@@ -240,8 +249,19 @@ test('общие иконки подвала видны на главных, в 
     for (const route of routes) {
       await page.goto(route);
       await expect(contacts, route).toBeVisible();
-      await expect(links).toHaveCount(4);
-      await expect(contacts.locator('img')).toHaveJSProperty('naturalWidth', 108);
+      await expect(links).toHaveCount(5);
+      const community = contacts.getByRole('link', { name: communityLinkName, exact: true });
+      await expect(community).toHaveAttribute('href', communityUrl);
+      await expect(community.locator('img')).toHaveJSProperty('naturalWidth', 640);
+      await expect(contacts).toHaveCSS('gap', '8px');
+      const bounds = await links.evaluateAll(items =>
+        items.map(link => link.getBoundingClientRect().toJSON())
+      );
+      for (const box of bounds) {
+        expect(box.top, route).toBe(bounds[0].top);
+        expect(box.left, route).toBeGreaterThanOrEqual(0);
+        expect(box.right, route).toBeLessThanOrEqual(page.viewportSize().width);
+      }
       for (const link of await links.all()) {
         await expect(link).toHaveCSS('color', colorScheme === 'dark' ? 'rgb(127, 178, 238)' : 'rgb(29, 95, 168)');
         await expect(link).toHaveCSS('width', '44px');

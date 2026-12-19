@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../radhelper-workflow/js/theme.js"></script>
+<meta name="color-scheme" content="light dark">
+<title>Задачи и предложения — RadHelper</title>
+<link rel="icon" href="../assets/icons/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/css/brand.css">
+<link rel="stylesheet" href="../radhelper-workflow/styles/palette.css">
+<link rel="stylesheet" href="../assets/css/project-page.css">
+<link rel="stylesheet" href="../radhelper-workflow/styles/footer-links.css">
+<script defer src="../radhelper-workflow/js/footer-links.js"></script>
+<script defer src="../assets/js/publication.js"></script>
+<script defer src="../assets/js/project-tasks.js"></script>
+<style>
+  #project-tasks { margin-top: 24px; }
+  .task-list { display: grid; gap: 12px; }
+  .task-list article { overflow-wrap: anywhere; scroll-margin-top: 16px; }
+  .task-list article:is(:target, .task-target) { border-color: var(--accent); }
+  .task-list h2 { font-size: 1.05rem; }
+  .task-meta { color: var(--muted); font-size: .9rem; margin-top: 4px; }
+  .task-status-progress { color: var(--accent); }
+  .task-status-review { color: var(--warn); }
+  .task-status-done { color: var(--good); }
+</style>
+</head>
+<body>
+<header>
+  <nav class="wrap" aria-label="Разделы проекта">
+    <a class="rh-logo rh-nav-logo" href="../#radhelper" aria-label="На главную RadHelper"><img src="../assets/img/brand-slice.png" alt=""><b class="rh-wordmark">Rad<em>Helper</em></b></a>
+    <a href="about.html">О проекте</a>
+  </nav>
+</header>
+<main class="wrap">
+  <h1>Задачи и предложения</h1>
+  <p>Задачи по итогам обратной связи о RadHelper и их текущий статус.</p>
+  <div id="project-tasks"><p><a href="../content/tasks.md">Список задач в Markdown</a></p></div>
+</main>
+<footer>
+  <div class="wrap">
+    <div class="footer-meta"><span>© 2026 Е. А. Круглов</span><a href="terms.html">Условия использования</a></div>
+    <div data-footer-links></div>
+  </div>
+</footer>
+</body>
+</html>

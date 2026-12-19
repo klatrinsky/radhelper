@@ -36,7 +36,7 @@ test('Pages публикует весь открытый каталог и со�
     });
     const { catalog } = await import('../radhelper-workflow/js/catalog.mjs');
     const cards = catalog.map(({ id }) => 'radhelper-workflow/cards/' + id + '/');
-    const expected = new Set(['', 'lab/', 'radhelper-workflow/', ...Array.from(tools.values(), ([path]) => path),
+    const expected = new Set(['', 'lab/', 'radhelper-workflow/', 'pages/tasks.html', ...Array.from(tools.values(), ([path]) => path),
       ...guides.map(guide => guide.path), ...cards]);
 
     const origin = 'https://' + read('CNAME').trim();
@@ -119,6 +119,9 @@ test('Pages публикует весь открытый каталог и со�
       if (user !== 'врач') assert.ok(catalogLinks.get('lab/').has(origin + '/' + path + (user === 'оба' ? '?lab' : '')), path);
     }
     for (const path of cards) assert.ok(catalogLinks.get('radhelper-workflow/').has(origin + '/' + path), path);
+    for (const home of ['', 'lab/']) assert.ok(catalogLinks.get(home).has(origin + '/pages/tasks.html'));
+    assert.match(read('pages/tasks.html'), /<div id="project-tasks" class="task-list">/);
+    assert.doesNotMatch(read('pages/tasks.html'), /src="[^"]*project-tasks\.js"/);
     for (const id of ['disc-location', 'leg-arteries', 'lung-segments']) {
       assert.match(read('pages/' + id + '.html'), /<meta name="robots" content="noindex">/);
       assert.doesNotMatch(read('pages/' + id + '.html'), /<meta property="og:/);
