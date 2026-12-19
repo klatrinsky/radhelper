@@ -26,8 +26,11 @@
   .task-status-progress { color: var(--accent); }
   .task-status-review { color: var(--warn); }
   .task-status-done { color: var(--good); }
-  .task-actions:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
-  .task-actions button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font: inherit; cursor: pointer; }
+  .task-contacts { margin-top: 24px; }
+  .task-contact-links, .task-actions:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .task-contact-links a, .task-actions button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font: inherit; cursor: pointer; }
+  .task-contact-links a { text-decoration: none; }
+  .task-contact-links a:hover { text-decoration: underline; }
   .task-accept, .task-accept-result { color: var(--good); }
   .task-accept-result:empty { display: none; }
   .task-actions .task-feedback { color: var(--warn); }
@@ -44,6 +47,14 @@
   <h1>Задачи и предложения</h1>
   <p>Задачи по итогам обратной связи о RadHelper и их текущий статус.</p>
   <div id="project-tasks"><p><a href="../content/tasks.md">Список задач в Markdown</a></p></div>
+  <section class="task-contacts" aria-labelledby="task-contacts-title">
+    <p id="task-contacts-title">Хотите добавить свою задачу и внести предложение?</p>
+    <div class="task-contact-links">
+      <a href="https://forms.yandex.ru/u/6af97c1c28697b37675d7d79/">Открыть Яндекс Форму</a>
+      <a href="mailto:klatrinsky@gmail.com">Написать на почту</a>
+      <a href="https://t.me/klatrinsky">Написать в Telegram</a>
+    </div>
+  </section>
 </main>
 <footer>
   <div class="wrap">

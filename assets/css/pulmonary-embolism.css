@@ -39,3 +39,5 @@
 .pe-clot-age, .pe-confirm { margin-block: 4px; }
 .pulmonary-embolism .pe-checks label:has(input:disabled) { color: var(--muted); }
 .pe-ratio:not(:empty) { display: block; margin-top: 6px; }
+
+.pulmonary-embolism .pe-checks label[hidden] { display: none; }

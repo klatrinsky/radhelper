@@ -251,7 +251,7 @@ test('вариант ТЭЛА группируется с нормой и пер
   await expect(impression(page)).toBeInViewport({ ratio: 1 });
   const scrollPosition = await page.evaluate(() => window.scrollY);
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toBe([acute, chronic, ...findings].join('\n'));
+  await expect.poll(() => clipboard(page)).toBe([acute, chronic, ...findings, 'PE-RADS 4/E'].join('\n'));
   await reportAtConclusion(page).click();
   await expect.poll(() => clipboard(page)).toContain('Дефект наполнения в правой лёгочной артерии с частичной обтурацией просвета (признаки острой тромбоэмболии).');
   const copied = await clipboard(page);
@@ -269,7 +269,7 @@ test('вариант ТЭЛА группируется с нормой и пер
 
   await second.getByRole('button', { name: 'Удалить локализацию' }).click();
   await impression(page).click();
-  await expect.poll(() => clipboard(page)).toBe([acute, ...findings].join('\n'));
+  await expect.poll(() => clipboard(page)).toBe([acute, ...findings, 'PE-RADS 4'].join('\n'));
   await reset(page).click();
   await resetConfirmation(page).getByRole('button', { name: 'Сбросить форму', exact: true }).click();
   await expect(first.getByRole('combobox', { name: 'Локализация', exact: true })).toHaveValue('');
@@ -336,4 +336,42 @@ test('калькулятор ПЖ/ЛЖ применяет порог до окр
   await expect(source).toHaveAttribute('href', /^https:\/\/www\.acr\.org\/.*\/PE-RADS$/);
   await expect(hints.getByRole('link', { name: /Таблица категорий ACR/ })).toHaveAttribute('href', /PE-RADS-Assessment-Categories\.pdf$/);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
+test('PE-RADS учитывает качество, уровень острого эмбола и достоверные модификаторы', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(embolismUrl);
+  const conclusion = page.getByRole('region', { name: 'Заключение' });
+  const quality = page.locator('[name=quality]');
+  const locations = page.locator('[name=location]');
+  const types = page.locator('[name=character]');
+  const code = value => expect(conclusion).toContainText('PE-RADS ' + value);
+  await expect(conclusion).not.toContainText('PE-RADS');
+  for (const value of ['0', '0L', 'N']) {
+    await quality.selectOption(value);
+    await impression(page).click();
+    await expect.poll(() => clipboard(page)).toMatch(new RegExp('\\nPE-RADS ' + value + '$'));
+  }
+  await locations.first().selectOption('в субсегментарных артериях слева');
+  await expect(conclusion).not.toContainText('PE-RADS');
+  await types.first().selectOption('acute');
+  await code('1');
+  await page.getByRole('button', { name: 'Добавить локализацию' }).click();
+  await locations.nth(1).selectOption('в сегментарных артериях справа');
+  await types.nth(1).selectOption('acute');
+  await code('2');
+  await locations.nth(1).selectOption('в междолевой артерии справа');
+  await code('3');
+  await locations.first().selectOption('в правой лёгочной артерии');
+  await types.first().selectOption('uncertain');
+  await expect(conclusion).not.toContainText('PE-RADS');
+  await types.first().selectOption('chronic');
+  await code('3/E');
+  await page.getByLabel('Диаметр ПЖ, мм').fill('40');
+  await page.getByLabel('Диаметр ЛЖ, мм').fill('40');
+  await page.getByLabel('Тромб в правых камерах сердца').check();
+  await code('3/E/RV+/T+');
+  await page.getByLabel('Оценка ПЖ/ЛЖ ограничена').check();
+  await impression(page).click();
+  await expect.poll(() => clipboard(page)).toMatch(/\nPE-RADS 3\/E\/T\+$/);
 });

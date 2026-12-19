@@ -119,7 +119,7 @@ jobs:
         env:
           PLAYWRIGHT_PROJECT: ${{ matrix.project }}
         run: |
-          npm run test:browser -- --project="$PLAYWRIGHT_PROJECT"
+          npm run test:browser -- --project="$PLAYWRIGHT_PROJECT" --workers=2
           echo 'passed=true' >> "$GITHUB_OUTPUT"
 
   verify:

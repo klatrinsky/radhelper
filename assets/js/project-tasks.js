@@ -14,6 +14,11 @@
   });
   const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+  function renderNote(note) {
+    return escape(note).replace(/\[([^\[\]]+)\]\(\.\.\/\?protocol=([a-z0-9-]+)\)/g,
+      '<a href="../?protocol=$2">$1</a>');
+  }
+
   function parseTasks(text, startOf) {
     const ids = new Set();
     const entries = text.split(/^## /m).slice(1);
@@ -40,7 +45,7 @@
       `<article class="project-card" id="task-${id}">
         <h2><a href="#task-${id}">${escape(title)}</a></h2>
         <p class="task-meta"><strong class="task-status-${statuses.get(status)}">${status}</strong> · Обновлено <time datetime="${date}">${dateFormat.format(Date.parse(date))}</time></p>
-        ${note ? '<p>' + escape(note) + '</p>' : ''}
+        ${note ? '<p>' + renderNote(note) + '</p>' : ''}
         ${status === 'На проверке' ? `<div class="task-actions" hidden>
           <button type="button" class="task-accept">Замечаний нет</button>
           <span class="task-accept-result" role="status"></span>

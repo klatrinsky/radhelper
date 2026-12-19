@@ -2,13 +2,19 @@
   "use strict";
 
   const { fmt, parsePositiveLength } = window.RH_CALCULATORS;
-  const locations = [
-    "в лёгочном стволе", "в бифуркации лёгочного ствола",
-    "в правой лёгочной артерии", "в левой лёгочной артерии",
-    "в долевых артериях справа", "в долевых артериях слева",
-    "в сегментарных артериях справа", "в сегментарных артериях слева",
-    "в субсегментарных артериях справа", "в субсегментарных артериях слева"
-  ];
+  const levels = {
+    "в лёгочном стволе": 4, "в бифуркации лёгочного ствола": 4,
+    "в правой лёгочной артерии": 4, "в левой лёгочной артерии": 4,
+    "в междолевой артерии справа": 3, "в междолевой артерии слева": 3,
+    "в долевых артериях справа": 3, "в долевых артериях слева": 3,
+    "в сегментарных артериях справа": 2, "в сегментарных артериях слева": 2,
+    "в субсегментарных артериях справа": 1, "в субсегментарных артериях слева": 1
+  };
+  const qualityText = {
+    "0": "Острая ТЭЛА не выявлена. Лёгочные артерии оценены до субсегментарных ветвей включительно.",
+    "0L": "В доступных оценке артериях острая ТЭЛА не выявлена. Оценка сегментарных или субсегментарных ветвей ограничена.",
+    N: "Качество КТА не позволяет исключить острую ТЭЛА даже в центральных лёгочных артериях."
+  };
   const obstruction = {
     partial: "с частичной обтурацией просвета",
     complete: "с полной обтурацией просвета"
@@ -18,7 +24,8 @@
     acute: "острой тромбоэмболии",
     chronic: "хронических тромбоэмболических изменений",
     mixed: "острой тромбоэмболии на фоне хронических тромбоэмболических изменений",
-    uncertain: "тромбоэмболии неопределённой давности"
+    uncertain: "тромбоэмболии неопределённой давности",
+    other: "иного дефекта наполнения"
   };
   const chestDescription = [
     { key: "lungs", label: "Лёгкие без свежих очагов и инфильтратов", text: "Свежих очаговых и инфильтративных изменений в лёгких не выявлено." },
@@ -36,10 +43,18 @@
       <button type="button" class="pe-add">Добавить локализацию</button>
       <fieldset class="pe-checks">
         <legend>Сосудистые находки</legend>
+        <label data-quality data-update-target="pe-quality">Оценка КТА при отсутствии подтверждённой острой ТЭЛА
+          <select class="fld" name="quality">
+            <option value="">Не указана</option>
+            <option value="0">Полноценная оценка, острой ТЭЛА нет</option>
+            <option value="0L">Ограничена оценка сегментарных или субсегментарных ветвей</option>
+            <option value="N">Нельзя исключить даже центральную ТЭЛА</option>
+          </select>
+        </label>
         <label><input type="checkbox" value="Посттромботический стеноз лёгочной артерии"> Посттромботический стеноз</label>
         <label><input type="checkbox" value="Посттромботическая окклюзия лёгочной артерии"> Посттромботическая окклюзия</label>
         <label><input type="checkbox" value="Расширение лёгочного ствола"> Расширение лёгочного ствола</label>
-        <label><input type="checkbox" value="Тромб в правых камерах сердца"> Тромб в правых камерах сердца</label>
+        <label><input type="checkbox" name="heart-clot" value="Тромб в правых камерах сердца"> Тромб в правых камерах сердца</label>
       </fieldset>
       <fieldset class="pe-checks">
         <legend>Лёгочные и плевральные находки</legend>
@@ -97,7 +112,7 @@
           <label>Локализация
             <select class="fld" name="location">
               <option value="">Выберите локализацию</option>
-              ${locations.map(location => '<option>' + location + '</option>').join("")}
+              ${Object.keys(levels).map(location => '<option>' + location + '</option>').join("")}
             </select>
           </label>
           <label>Уточнение локализации
@@ -117,6 +132,7 @@
                 <option value="acute">Острая</option>
                 <option value="chronic">Хронические изменения</option>
                 <option value="mixed">Острая на фоне хронических изменений</option>
+                <option value="other">Иной дефект наполнения (уточните характер в описании)</option>
                 <option value="uncertain">Давность неопределённа</option>
               </select>
             </label>
@@ -134,7 +150,9 @@
       return vessel.querySelector("[name=location]");
     }
 
+    let enlarged = false;
     function ratioText() {
+      enlarged = false;
       diameters.hidden = limited.checked;
       limitation.hidden = !limited.checked;
       result.textContent = "";
@@ -155,7 +173,7 @@
         result.textContent = "Введите два корректных положительных диаметра.";
         return "";
       }
-      const enlarged = ratio >= 1;
+      enlarged = ratio >= 1;
       const rounded = fmt(ratio, 2);
       const value = !enlarged && rounded === "1,00" ? "<1,00" : rounded === "0,00" ? "<0,01" : rounded;
       const measurement = "ПЖ/ЛЖ " + value;
@@ -166,20 +184,35 @@
     function refresh() {
       missing = [];
       const description = [], conclusion = [];
+      let acute = 0, uncertain = 0;
+      let exception = false;
       for (const vessel of emboli.children) {
         const [location, detail, degree, type] = vessel.querySelectorAll("select, input");
         const details = detail.value.trim();
         if (!location.value) {
           if (details || degree.value || type.value) {
+            uncertain = Infinity;
             missing.push({ label: "Локализация эмбола", el: location, required: true });
           }
           continue;
         }
+        const level = levels[location.value];
+        if (["acute", "mixed"].includes(type.value)) acute = Math.max(acute, level);
+        if (!type.value || type.value === "uncertain") uncertain = Math.max(uncertain, level);
+        if (["chronic", "mixed", "other"].includes(type.value)) exception = true;
         const site = location.value + (details ? " (" + details + ")" : "");
         const extent = degree.value ? " " + obstruction[degree.value] : "";
         const morphology = type.value ? " (признаки " + character[type.value] + ")" : "";
         description.push("Дефект наполнения " + site + extent + morphology + ".");
         conclusion.push("КТ-признаки " + character[type.value] + " " + site + extent + ".");
+      }
+      const quality = root.querySelector("[name=quality]");
+      quality.disabled = acute > 0 || uncertain > 0;
+      quality.closest("label").hidden = quality.disabled;
+      const code = uncertain > acute ? "" : String(acute || quality.value);
+      if (code && !acute) {
+        description.push(qualityText[code]);
+        conclusion.push(qualityText[code]);
       }
       const findings = [...root.querySelectorAll(".pe-checks:not([data-chest-description]) input:checked")].map(input => input.value + ".");
       const ratio = ratioText();
@@ -194,6 +227,13 @@
         if (normal.disabled) normal.checked = false;
       }
       description.push(...chestDescription.filter((_, index) => normalFields[index].checked).map(({ text }) => text));
+      if (code) {
+        const parts = [code];
+        if (exception) parts.push("E");
+        if (code !== "0" && enlarged) parts.push("RV+");
+        if (root.querySelector("[name=heart-clot]").checked) parts.push("T+");
+        conclusion.push("PE-RADS " + parts.join("/"));
+      }
       onChange({ description: description.join("\n"), conclusion: conclusion.join("\n") });
     }
 

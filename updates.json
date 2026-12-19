@@ -8,8 +8,13 @@
     "date": "2026-12-16"
   },
   "protocol:cta-pulmonary-pe": {
-    "type": "new",
-    "date": "2026-12-05"
+    "type": "updated",
+    "date": "2026-12-19",
+    "note": "В заключение добавлен код PE-RADS v2026 с учётом качества КТА и характера дефектов наполнения.",
+    "elementType": "updated",
+    "elements": {
+      "pe-quality": "2026-12-19"
+    }
   },
   "protocol:ct-abdomen-obstruction": {
     "type": "updated",

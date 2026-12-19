@@ -109,3 +109,33 @@ for (const colorScheme of ['light', 'dark']) {
     expect(url.searchParams.has('Fragment')).toBe(false);
   });
 }
+
+test('контакты идут под всем списком и доступны в обеих темах', async ({ page }) => {
+  const links = [
+    ['Открыть Яндекс Форму', 'https://forms.yandex.ru/u/6af97c1c28697b37675d7d79/'],
+    ['Написать на почту', 'mailto:klatrinsky@gmail.com'],
+    ['Написать в Telegram', 'https://t.me/klatrinsky'],
+  ];
+  for (const colorScheme of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme });
+    for (const empty of [false, true]) {
+      if (empty) {
+        await page.route('**/content/tasks.md', route => route.fulfill({ body: '# Задачи и предложения' }));
+      }
+      await page.goto(pageUrl);
+      const contacts = page.getByRole('region', { name: 'Хотите добавить свою задачу и внести предложение?' });
+      await expect(contacts).toHaveCount(1);
+      await expect(page.locator('#project-tasks + .task-contacts')).toBeVisible();
+      if (empty) await expect(page.getByText('Пока нет задач.')).toBeVisible();
+      await expect(contacts.getByRole('link')).toHaveText(links.map(([name]) => name));
+      for (const [name, href] of links) {
+        const link = contacts.getByRole('link', { name });
+        await expect(link).toHaveAttribute('href', href);
+        await expect(link).toBeVisible();
+        const bounds = await link.boundingBox();
+        expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
+      }
+      if (empty) await page.unroute('**/content/tasks.md');
+    }
+  }
+});
