@@ -57,6 +57,9 @@
   display: grid; place-items: center; block-size: 3.6em; padding: 4px 6px; overflow: auto;
   color: var(--ink, var(--diagram-ink)); background: var(--head, var(--diagram-head)); border-radius: 7px; font-size: .85rem; text-align: center;
 }
+.diagram-card:has(.artery-export) figcaption {
+  block-size: auto; min-block-size: 5em; overflow: visible; overflow-wrap: anywhere;
+}
 #artery-diagram { display: block; width: 100%; max-width: 370px; height: auto; margin-inline: auto; }
 .artery-export { display: grid; justify-items: center; gap: 5px; }
 .artery-export-status { margin: 0; text-align: center; }
@@ -65,6 +68,7 @@
 .side-label { fill: var(--muted, var(--diagram-muted)); text-anchor: middle; font-size: 13px; font-weight: 650; }
 
 [data-visual="normal"] { --vessel: var(--normal); }
+.leg-arteries:has(.artery-export) [data-visual="normal"] { --vessel: var(--good); }
 [data-visual="template-normal"] { --vessel: var(--template-normal); }
 [data-visual="stenosis-low"] { --vessel: var(--yellow); }
 [data-visual="stenosis-middle"] { --vessel: var(--orange); }

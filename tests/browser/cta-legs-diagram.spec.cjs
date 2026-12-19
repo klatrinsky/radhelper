@@ -4,6 +4,8 @@ const { readFile } = require('node:fs/promises');
 const detailed = '/?protocol=cta-legs';
 const short = '/?protocol=cta-legs-short';
 const findings = 'Дополнительные находки';
+const confirmedNormal = 'Без гемодинамически значимых стенозов';
+const imageFooter = 'Изображение сформировано в Radhelper. Схематическое представление результатов исследования. Не для самостоятельной диагностики';
 
 function diagram(page) {
   const toggle = page.getByText('Схема артерий', { exact: true });
@@ -175,7 +177,7 @@ test('ТПС рассчитывается отдельно для каждой �
 });
 
 for (const colorScheme of ['light', 'dark']) {
-  test(`PNG схемы сохраняет отметки и легенду в теме ${colorScheme}`, async ({ page }, testInfo) => {
+  test(`JPG схемы сохраняет отметки, легенду и подпись в теме ${colorScheme}`, async ({ page }, testInfo) => {
     await page.emulateMedia({ colorScheme });
     await page.goto(detailed);
     await page.getByLabel(findings).fill('Текст протокола вне схемы');
@@ -200,6 +202,28 @@ for (const colorScheme of ['light', 'dark']) {
     await d.close();
     await d.select('left-renal', 'occlusion');
     await d.close();
+    await page.getByRole('button', { name: 'Подтвердить норму по шаблону' }).click();
+    const confirmedVessel = d.vessel('right-superficial-femoral');
+    await expect(confirmedVessel).toHaveAttribute('data-visual', 'normal');
+    await expect(confirmedVessel).toHaveAccessibleName(new RegExp(confirmedNormal));
+    await confirmedVessel.focus();
+    const caption = page.locator('#vessel-caption');
+    const legend = page.locator('.legend li').filter({ hasText: confirmedNormal });
+    const green = colorScheme === 'light' ? 'rgb(30, 122, 60)' : 'rgb(111, 207, 138)';
+    const ink = colorScheme === 'light' ? 'rgb(31, 35, 40)' : 'rgb(230, 232, 235)';
+    await expect(caption).toContainText(confirmedNormal);
+    await expect(caption).toHaveCSS('color', ink);
+    await expect(legend).toHaveCSS('color', ink);
+    await expect(legend.locator('.swatch')).toHaveCSS('border-top-color', green);
+    await expect(confirmedVessel.locator('.vessel-line')).toHaveCSS('stroke', green);
+    expect(await caption.evaluate(element => {
+      const range = document.createRange();
+      range.selectNodeContents(element);
+      const text = range.getBoundingClientRect();
+      const box = element.getBoundingClientRect();
+      return text.left >= box.left && text.right <= box.right && text.top >= box.top
+        && text.bottom <= box.bottom && box.bottom <= element.nextElementSibling.getBoundingClientRect().top;
+    })).toBe(true);
     const colors = await d.vessel('right-tibioperoneal').evaluate(vessel => ({
       line: getComputedStyle(vessel.querySelector('.vessel-line')).stroke,
       background: getComputedStyle(vessel.closest('figure')).backgroundColor,
@@ -207,47 +231,68 @@ for (const colorScheme of ['light', 'dark']) {
     await page.evaluate(() => {
       const original = CanvasRenderingContext2D.prototype.fillText;
       window.exportedLabels = [];
-      CanvasRenderingContext2D.prototype.fillText = function (text, ...args) {
-        window.exportedLabels.push(text);
-        return original.call(this, text, ...args);
+      CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+        const { a: scale } = this.getTransform();
+        const metrics = this.measureText(text);
+        window.exportedLabels.push({
+          text, x: x * scale, y: y * scale,
+          right: (x + metrics.width) * scale, bottom: (y + metrics.actualBoundingBoxDescent) * scale,
+        });
+        return original.call(this, text, x, y);
       };
     });
     const downloadReady = page.waitForEvent('download');
     await page.getByRole('button', { name: 'Сделать скриншот' }).click();
     const download = await downloadReady;
-    expect(download.suggestedFilename()).toBe('radhelper-cta-legs.png');
+    expect(download.suggestedFilename()).toBe('radhelper-cta-legs.jpg');
     const path = testInfo.outputPath(download.suggestedFilename());
     await download.saveAs(path);
-    const png = await readFile(path);
-    expect([...png.subarray(0, 8)]).toEqual([137, 80, 78, 71, 13, 10, 26, 10]);
-    const pixels = await page.evaluate(async ({ base64, colors }) => {
+    const jpg = await readFile(path);
+    expect([...jpg.subarray(0, 3)]).toEqual([255, 216, 255]);
+    expect([...jpg.subarray(-2)]).toEqual([255, 217]);
+    const pixels = await page.evaluate(async ({ base64, colors, green }) => {
       const rgb = color => color.match(/\d+/g).slice(0, 3).map(Number);
-      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), char => char.charCodeAt(0))], { type: 'image/png' }));
+      const image = await createImageBitmap(new Blob([Uint8Array.from(atob(base64), char => char.charCodeAt(0))], { type: 'image/jpeg' }));
       const canvas = new OffscreenCanvas(image.width, image.height);
       const ctx = canvas.getContext('2d');
       ctx.drawImage(image, 0, 0);
       const { data } = ctx.getImageData(0, 0, image.width, image.height);
-      const [r, g, b] = rgb(colors.line);
-      let mark = false, opaque = true;
+      const palette = [colors.line, green].map(rgb);
+      const strokes = [false, false];
+      let opaque = true;
       for (let i = 0; i < data.length; i += 4) {
         if (data[i + 3] !== 255) opaque = false;
-        if ((i / 4) % image.width < image.width / 2 && data[i] === r && data[i + 1] === g && data[i + 2] === b) mark = true;
+        if ((i / 4) % image.width >= image.width / 2) continue;
+        for (const [index, [r, g, b]] of palette.entries()) {
+          if (Math.max(Math.abs(data[i] - r), Math.abs(data[i + 1] - g), Math.abs(data[i + 2] - b)) <= 12) {
+            strokes[index] = true;
+          }
+        }
       }
-      return { width: image.width, height: image.height, opaque, mark, background: [...data.slice(0, 3)], expected: rgb(colors.background) };
-    }, { base64: png.toString('base64'), colors });
+      return { width: image.width, height: image.height, opaque, strokes, background: [...data.slice(0, 3)], expected: rgb(colors.background) };
+    }, { base64: jpg.toString('base64'), colors, green });
     expect(pixels.width).toBeGreaterThanOrEqual(2000);
     expect(pixels.height).toBeGreaterThanOrEqual(1800);
     expect(pixels.opaque).toBe(true);
-    expect(pixels.mark).toBe(true);
-    expect(pixels.background).toEqual(pixels.expected);
-    const text = (await page.evaluate(() => window.exportedLabels)).join(' ');
+    expect(pixels.strokes).toEqual([true, true]);
+    expect(pixels.background.map((channel, i) => Math.abs(channel - pixels.expected[i])).every(delta => delta <= 3)).toBe(true);
+    const labels = await page.evaluate(() => window.exportedLabels);
+    const text = labels.map(label => label.text).join(' ');
     expect(text).toContain('Условные обозначения');
     expect(text).toContain('Тибиоперонеальный ствол · справа — Стеноз до 65%');
     expect(text).toContain('Подколенная артерия · слева — Окклюзия, протяжённость 18 мм');
     expect(text).toContain('Чревный ствол — Стеноз 58%');
     expect(text).toContain('Левая почечная артерия — Окклюзия');
-    expect(text).toContain('RadHelper.ru — схематическое представление результатов исследования. Не предназначено для измерений и самостоятельной диагностики');
+    expect(text).toContain(confirmedNormal);
     expect(text).not.toContain('Текст протокола вне схемы');
+    const footer = labels.slice(labels.findIndex(label => label.text.startsWith('Изображение сформировано')));
+    expect(footer.map(label => label.text).join(' ')).toBe(imageFooter);
+    for (const { x, y, right, bottom } of footer) {
+      expect(x).toBeGreaterThan(0);
+      expect(y).toBeGreaterThan(pixels.height * 0.8);
+      expect(right).toBeLessThan(pixels.width);
+      expect(bottom).toBeLessThan(pixels.height);
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   });
 }
@@ -315,7 +360,7 @@ test('подтверждение нормы сохраняет формулир�
 
   await d.select('left-fibular', 'normal');
   await d.close();
-  await expect(leftFibular.locator('.vessel-line')).toHaveCSS('stroke', 'rgb(199, 50, 69)');
+  await expect(leftFibular.locator('.vessel-line')).toHaveCSS('stroke', 'rgb(30, 122, 60)');
   await confirm.click();
   await expect(confirm).toBeDisabled();
   await expect(lines('normal')).toHaveCount(24);

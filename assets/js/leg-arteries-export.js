@@ -2,7 +2,7 @@
   "use strict";
 
   const { fieldOptions, locations, numericValue } = window.RH_LEG_ARTERIES;
-  const footer = "RadHelper.ru — схематическое представление результатов исследования. Не предназначено для измерений и самостоятельной диагностики";
+  const footer = "Изображение сформировано в Radhelper. Схематическое представление результатов исследования. Не для самостоятельной диагностики";
   const svgProperties = ["display", "fill", "stroke", "stroke-width", "stroke-linecap", "stroke-dasharray",
     "font-family", "font-size", "font-weight", "text-anchor"];
 
@@ -68,7 +68,7 @@
       plaque && plaque.toLowerCase() + " бляшка", thrombus].filter(Boolean).join(", ");
   }
 
-  window.saveLegArteriesPng = async function (svg, caption, legend, marks) {
+  window.saveLegArteriesJpg = async function (svg, caption, legend, marks) {
     const canvas = document.createElement("canvas");
     const ctx = canvas.getContext("2d", { alpha: false });
     const card = getComputedStyle(svg.parentElement);
@@ -149,12 +149,12 @@
     ctx.fillRect(margin, footerTop, width - margin * 2, 1);
     footerLines.forEach((line, index) => text(line, margin, footerTop + 10 + index * 18, small));
 
-    const png = await new Promise(resolve => canvas.toBlob(resolve, "image/png"));
-    if (!png) throw new Error("PNG export failed");
-    const url = URL.createObjectURL(png);
+    const jpg = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.98));
+    if (jpg?.type !== "image/jpeg") throw new Error("JPEG export failed");
+    const url = URL.createObjectURL(jpg);
     const link = document.createElement("a");
     link.href = url;
-    link.download = "radhelper-cta-legs.png";
+    link.download = "radhelper-cta-legs.jpg";
     document.body.append(link);
     try {
       link.click();

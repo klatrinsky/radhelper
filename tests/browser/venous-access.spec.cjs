@@ -73,11 +73,16 @@ test('оценка следует за рассчитанной скорость
   await expect(labResult).toContainText('КТА лёгочных артерий · 4,5 мл/с');
 });
 
-test('памятка инжектора оценивает доступ для КТ-перфузии', async ({ page }) => {
-  await page.goto('/?lab#injector');
-  const access = page.locator('#injector .venous-access');
-  await access.getByRole('button', { name: '18G' }).click();
-  await access.getByLabel('Место установки').selectOption('elbow');
-  const result = access.locator('.venous-result').filter({ hasText: 'КТ-перфузия головного мозга · 4,5 мл/с' });
-  await expect(result).toHaveAttribute('data-status', 'green');
+test('удалённые шаблоны инжектора недоступны по старой ссылке, в поиске и новостях', async ({ page }) => {
+  await page.goto('/?lab#injector', { waitUntil: 'networkidle' });
+  await expect(page.locator('#injector, a[href$="#injector"]')).toHaveCount(0);
+  await page.goto('/?lab');
+  await expect(page.locator('#labLinks')).toBeVisible();
+  await expect(page.locator('#labLinks a[href$="#injector"]')).toHaveCount(0);
+  await page.getByRole('searchbox').fill('шаблоны инжектора');
+  await expect(page.getByText('Шаблоны инжектора', { exact: true })).toHaveCount(0);
+
+  await page.goto('/?lab&updates');
+  await expect(page.locator('#newsArchive')).toContainText('Оглавление и калькуляторы');
+  await expect(page.locator('#newsArchive a[href$="#injector"]')).toHaveCount(0);
 });

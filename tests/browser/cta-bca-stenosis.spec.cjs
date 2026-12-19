@@ -134,6 +134,9 @@ test('методы стеноза устья ВСА независимы, при
     expect(rightText).not.toContain('ECST');
     expect(leftText).toContain('75% по ECST');
     expect(leftText).not.toContain('NASCET');
+    for (const text of [rightText, leftText]) {
+      expect(text).not.toMatch(/минимальный просвет|расчётный исходный диаметр луковицы|диаметр дистальной ВСА| +\./);
+    }
   }
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
 

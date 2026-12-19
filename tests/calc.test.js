@@ -282,6 +282,30 @@ test("Плоскостопие для ВВК: включённые границ�
   }
 });
 
+test("Плоскостопие для ВВК: описание включает только введённые углы поперечного свода", t => {
+  const { el, tpl, type } = template("xr-feet-flat.md", "Рентген");
+  t.after(() => el.remove());
+  const description = () => tpl.text("protocol");
+  const transverseDegree = /[Пп]оперечно(?:е|го) плоскостопи|ниже порога/;
+
+  assert.doesNotMatch(description(), /Поперечный свод|угол отклонения I пальца|угол между I и II плюсневыми/);
+  type("IMA справа", "не число");
+  type("HVA справа", " 19,5 ");
+  assert.match(description(), /справа — угол отклонения I пальца 19,5°\./);
+  assert.doesNotMatch(description(), /угол между I и II плюсневыми|не число/);
+  assert.doesNotMatch(tpl.text("conclusion"), transverseDegree);
+  assert.ok(tpl.missing("protocol").every(({ label }) => !/^(?:IMA|HVA) /.test(label)));
+
+  type("HVA справа", "");
+  type("IMA слева", "0");
+  assert.match(description(), /слева — угол между I и II плюсневыми костями 0°\./);
+  assert.doesNotMatch(description(), /угол отклонения I пальца/);
+  assert.doesNotMatch(tpl.text("conclusion"), transverseDegree);
+  type("HVA слева", "0");
+  assert.match(description(), /слева — угол между I и II плюсневыми костями 0°, угол отклонения I пальца 0°\./);
+  assert.match(tpl.text("conclusion"), /Поперечного плоскостопия левой стопы не выявлено\./);
+});
+
 test("МСКТ: начало заключения во всех вариантах КТ и КТА", () => {
   const { readdirSync } = require("node:fs");
   const files = readdirSync("content/templates").filter(file => file.endsWith(".md") &&
@@ -364,6 +388,57 @@ function templateToggle(el, prefix) {
   assert.ok(toggle, prefix);
   return toggle;
 }
+
+test("Свободное описание конкрементов заменяет стандартный текст во всех вариантах", () => {
+  const renalSides = [
+    ["правой почки", /Конкременты в чашечно-лоханочной системе правой почки не определяются/],
+    ["левой почки", /Конкременты в чашечно-лоханочной системе левой почки не определяются/],
+  ];
+  const cases = [
+    ["ct-kidneys", [...renalSides, ["мочеточников", /Конкременты в мочеточниках не определяются/]]],
+    ["ct-kidneys-short", renalSides],
+    ["ct-kidneys-contrast", renalSides],
+    ["ct-abdomen", [["почек", /почке определяется конкремент/, 1]]],
+    ["ct-abdomen-contrast", [["почек", /Конкремент [^\n]*размером/, 2]]],
+    ["ct-cap", [["почек", /Конкрементов нет/]]],
+    ["ct-voiding-urethrography", [["почек и мочеточников", /Конкрементов нет/]]],
+    ["xr-urography", [["на обзорной рентгенограмме", /теней, подозрительных на конкременты/]]],
+  ];
+  for (const [file, blocks] of cases) {
+    const { el, tpl } = template(file + ".md");
+    const protocol = () => tpl.text("protocol");
+    try {
+      for (const [scope, standard, clicks = 0] of blocks) {
+        for (let i = 0; i < clicks; i++) el.querySelector('[data-update-target="toggle:патология почек"]').click();
+        const toggle = el.querySelector('[data-update-target="toggle:свободное описание конкрементов ' + scope + '"]');
+        const field = el.querySelector('textarea[aria-label="Конкременты ' + scope + '"]');
+        const initial = protocol();
+        assert.match(initial, standard, file + " " + scope);
+        assert.ok(field.closest("[hidden]"), file);
+
+        toggle.click();
+        assert.equal(field.closest("[hidden]"), null, file);
+        field.value = "  ";
+        assert.doesNotMatch(protocol(), standard, file);
+        assert.doesNotMatch(protocol(), /Конкременты:|Свободное описание/, file);
+        assert.ok(tpl.missing("protocol").every(issue => issue.el !== field), file);
+
+        field.value = " Два конкремента до 7 мм. ";
+        assert.match(protocol(), /^Конкременты: Два конкремента до 7 мм\.$/m, file);
+        assert.doesNotMatch(protocol(), standard, file);
+        const conclusion = tpl.text("conclusion");
+        const negative = scope === "мочеточников"
+          ? /Конкременты в мочеточниках не выявлены/
+          : /Конкременты в (?:почках|ЧЛС) не выявлены|Рентгеноконтрастных конкрементов не выявлено/;
+        assert.doesNotMatch(conclusion, negative, file);
+
+        toggle.click();
+        assert.ok(field.closest("[hidden]"), file);
+        assert.equal(protocol(), initial, file);
+      }
+    } finally { el.remove(); }
+  }
+});
 
 test("вступление протокола сохраняет методику исследования и переходит к описанию", () => {
   const protocol = file => template(file).tpl.text("protocol");

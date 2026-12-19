@@ -32,7 +32,7 @@ const runoff = {
   },
   references: [
     ["RadHelper. Калькулятор контраста и локальные памятки",
-      "assets/js/widgets.js (egfr, contrast-volume, quality-check, dose-dlp), content/guides/contrast-volume.md, contrast-questions.md, catheter-faq.md, injector.md, roi.md, quality.md и check-legs.md"],
+      "assets/js/widgets.js (egfr, contrast-volume, quality-check, dose-dlp), content/guides/contrast-volume.md, contrast-questions.md, catheter-faq.md, roi.md, quality.md и check-legs.md"],
     ["ACR Manual on Contrast Media. Подготовка, безопасность введения и реакции",
       "", "https://www.acr.org/Clinical-Resources/Clinical-Tools-and-Reference/Contrast-Manual"],
     ["ESUR. Почечные риски при введении контрастных препаратов",

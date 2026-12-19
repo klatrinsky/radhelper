@@ -319,21 +319,6 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
   showAngio();
 };
 
-/* Оценка доступа для существующей памятки по фазам инжектора. */
-RH_WIDGETS["injector-access"] = function (el, { markupOnly = false } = {}) {
-  const core = globalThis.RH_CONTRAST;
-  const access = globalThis.RH_VENOUS_ACCESS;
-  const targets = [...access.ordinaryTargets(core), {
-    title: "КТ-перфузия головного мозга", flow: core.targetFlows.perfusion
-  }];
-  if (markupOnly) {
-    el.innerHTML = '<ul>' + targets.map(({ title, flow }) =>
-      '<li>' + title + ' · ' + core.formatMeasure(flow) + ' мл/с</li>').join("") + '</ul>' + access.methodology(core);
-    return;
-  }
-  access.mount(el, core, targets);
-};
-
 /* Доза КТ по DLP — МУ 2.6.1.3584-19 (изменения в МУ 2.6.1.2944-11), таблица 6.1, взрослые.
    E = Σ DLPᵢ × kᵢ (формула 6.7): каждое сканирование — своя строка.
    Лаборант выбирает не анатомическую область, а исследование (STUDIES) — сайт сам берёт область из таблицы МУ (REGIONS).

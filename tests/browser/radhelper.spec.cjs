@@ -445,48 +445,78 @@ test('отдельные страницы открываются напряму�
     await expect(logo).toHaveJSProperty('href', new URL('/#radhelper', page.url()).href);
     await expect(logo).toHaveCSS('height', '44px');
     await expect(logo.locator('img')).toHaveAttribute('src', '../assets/img/brand-slice.png');
-    for (const [theme, color, accent] of [
-      ['light', 'rgb(31, 35, 40)', 'rgb(0, 122, 128)'],
-      ['dark', 'rgb(230, 232, 235)', 'rgb(77, 213, 206)'],
-    ]) {
-      await page.emulateMedia({ colorScheme: theme });
-      await expect(logo.locator('.rh-wordmark')).toHaveCSS('color', color);
-      await expect(logo.locator('em')).toHaveCSS('color', accent);
-      await expect(logo.locator('img')).toHaveCSS('filter', 'none');
-      const { x, width } = await logo.boundingBox();
-      expect(x).toBeGreaterThanOrEqual(0);
-      expect(x + width).toBeLessThanOrEqual(page.viewportSize().width);
-    }
+    const { x, width } = await logo.boundingBox();
+    expect(x).toBeGreaterThanOrEqual(0);
+    expect(x + width).toBeLessThanOrEqual(page.viewportSize().width);
     await logo.press('Enter');
     await expect(page).toHaveURL('/#radhelper');
     await expect(page.locator('#catalog')).toBeVisible();
   }
 });
 
-test('рабочие страницы используют цветные логотипы главных', async ({ page }) => {
-  for (const [name, routes] of [
-    ['RadHelper', ['/', brainProtocol, '/?updates']],
-    ['LabHelper', ['/?lab', '/?lab#egfr', '/?lab#retrieve', '/?lab&updates']],
+const radLogoPages = [
+  '/', brainProtocol, '/?updates',
+  ...['about', 'disc-location', 'fractures', 'hand-oa', 'klkt-teeth', 'leg-arteries', 'lung-segments', 'tasks', 'terms']
+    .map(slug => '/pages/' + slug + '.html'),
+];
+const labLogoPages = [
+  '/?lab', '/?lab#egfr', '/?lab#retrieve', '/?lab&updates',
+  '/radhelper-workflow/', '/radhelper-workflow/?study=ct-brain',
+];
+
+for (const colorScheme of ['light', 'dark']) {
+  for (const [name, accessibleName, routes] of [
+    ['RadHelper', 'На главную RadHelper', radLogoPages],
+    ['LabHelper', 'LabHelper — на главную', labLogoPages],
   ]) {
-    const accessibleName = name === 'RadHelper' ? 'На главную RadHelper' : 'LabHelper — на главную';
-    const logo = page.getByRole('link', { name: accessibleName, exact: true });
-    const colors = new Map();
-    for (const [index, path] of routes.entries()) {
-      await page.goto(path);
-      await expect(logo.locator('.rh-wordmark')).toHaveText(name);
-      await expect(logo.locator('img')).toHaveCSS('filter', 'none');
-      await expect(logo).toHaveCSS('height', '44px');
-      const source = await logo.locator('img').getAttribute('src');
-      expect(source).toBe(name === 'RadHelper' ? 'assets/img/brand-slice.png' : 'radhelper-workflow/illustrations/brand-cat.png');
-      for (const colorScheme of ['light', 'dark']) {
-        await page.emulateMedia({ colorScheme });
-        const color = await logo.locator('em').evaluate(el => getComputedStyle(el).color);
-        if (index === 0) colors.set(colorScheme, color);
-        else expect(color).toBe(colors.get(colorScheme));
+    test(`цвет логотипа ${name} в теме ${colorScheme}`, async ({ page, hasTouch }) => {
+      await page.emulateMedia({ colorScheme });
+      const accent = colorScheme === 'light' ? 'rgb(0, 122, 128)' : 'rgb(77, 213, 206)';
+      const logo = page.getByRole('link', { name: accessibleName, exact: true });
+      const image = logo.locator('img');
+      const wordmark = logo.locator('b');
+      const helper = wordmark.locator('em');
+
+      for (const path of routes) {
+        await page.goto(path);
+        const workflow = path.startsWith('/radhelper-workflow/');
+        const letter = workflow
+          ? (colorScheme === 'light' ? 'rgb(31, 35, 40)' : 'rgb(230, 232, 235)')
+          : (colorScheme === 'light' ? 'rgb(0, 0, 0)' : 'rgb(244, 246, 247)');
+        const imageName = name === 'RadHelper' ? 'brand-slice.png' : 'brand-cat.png';
+        await expect(wordmark).toHaveText(name);
+        await expect(image).toHaveAttribute('src', new RegExp(imageName.replace('.', '\\.')));
+        await expect(logo).toHaveCSS('height', '44px');
+        await expect(wordmark).toHaveCSS('color', letter);
+
+        if (hasTouch) {
+          await expect(image).toHaveCSS('filter', 'none');
+          await expect(helper).toHaveCSS('color', accent);
+          await logo.evaluate(link => link.addEventListener('click', event => event.preventDefault(), { once: true }));
+          await image.tap();
+          await expect(image).toHaveCSS('filter', 'none');
+          await expect(helper).toHaveCSS('color', accent);
+          continue;
+        }
+
+        await page.mouse.move(0, 0);
+        await expect(image).toHaveCSS('filter', 'grayscale(1)');
+        await expect(helper).toHaveCSS('color', letter);
+        for (const [target, position] of [
+          [image], [wordmark, { x: 2, y: 8 }], [helper], [logo, { x: 1, y: 1 }],
+        ]) {
+          await target.hover({ position });
+          await expect(image).toHaveCSS('filter', 'grayscale(0)');
+          await expect(helper).toHaveCSS('color', accent);
+          await expect(wordmark).toHaveCSS('color', letter);
+        }
+        await page.mouse.move(0, 0);
+        await expect(image).toHaveCSS('filter', 'grayscale(1)');
+        await expect(helper).toHaveCSS('color', letter);
       }
-    }
+    });
   }
-});
+}
 
 for (const colorScheme of ['light', 'dark']) {
   test(`переломы и условия использования используют общую палитру в теме ${colorScheme}`, async ({ page }) => {
@@ -963,7 +993,8 @@ test('плоскостопие для ВВК показывает критери
     ['Поперечный свод · построение углов', 'flatfoot-transverse', /α \(HVA\).*β \(IMA\)/, 'рис. 2а'],
   ];
   for (const [label, file, angles, source] of archHints) {
-    const summary = form.getByText(label, { exact: true });
+    const summary = form.locator(`summary[data-update-target="details:${label}"]`);
+    await expect(summary).toContainText(label);
     const details = summary.locator('..');
     const image = details.getByRole('img', { includeHidden: true });
     await expect(details).toHaveJSProperty('open', false);
@@ -1057,6 +1088,123 @@ test('плоскостопие для ВВК пересчитывает закл
   await form.getByRole('button', { name: 'боковых и прямых проекциях без нагрузки (лёжа)', exact: true }).click();
   await expect(conclusion.getByRole('button', { name: manual, exact: true })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
+test('плоскостопие для ВВК копирует HVA независимо для каждой стопы и очищает углы при сбросе', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?protocol=xr-feet-flat');
+  const field = name => page.getByRole('textbox', { name, exact: true });
+  const rightHVA = field('Угол отклонения I пальца правой стопы, градусы');
+  const leftHVA = field('Угол отклонения I пальца левой стопы, градусы');
+  const rightIMA = field('Межплюсневый угол I–II правой стопы, градусы');
+  const leftIMA = field('Межплюсневый угол I–II левой стопы, градусы');
+  const copy = page.getByRole('button', { name: 'Скопировать протокол', exact: true });
+  const copyConclusion = page.getByRole('button', { name: 'Скопировать заключение', exact: true });
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  const right = 'справа — угол отклонения I пальца 19,5°';
+  const left = 'слева — угол отклонения I пальца 25.5°';
+  const transverseDegree = /[Пп]оперечно(?:е|го) плоскостопи|ниже порога/;
+
+  for (const input of [rightHVA, leftHVA, rightIMA, leftIMA]) await expect(input).toHaveValue('');
+  await field('Угол продольного свода правой стопы, градусы').fill('135');
+  await field('Угол продольного свода левой стопы, градусы').fill('145');
+  await rightHVA.fill('19,5');
+  await copy.click();
+  await expect.poll(clipboard).toContain(right + '.');
+  expect(await clipboard()).not.toMatch(/слева — угол отклонения|угол между I и II плюсневыми|\[__\]/);
+
+  await rightHVA.clear();
+  await leftHVA.fill('25.5');
+  await copy.click();
+  await expect.poll(clipboard).toContain(left + '.');
+  expect(await clipboard()).not.toMatch(/справа — угол отклонения|угол между I и II плюсневыми|\[__\]/);
+
+  await rightHVA.fill('19,5');
+  await copy.click();
+  await expect.poll(clipboard).toContain(right + ';\n' + left + '.');
+  expect(await clipboard()).not.toMatch(/угол между I и II плюсневыми|\[__\]/);
+  await copyConclusion.click();
+  await expect.poll(clipboard).toContain('Продольное плоскостопие II степени левой стопы.');
+  expect(await clipboard()).not.toMatch(transverseDegree);
+
+  await rightIMA.fill('12');
+  await leftIMA.fill('15');
+  await copy.click();
+  await expect.poll(clipboard).toContain(
+    'справа — угол между I и II плюсневыми костями 12°, угол отклонения I пальца 19,5°;\n' +
+    'слева — угол между I и II плюсневыми костями 15°, угол отклонения I пальца 25.5°.'
+  );
+  await copyConclusion.click();
+  await expect.poll(clipboard).toContain('Поперечное плоскостопие I степени правой стопы.');
+  expect(await clipboard()).toContain('Поперечное плоскостопие II степени левой стопы.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  for (const input of [rightHVA, leftHVA, rightIMA, leftIMA]) await expect(input).toHaveValue('');
+  await copy.click();
+  await page.getByRole('button', { name: 'Всё равно скопировать', exact: true }).click();
+  await expect.poll(clipboard).toContain('Костно-деструктивных и костно-травматических изменений не выявлено.');
+  expect(await clipboard()).not.toMatch(/Поперечный свод|угол отклонения I пальца|угол между I и II плюсневыми/);
+});
+
+test('свободное описание конкрементов копируется по органам и сторонам и очищается при сбросе', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/?protocol=ct-kidneys');
+  const right = 'правой почки';
+  const left = 'левой почки';
+  const ureters = 'мочеточников';
+  const mode = scope => page.locator(`[data-update-target="toggle:свободное описание конкрементов ${scope}"]`);
+  const field = scope => page.getByRole('textbox', { name: 'Конкременты ' + scope, exact: true });
+  const copy = page.getByRole('button', { name: 'Скопировать протокол', exact: true });
+  const copyConclusion = page.getByRole('button', { name: 'Скопировать заключение', exact: true });
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  const rightNormal = 'Конкременты в чашечно-лоханочной системе правой почки не определяются.';
+  const leftNormal = 'Конкременты в чашечно-лоханочной системе левой почки не определяются.';
+  const uretersNormal = 'Конкременты в мочеточниках не определяются.';
+
+  await expect(field(right)).toBeHidden();
+  await mode(right).click();
+  await expect(field(right)).toHaveValue('');
+  await expect(field(left)).toBeHidden();
+  await copy.click();
+  await expect.poll(clipboard).toContain(leftNormal);
+  expect(await clipboard()).not.toContain(rightNormal);
+  expect(await clipboard()).not.toMatch(/^Конкременты:/m);
+
+  await field(right).fill('Два конкремента до 7 мм в нижней чашечке.');
+  await mode(left).click();
+  await expect(field(left)).toHaveValue('');
+  await field(left).fill('Конкремент 3 мм в средней чашечке.');
+  await mode(ureters).click();
+  await field(ureters).fill('Конкремент 4 мм в нижней трети левого мочеточника.');
+
+  await copy.click();
+  await expect.poll(clipboard).toContain('Конкременты: Конкремент 4 мм в нижней трети левого мочеточника.');
+  const report = await clipboard();
+  expect(report).toMatch(/Правая почка[\s\S]*Конкременты: Два конкремента до 7 мм в нижней чашечке\.[\s\S]*Левая почка[\s\S]*Конкременты: Конкремент 3 мм в средней чашечке\.[\s\S]*Мочеточники не расширены\.\nКонкременты: Конкремент 4 мм/);
+  expect(report.match(/^Конкременты:/gm)).toHaveLength(3);
+  for (const normal of [rightNormal, leftNormal, uretersNormal]) expect(report).not.toContain(normal);
+  await copyConclusion.click();
+  await expect.poll(clipboard).toContain('ЧЛС не расширены.');
+  expect(await clipboard()).not.toMatch(/Конкременты в (?:почках|мочеточниках) не выявлены/);
+
+  await mode(right).click();
+  await copy.click();
+  await expect.poll(clipboard).toContain(rightNormal);
+  expect(await clipboard()).not.toContain('Два конкремента до 7 мм');
+  expect(await clipboard()).toContain('Конкремент 3 мм в средней чашечке.');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await page.getByRole('button', { name: 'Сбросить', exact: true }).click();
+  await copy.click();
+  await expect.poll(clipboard).toContain(uretersNormal);
+  expect(await clipboard()).toContain(leftNormal);
+  expect(await clipboard()).not.toMatch(/^Конкременты:/m);
+  for (const scope of [right, left, ureters]) {
+    await expect(field(scope)).toBeHidden();
+    await mode(scope).click();
+    await expect(field(scope)).toHaveValue('');
+  }
 });
 
 test('протокол и заключение копируются отдельно в буфер обмена', async ({ page, context }) => {

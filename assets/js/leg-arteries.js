@@ -390,17 +390,17 @@
       const notice = root.querySelector(".artery-export-status");
       exportButton.disabled = true;
       notice.hidden = false;
-      notice.textContent = "Подготовка PNG…";
+      notice.textContent = "Подготовка JPG…";
       try {
         const marks = [...nodes].flatMap(([id, { group }]) => {
           const entry = state.get(id);
           return entry && !["normal", "template-normal"].includes(entry.mode) ?
             [{ label: group.getAttribute("aria-label"), lesion: entry.lesions[0] }] : [];
         });
-        await window.saveLegArteriesPng(svg, captionDefault, root.querySelector(".legend"), marks);
-        notice.textContent = "PNG готов к сохранению.";
+        await window.saveLegArteriesJpg(svg, captionDefault, root.querySelector(".legend"), marks);
+        notice.textContent = "JPG готов к сохранению.";
       } catch {
-        notice.textContent = "Не удалось подготовить PNG. Попробуйте ещё раз.";
+        notice.textContent = "Не удалось подготовить JPG. Попробуйте ещё раз.";
       } finally {
         exportButton.disabled = false;
       }

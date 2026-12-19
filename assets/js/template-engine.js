@@ -329,11 +329,14 @@
       const annotated = inner.match(/^([^:]+)::\s*(\S.*)$/);
       if (annotated) inner = annotated[1].trim();
       if (inner.startsWith("@")) {
-        const label = inner.slice(1).trim();
-        const input = addTextArea(label, target);
+        const optional = inner.startsWith("@?");
+        const name = inner.slice(optional ? 2 : 1).trim();
+        const label = annotated?.[2] ?? name;
+        const input = addTextArea(name, target, label);
         out.push(() => {
           const value = input.value.trim();
-          if (value) return value;
+          if (value) return optional ? label + " " + value : value;
+          if (optional) return EMPTY;
           missing.push({ label, el: input, required: true });
           return "[__]";
         });
@@ -752,6 +755,7 @@
             out.push(() => raw);
           } else {
             const def = CALC[key];
+            span.hidden = Boolean(def.copyOnly);
             const c = { name: key, el: span, value: "" };
             calcs.push(c);
             out.push(() => {
@@ -776,13 +780,14 @@
       if (last < str.length) { const t = str.slice(last); target.append(t); out.push(() => t); }
     }
 
-    function addTextArea(name, target) {
+    function addTextArea(name, target, caption = name) {
       const label = document.createElement("label");
       label.className = "additional-findings";
-      label.textContent = name;
+      label.textContent = caption;
       const field = document.createElement("textarea");
       field.className = "fld";
       field.rows = 2;
+      if (caption !== name) field.setAttribute("aria-label", name);
       label.append(field);
       target.append(label);
       const key = lower(name);

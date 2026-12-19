@@ -316,9 +316,11 @@
       ", угол отклонения I пальца — " + hvaResult + " поперечного плоскостопия.";
   }
 
-  for (const [location, side, foot] of [["справа", "правой", "Правая"], ["слева", "левой", "Левая"]]) {
+  const footSides = [["справа", "правой", "Правая"], ["слева", "левой", "Левая"]];
+  const transverseFootInputs = location => ["IMA " + location, "HVA " + location];
+  for (const [location, side, foot] of footSides) {
     const longitudinal = ["Продольный угол " + location];
-    const transverse = ["IMA " + location, "HVA " + location];
+    const transverse = transverseFootInputs(location);
     for (const field of [...longitudinal, ...transverse]) PH[field] = "__";
     CALC["ПЛОСКОСТОПИЕ ПРОДОЛЬНОЕ " + location] = {
       inputs: longitudinal, raw: true, optional: true, parseInput: parseFootAngle,
@@ -331,6 +333,22 @@
       text: angles => transverseFlatfoot(angles, side, foot)
     };
   }
+  CALC["ИЗМЕРЕНИЯ ПОПЕРЕЧНОГО СВОДА"] = {
+    inputs: footSides.flatMap(([location]) => transverseFootInputs(location)),
+    raw: true, optional: true, copyOnly: true,
+    parseInput: value => parseFootAngle(value) === undefined ? undefined : value.trim(),
+    text: angles => {
+      const measurements = footSides.flatMap(([location], index) => {
+        const [ima, hva] = angles.slice(index * 2, index * 2 + 2);
+        const values = [
+          ima && "угол между I и II плюсневыми костями " + ima + "°",
+          hva && "угол отклонения I пальца " + hva + "°"
+        ].filter(Boolean);
+        return values.length ? [location + " — " + values.join(", ")] : [];
+      });
+      return measurements.length ? "Поперечный свод — прямая рентгенограмма:\n" + measurements.join(";\n") + "." : "";
+    }
+  };
 
   const r1 = x => Math.round(x * 10) / 10;                         // сравниваем с порогами по одному знаку, как в протоколе
   function dxa(v, tg) {                                             // v — значения полей в порядке DXA_IN

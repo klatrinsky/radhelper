@@ -328,7 +328,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     }
     ordered.push(...[...featureFiles].filter(file => file.endsWith('.js')).map(file => 'assets/' + file));
     if (widget) {
-      const files = ['contrast-volume', 'injector-access'].includes(widget) ? venousAccessScripts : [];
+      const files = widget === 'contrast-volume' ? venousAccessScripts : [];
       ordered.push(...files, widget === 'renal-mass' ? 'assets/js/renal-mass.js' : 'assets/js/widgets.js');
     }
     const indexes = page.item ? [] : ['assets/js/guide-index.js', ...(!lab ? ['assets/js/template-index.js'] : [])];

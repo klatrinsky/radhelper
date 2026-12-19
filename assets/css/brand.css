@@ -1,7 +1,7 @@
 :root { --rh-nav-padding: 8px; }
 
 .rh-logo {
-  --letter: #1f2328;
+  --letter: #000;
   --teal: #007a80;
   display: inline-flex;
   align-items: center;
@@ -19,9 +19,20 @@
 .rh-nav-logo { flex: none; height: 44px; font-size: clamp(16px, 4vw, 23px); }
 body.lab #homeBtn, body:not(.lab) #labHomeLink { display: none; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .rh-logo { --letter: #e6e8eb; --teal: #4dd5ce; }
+  :root:not([data-theme="light"]) .rh-logo { --letter: #f4f6f7; --teal: #4dd5ce; }
 }
-:root[data-theme="dark"] .rh-logo { --letter: #e6e8eb; --teal: #4dd5ce; }
+:root[data-theme="dark"] .rh-logo { --letter: #f4f6f7; --teal: #4dd5ce; }
+
+@media (hover: hover) {
+  a.rh-logo img { filter: grayscale(1); }
+  a.rh-logo .rh-wordmark em { color: inherit; }
+  a.rh-logo:is(:hover, :focus-visible) img { filter: grayscale(0); }
+  a.rh-logo:is(:hover, :focus-visible) .rh-wordmark em { color: var(--teal); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  a.rh-logo img { transition: filter 200ms; }
+  a.rh-logo .rh-wordmark em { transition: color 200ms; }
+}
 
 .feedback-help {
   margin: 20px 12px 28px; text-align: center; color: var(--muted); font-size: .85rem; line-height: 1.5;

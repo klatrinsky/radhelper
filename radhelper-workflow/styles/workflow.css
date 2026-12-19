@@ -28,6 +28,16 @@ h1, h2, h3 { line-height: 1.2; margin: 0; }
 .brand img { width: 28px; height: 32px; object-fit: contain; }
 .brand b { font-weight: 760; }
 .brand em { color: var(--brand-accent); font-style: normal; }
+@media (hover: hover) {
+  .brand img { filter: grayscale(1); }
+  .brand em { color: inherit; }
+  .brand:is(:hover, :focus-visible) img { filter: grayscale(0); }
+  .brand:is(:hover, :focus-visible) em { color: var(--brand-accent); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand img { transition: filter 200ms; }
+  .brand em { transition: color 200ms; }
+}
 .study-heading { margin: 24px 0 18px; }
 h1 { font-size: clamp(1.38rem, 3.3vw, 2rem); font-weight: 680; letter-spacing: -.023em; }
 .prototype-label { margin-top: 8px; font-size: .87rem; font-weight: 700; color: var(--warn); }

@@ -6,7 +6,7 @@
   const calfOrigins = ["верхней трети голени", "средней трети голени", "нижней трети голени"];
   const plaque = ["calcified", "soft", "mixed"];
   const yesNo = ["no", "yes"];
-  const labels = { ...statuses, normal: "Норма подтверждена", "template-normal": "Норма по шаблону, не подтверждена",
+  const labels = { ...statuses, normal: "Без гемодинамически значимых стенозов", "template-normal": "Норма по шаблону, не подтверждена",
     limited: "Прослеживается фрагментарно", "limited-trunk": "Оценка просвета ограничена",
     unassessed: "Не контрастируется", "multiple-stenosis": "Множественные стенозы" };
   const modeLists = {
