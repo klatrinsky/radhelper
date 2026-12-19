@@ -20,6 +20,7 @@ test('плашки в каталоге, одиночном и групповом
     const upstream = await route.fetch();
     const entries = await upstream.json();
     entries['guide:knee-jsw'] = { type: 'new', date: '2026-12-01' };
+    entries['protocol:ct-kidneys-short'] = { type: 'updated', date: '2026-12-07' };
     await route.fulfill({ json: entries });
   });
   await page.goto('/');
