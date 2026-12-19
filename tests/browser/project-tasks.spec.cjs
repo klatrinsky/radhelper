@@ -63,3 +63,49 @@ test('выполненные задачи уходят вниз и сохран�
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
   }
 });
+
+for (const colorScheme of ['light', 'dark']) {
+  test(`приёмка задачи сохраняется локально и передаёт ссылку в Source (${colorScheme})`, async ({ page, context }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.route('**/content/tasks.md', route => route.fulfill({
+      contentType: 'text/markdown; charset=utf-8',
+      body: [
+        '## Первая проверка {id=first status="На проверке" date=2026-12-19}',
+        '## Вторая проверка {id=second status="На проверке" date=2026-12-19}',
+        '## В работе {id=progress status="В работе" date=2026-12-19}',
+        '## Завершена {id=done status="Выполнено" date=2026-12-19}',
+      ].join('\n\n'),
+    }));
+    await context.route('https://forms.yandex.ru/**', route => route.fulfill({ body: 'Форма замечаний' }));
+    await page.goto(pageUrl + '#task-second');
+
+    const first = page.locator('#task-first');
+    const second = page.locator('#task-second');
+    const accept = first.getByRole('button', { name: 'Замечаний нет' });
+    const feedback = first.getByRole('button', { name: 'Есть замечания' });
+    await expect(page.locator('#task-progress, #task-done').getByRole('button')).toHaveCount(0);
+    const palette = colorScheme === 'light'
+      ? ['rgb(30, 122, 60)', 'rgb(122, 82, 0)']
+      : ['rgb(111, 207, 138)', 'rgb(233, 196, 106)'];
+    await expect(accept).toHaveCSS('color', palette[0]);
+    await expect(feedback).toHaveCSS('color', palette[1]);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(page.viewportSize().width);
+
+    await accept.click();
+    await expect(first.getByRole('status')).toHaveText('Принято · сохранено в этом браузере');
+    await page.reload();
+    await expect(first.getByRole('status')).toHaveText('Принято · сохранено в этом браузере');
+    await expect(accept).toBeHidden();
+    await expect(second.getByRole('button', { name: 'Замечаний нет' })).toBeVisible();
+    await expect(first.getByText('На проверке', { exact: true })).toBeVisible();
+
+    const opened = context.waitForEvent('page');
+    await feedback.click();
+    const form = await opened;
+    await form.waitForURL('https://forms.yandex.ru/**');
+    const url = new URL(form.url());
+    expect(url.pathname).toBe('/u/6af97c1c28697b37675d7d79/');
+    expect(url.searchParams.get('Source')).toBe(new URL(pageUrl + '#task-first', page.url()).href);
+    expect(url.searchParams.has('Fragment')).toBe(false);
+  });
+}

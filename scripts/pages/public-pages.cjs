@@ -378,7 +378,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     if (id === 'html:tasks') {
       const html = replace(read(page.path), projectTasks.marker,
         projectTasks.render(read('content/tasks.md'), browser.RH_PUBLICATION.startOf))
-        .replace(/<script defer src="\.\.\/assets\/js\/(publication|project-tasks)\.js"><\/script>\n/g, '');
+        .replace('<script defer src="../assets/js/publication.js"></script>\n', '');
       write(page.path, decorate(html, id, { runtime: false, prefix: '../' }));
     } else if (id.startsWith('html:')) write(page.path, decorate(read(page.path), id, { runtime: false, prefix: '../' }));
     else write(page.path + 'index.html', id === 'workflow' || page.card ? workflowPage(id, page) : radPage(id, page));

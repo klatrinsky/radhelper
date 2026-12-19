@@ -134,7 +134,8 @@
   },
   "guide:dose-dlp": {
     "type": "updated",
-    "date": "2026-12-01"
+    "date": "2026-12-19",
+    "note": "Добавлен расчёт по DLP для КТ всего позвоночника одной серией."
   },
   "tool:radhelper-workflow": {
     "type": "new",

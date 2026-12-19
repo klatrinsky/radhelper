@@ -41,6 +41,11 @@
         <h2><a href="#task-${id}">${escape(title)}</a></h2>
         <p class="task-meta"><strong class="task-status-${statuses.get(status)}">${status}</strong> · Обновлено <time datetime="${date}">${dateFormat.format(Date.parse(date))}</time></p>
         ${note ? '<p>' + escape(note) + '</p>' : ''}
+        ${status === 'На проверке' ? `<div class="task-actions" hidden>
+          <button type="button" class="task-accept">Замечаний нет</button>
+          <span class="task-accept-result" role="status"></span>
+          <button type="button" class="task-feedback">Есть замечания</button>
+        </div>` : ''}
       </article>`
     );
     return '<div id="project-tasks" class="task-list">' + (cards.join('\n') || '<p>Пока нет задач.</p>') + '</div>';
@@ -52,7 +57,44 @@
   }
 
   const root = document.getElementById('project-tasks');
-  const source = root.querySelector('a');
+  function initReviewActions(list) {
+    list.querySelectorAll('.task-actions').forEach(actions => {
+      const card = actions.closest('article');
+      const accept = actions.querySelector('.task-accept');
+      const result = actions.querySelector('.task-accept-result');
+      const feedback = actions.querySelector('.task-feedback');
+      const key = 'radhelper:accepted:' + card.id;
+
+      function showAccepted() {
+        accept.hidden = true;
+        result.textContent = 'Принято · сохранено в этом браузере';
+      }
+
+      try {
+        if (localStorage.getItem(key) === '1') showAccepted();
+      } catch {
+        // Если хранилище недоступно, форма замечаний всё равно работает.
+      }
+
+      accept.addEventListener('click', () => {
+        try {
+          localStorage.setItem(key, '1');
+          showAccepted();
+          if (!feedback.hidden) feedback.focus();
+        } catch {
+          result.textContent = 'Не удалось сохранить отметку в этом браузере.';
+        }
+      });
+      feedback.hidden = !window.RH_OPEN_FEEDBACK;
+      feedback.addEventListener('click', () => {
+        const source = new URL(location.href);
+        source.search = '';
+        source.hash = card.id;
+        window.RH_OPEN_FEEDBACK(source.href);
+      });
+      actions.hidden = false;
+    });
+  }
 
   function highlightTask() {
     document.querySelector('.task-target')?.classList.remove('task-target');
@@ -62,11 +104,17 @@
     return task;
   }
 
-  fetch(source.href).then(response => {
+  if (root.classList.contains('task-list')) {
+    initReviewActions(root);
+    return;
+  }
+
+  fetch(root.querySelector('a').href).then(response => {
     if (!response.ok) throw new Error('HTTP ' + response.status);
     return response.text();
   }).then(text => {
     root.outerHTML = render(text, window.RH_PUBLICATION.startOf);
+    initReviewActions(document.getElementById('project-tasks'));
     highlightTask()?.scrollIntoView();
     window.addEventListener('hashchange', highlightTask);
   }).catch(error => {

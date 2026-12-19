@@ -116,6 +116,28 @@ test('LabHelper рассчитывает дозу КТ коленных суст
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
 });
 
+test('КТ всего позвоночника сразу показывает подсказку со ссылкой на таблицу B12', async ({ page }) => {
+  await page.goto('/?lab#dose-dlp');
+  const calculator = page.locator('#dose-dlp');
+  const study = calculator.getByRole('combobox', { name: 'Исследование' });
+  const note = calculator.locator('.w-study-note');
+  const source = note.getByRole('link', { name: /таблица B12/ });
+
+  await expect(note).toBeHidden();
+  await study.selectOption({ label: 'Весь позвоночник одной серией (Body 32)' });
+  await expect(source).toBeVisible();
+  await expect(source).toHaveAttribute('href', 'https://www.unscear.org/unscear/uploads/documents/publications/UNSCEAR_2020_21_Annex-A.pdf#page=124');
+  await expect(source).toHaveAttribute('target', '_blank');
+  const bounds = await note.boundingBox();
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
+
+  await calculator.getByRole('textbox', { name: 'DLP, мГр·см' }).fill('600');
+  await expect(calculator.locator('.w-out')).toHaveText('9,00 мЗв');
+  await study.selectOption({ label: 'Грудной + поясничный (Body 32)' });
+  await expect(note).toBeHidden();
+  await expect(calculator.locator('.w-out')).toHaveText('7,80 мЗв');
+});
+
 for (const colorScheme of ['light', 'dark']) {
   test(`поля СКФ в LabHelper и КТА ног совпадают в теме ${colorScheme}`, async ({ page }) => {
     const data = ['60', 'male', '88,4'];

@@ -121,7 +121,11 @@ test('Pages публикует весь открытый каталог и со�
     for (const path of cards) assert.ok(catalogLinks.get('radhelper-workflow/').has(origin + '/' + path), path);
     for (const home of ['', 'lab/']) assert.ok(catalogLinks.get(home).has(origin + '/pages/tasks.html'));
     assert.match(read('pages/tasks.html'), /<div id="project-tasks" class="task-list">/);
-    assert.doesNotMatch(read('pages/tasks.html'), /src="[^"]*project-tasks\.js"/);
+    assert.match(read('pages/tasks.html'), /src="[^"]*project-tasks\.js"/);
+    assert.doesNotMatch(read('pages/tasks.html'), /src="[^"]*publication\.js"/);
+    assert.match(read('pages/tasks.html'), /src="\.\.\/assets\/js\/feedback\.js" data-feedback-form-only/);
+    assert.ok(existsSync(join(output, 'assets/js/project-tasks.js')));
+    assert.ok(existsSync(join(output, 'assets/js/feedback.js')));
     for (const id of ['disc-location', 'leg-arteries', 'lung-segments']) {
       assert.match(read('pages/' + id + '.html'), /<meta name="robots" content="noindex">/);
       assert.doesNotMatch(read('pages/' + id + '.html'), /<meta property="og:/);

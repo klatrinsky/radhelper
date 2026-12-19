@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="../radhelper-workflow/styles/footer-links.css">
 <script defer src="../radhelper-workflow/js/footer-links.js"></script>
 <script defer src="../assets/js/publication.js"></script>
+<script defer src="../assets/js/feedback.js" data-feedback-form-only></script>
 <script defer src="../assets/js/project-tasks.js"></script>
 <style>
   #project-tasks { margin-top: 24px; }
@@ -20,10 +21,16 @@
   .task-list article { overflow-wrap: anywhere; scroll-margin-top: 16px; }
   .task-list article:is(:target, .task-target) { border-color: var(--accent); }
   .task-list h2 { font-size: 1.05rem; }
+  .task-list h2 a { color: var(--ink); color: light-dark(var(--ink), #fff); }
   .task-meta { color: var(--muted); font-size: .9rem; margin-top: 4px; }
   .task-status-progress { color: var(--accent); }
   .task-status-review { color: var(--warn); }
   .task-status-done { color: var(--good); }
+  .task-actions:not([hidden]) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+  .task-actions button { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); font: inherit; cursor: pointer; }
+  .task-accept, .task-accept-result { color: var(--good); }
+  .task-accept-result:empty { display: none; }
+  .task-actions .task-feedback { color: var(--warn); }
 </style>
 </head>
 <body>

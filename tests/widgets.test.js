@@ -269,6 +269,18 @@ test("доза: несколько сканирований складывают
   assert.equal(w.text(".w-out"), "4,40 мЗв");
 });
 
+test("доза: весь позвоночник использует коэффициент UNSCEAR и показывает источник сразу", () => {
+  const w = widget("dose-dlp");
+  w.select(".w-sel", "Позвоночник|Весь позвоночник одной серией");
+  assert.match(w.text(".w-study-note"), /0,015.*таблица B12/);
+  w.type(".w-dlp", "600");
+  assert.equal(w.text(".w-out"), "9,00 мЗв");
+  w.select(".w-sel", "Позвоночник|Грудной + поясничный");
+  assert.equal(w.text(".w-study-note"), "");
+  assert.equal(w.text(".w-out"), "7,80 мЗв");
+  assert.match(w.text(".w-sum"), /600 × 0,013/);
+});
+
 test("доза: КТ коленных суставов использует коэффициент нижних конечностей", () => {
   const w = widget("dose-dlp");
   const study = "КТ суставов конечностей|КТ коленных суставов";

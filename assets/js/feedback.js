@@ -11,11 +11,20 @@
   const MAX_FRAGMENT_LENGTH = 1200;
 
   const help = FORM ? "Нашли ошибку или хотите предложить изменение? Выделите текст и нажмите «Поправить»." : "";
+  function openForm(source, fragment = "") {
+    const url = new URL(FORM);
+    url.searchParams.set(SOURCE_FIELD, source);
+    if (fragment) url.searchParams.set(FRAGMENT_FIELD, fragment);
+    window.open(url.toString(), "_blank", "noopener,noreferrer");
+  }
+
   if (typeof document === "undefined") {
     window.RH_FEEDBACK_HELP = help;
     return;
   }
   if (!help) return;
+  window.RH_OPEN_FEEDBACK = openForm;
+  if (document.currentScript?.hasAttribute("data-feedback-form-only")) return;
 
   document.querySelectorAll("#study, #list, [data-feedback-help]").forEach(target => {
     if (target.nextElementSibling?.classList.contains("feedback-help")) return;
@@ -117,11 +126,7 @@
   });
 
   dialog.querySelector(".fb-continue").addEventListener("click", () => {
-    const text = reviewText.value.trim();
-    const url = new URL(FORM);
-    url.searchParams.set(SOURCE_FIELD, reviewSource);
-    if (text) url.searchParams.set(FRAGMENT_FIELD, text);
-    window.open(url.toString(), "_blank", "noopener,noreferrer");
+    openForm(reviewSource, reviewText.value.trim());
     dialog.close();
   });
 

@@ -328,7 +328,8 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
    Для КТА ног с захватом аорты и таза в таблице МУ готового коэффициента нет:
    используем ориентировочный k=0,0062 из Saltybaeva et al., Radiology 2014 (PMID 24937693).
    Для КТ кисти k=0,00022 по Radiation Exposure in Patients with Isolated Limb Trauma, 2020 (PMCID 7696613).
-   Эти два коэффициента являются литературной оценкой, не нормативным расчётом по таблице 6.1 МУ. */
+   Для КТ всего позвоночника (шея, грудная клетка и брюшная полость) k=0,015 по таблице B12 UNSCEAR 2020/2021.
+   Эти три коэффициента являются литературной оценкой, не нормативным расчётом по таблице 6.1 МУ. */
 RH_WIDGETS["dose-dlp"] = function (el, { markupOnly = false } = {}) {
   const REGIONS = {                                    // таблица 6.1 МУ: область → коэффициент, мЗв/(мГр·см)
     head:       { name: "голова",                  ph: "Head 16", k: 0.0014,  t: "0,0014" },
@@ -338,6 +339,7 @@ RH_WIDGETS["dose-dlp"] = function (el, { markupOnly = false } = {}) {
     abd:        { name: "брюшная полость",         ph: "Body 32", k: 0.014,   t: "0,014" },
     pelvis:     { name: "таз",                     ph: "Body 32", k: 0.015,   t: "0,015" },
     chabd:      { name: "грудь + живот",           ph: "Body 32", k: 0.013,   t: "0,013" },
+    fullSpine:  { name: "шея + грудь + живот",     ph: "Body 32", k: 0.015,   t: "0,015" },
     abdpel:     { name: "живот + таз",             ph: "Body 32", k: 0.015,   t: "0,015" },
     chabdpel:   { name: "грудь + живот + таз",     ph: "Body 32", k: 0.014,   t: "0,014" },
     // Коэффициент МУ применим только при облучении собственно нижних конечностей.
@@ -356,7 +358,7 @@ RH_WIDGETS["dose-dlp"] = function (el, { markupOnly = false } = {}) {
       ["Височные кости", "head"], ["Шея", "neck"], ["КТА БЦА", "neck"], ["Голова + шея одним сканом", "headneck"]]],
     ["Позвоночник", [
       ["Шейный отдел", "neck"], ["Грудной отдел", "chest"], ["Поясничный отдел", "abd"],
-      ["Грудной + поясничный", "chabd"]]],
+      ["Грудной + поясничный", "chabd"], ["Весь позвоночник одной серией", "fullSpine"]]],
     ["Грудь", [
       ["ОГК (лёгкие)", "chest"], ["КТА ТЭЛА", "chest"], ["КТА грудной аорты", "chest"]]],
     ["Живот и таз", [
@@ -377,6 +379,7 @@ RH_WIDGETS["dose-dlp"] = function (el, { markupOnly = false } = {}) {
   const SRC = "https://sudact.ru/law/mu-2612944-11-261-ioniziruiushchee-izluchenie-radiatsionnaia-bezopasnost/metodicheskie-ukazaniia/6/tablitsa-6.1/";
   const SRC_CTA = "https://pubmed.ncbi.nlm.nih.gov/24937693/";
   const SRC_HAND = "https://www.mdpi.com/2077-0383/9/11/3609";
+  const SRC_FULL_SPINE = "https://www.unscear.org/unscear/uploads/documents/publications/UNSCEAR_2020_21_Annex-A.pdf#page=124";
   const dec = (n, d) => n.toFixed(d).replace(".", ",");
   // Для дистальных конечностей 0,00 мЗв было бы ложным нулём.
   const decDose = n => dec(n, n < 0.001 ? 4 : n < 0.1 ? 3 : 2);
@@ -415,8 +418,18 @@ RH_WIDGETS["dose-dlp"] = function (el, { markupOnly = false } = {}) {
       "</select>" +
       '<input id="' + id + '" class="w-input w-dlp" type="text" inputmode="decimal" autocomplete="off" placeholder="DLP" aria-label="DLP, мГр·см">' +
       '<span class="w-unit">мГр·см</span>' +
-      '<button type="button" class="w-del" aria-label="Убрать строку">×</button>';
-    r.querySelector(".w-sel").addEventListener("change", show);
+      '<button type="button" class="w-del" aria-label="Убрать строку">×</button>' +
+      '<div class="w-study-note" aria-live="polite"></div>';
+    const select = r.querySelector(".w-sel");
+    const note = r.querySelector(".w-study-note");
+    select.addEventListener("change", () => {
+      note.innerHTML = ALL.find(study => study.id === select.value)?.r === REGIONS.fullSpine
+        ? '<div class="w-rule">Ориентировочная эффективная доза для взрослых при фантоме Body 32. ' +
+          '<mark>Используется зарубежный коэффициент 0,015 мЗв/(мГр·см). Источник — ' +
+          '<a href="' + SRC_FULL_SPINE + '" target="_blank" rel="noopener">отчёт UNSCEAR 2020/2021, таблица B12</a>.</mark></div>'
+        : "";
+      show();
+    });
     r.querySelector(".w-dlp").addEventListener("input", show);
     r.querySelector(".w-del").addEventListener("click", () => { r.remove(); show(); });
     rows.appendChild(r);

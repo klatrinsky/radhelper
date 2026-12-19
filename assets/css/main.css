@@ -69,6 +69,9 @@
   .w-row .w-sel { flex: 1 1 100%; min-width: 0; max-width: none; font-size: 1rem; padding: 0 8px; }
   .w-row .w-dlp { flex: 1 1 auto; max-width: 200px; }
   .w-row .w-unit { color: var(--muted); font-size: 0.9rem; margin-right: auto; }
+  .w-row .w-study-note { flex-basis: 100%; min-width: 0; }
+  .w-row .w-study-note:empty { display: none; }
+  .w-study-note mark { background-color: var(--warn-bg); color: var(--warn); }
   .w-del { flex: 0 0 40px; height: 48px; border: 1px solid var(--line); border-radius: 10px; background: var(--card);
     color: var(--muted); font-size: 1.3rem; cursor: pointer; }
   .w-del[hidden] { visibility: hidden; display: block; }
