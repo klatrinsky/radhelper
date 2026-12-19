@@ -101,7 +101,11 @@ test('на особо узком экране навигация помещае�
     const target = await page.locator('#after').boundingBox();
     expect(target.y).toBeGreaterThanOrEqual(nav.y + nav.height - 1);
 
-    await page.addStyleTag({ content: '.injector th, .injector td { font-size: 1.1rem; } .phase-title { font-size: 1.4rem; }' });
+    await page.addStyleTag({ content: `
+      .injector th, .injector td { font-size: 1.1rem; }
+      .phase-title { font-size: 1.4rem; }
+      .footer-links a::after { font-size: 15px; }
+    ` });
     await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
 
     if (width === 280) {
