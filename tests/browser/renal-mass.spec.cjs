@@ -104,3 +104,47 @@ test('оценка образования почки по фазам, Bosniak и
   await expect(report).toContainText('слишком мало для достоверной характеристики');
   await expect(report).toContainText('соответствуют вероятной кисте');
 });
+
+test('при конфликте Bosniak I копируются замеры, а усиление тонкой стенки оценивается отдельно', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto('/#renal-mass');
+  const tool = page.locator('#renal-mass .widget');
+  const field = name => tool.locator(`[name="${name}"]`);
+  const report = tool.locator('[data-report]');
+  const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+  const noFollowUp = 'Дополнительная визуализация и динамический контроль по поводу этой находки не требуются.';
+  await expect(tool.locator('[data-copy]')).toBeDisabled();
+  await tool.getByText('Оценить отдельное образование', { exact: true }).click();
+  await field('size1').fill('22');
+  for (const [name, value] of Object.entries({
+    side: 'left', location: 'upper', small: 'no', structure: 'homogeneous', margin: 'clear',
+    fat: 'no', calc: 'no', wall: 'thin', septa: 'no', node: 'no',
+  })) await field(name).selectOption(value);
+  await field('use-native').check();
+  await field('native').fill('12');
+  await field('use-portal').check();
+  await field('portal').fill('13');
+  await field('diagnostic').check();
+  await field('tissue').selectOption('cystic');
+  await field('wall-enhancement').check();
+  await field('bosniak').selectOption('I');
+  await expect(report).toContainText(noFollowUp);
+  await tool.getByRole('button', { name: 'Скопировать заключение' }).click();
+  await expect.poll(clipboard).toContain(noFollowUp);
+  expect(await clipboard()).toContain('Тонкая гладкая стенка усиливается.');
+
+  await field('portal').fill('50');
+  await field('bosniak').selectOption('I');
+  await expect(field('bosniak')).toHaveValue('I');
+  await expect(report).toContainText('Сверьте категорию и замеры');
+  await expect(report).toContainText('+38 HU');
+  await expect(report).not.toContainText(noFollowUp);
+  await tool.getByRole('button', { name: 'Скопировать описание' }).click();
+  await expect.poll(clipboard).toContain('+38 HU');
+  const copied = await clipboard();
+  expect(copied).toContain('22 мм');
+  expect(copied).toContain('Плотность содержимого: Нативная 12 HU, Портально-венозная 50 HU.');
+  expect(copied).not.toContain(noFollowUp);
+  expect(copied).not.toContain('Bosniak I');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});

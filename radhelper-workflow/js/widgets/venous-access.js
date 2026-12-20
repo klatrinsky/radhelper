@@ -93,6 +93,13 @@
       hand.hidden = site !== "hand";
       const rows = targets.map(({ title, flow }) => {
         const { status, reason, preferred } = assessVenousAccess(flow, { catheter, site });
+        let speed = flow ? formatMeasure(flow) : "";
+        if (speed) {
+          const rounded = Number(speed.replace(/\s/g, "").replace(",", "."));
+          if (rounded !== flow && assessVenousAccess(rounded, { catheter, site }).reason !== reason) {
+            speed = String(flow).replace(".", ",");
+          }
+        }
         const [heading, instruction] = guidance[reason];
         const text = [
           instruction,
@@ -102,7 +109,7 @@
         row.className = "venous-result";
         row.dataset.status = status;
         const protocol = container.ownerDocument.createElement("b");
-        protocol.textContent = [title, flow ? formatMeasure(flow) + " мл/с" : ""].filter(Boolean).join(" · ");
+        protocol.textContent = [title, speed ? speed + " мл/с" : ""].filter(Boolean).join(" · ");
         const statusLabel = container.ownerDocument.createElement("strong");
         statusLabel.textContent = heading;
         row.append(protocol, statusLabel);

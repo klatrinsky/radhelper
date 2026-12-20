@@ -1,7 +1,9 @@
 {
   "guide:renal-mass": {
-    "type": "new",
-    "date": "2026-12-16"
+    "type": "updated",
+    "date": "2026-12-20",
+    "note": "Сверка Bosniak I при усилении содержимого и отдельная отметка усиления тонкой стенки.",
+    "elements": { "wall-enhancement": "2026-12-20" }
   },
   "protocol:ct-active-bleeding": {
     "type": "new",
@@ -9,11 +11,12 @@
   },
   "protocol:cta-pulmonary-pe": {
     "type": "updated",
-    "date": "2026-12-19",
-    "note": "В заключение добавлен код PE-RADS v2026 с учётом качества КТА и характера дефектов наполнения.",
+    "date": "2026-12-20",
+    "note": "PE-RADS v2026 учитывает качество КТА и характер дефектов. Септическая эмболия описывается без кода.",
     "elementType": "updated",
     "elements": {
-      "pe-quality": "2026-12-19"
+      "pe-quality": "2026-12-19",
+      "pe-character": "2026-12-20"
     }
   },
   "protocol:ct-abdomen-obstruction": {

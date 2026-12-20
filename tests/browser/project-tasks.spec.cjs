@@ -1,4 +1,6 @@
 const { test, expect } = require('@playwright/test');
+const { readFileSync } = require('node:fs');
+const { marker, render } = require('../../assets/js/project-tasks.js');
 
 const pageUrl = '/pages/tasks.html';
 const title = 'Задачи и предложения';
@@ -52,7 +54,7 @@ test('выполненные задачи уходят вниз и сохран�
       'Задача на проверке', 'Более ранняя задача', taskTitle, 'Завершённая задача',
     ]);
     const statuses = cards.locator('strong');
-    await expect(statuses).toHaveText(['На проверке', 'В работе', 'Выполнено', 'Выполнено']);
+    await expect(statuses).toHaveText(['На проверке', 'В работе', 'Внедрено', 'Внедрено']);
     const colors = await statuses.evaluateAll(items => items.map(item => getComputedStyle(item).color));
     expect(new Set(colors).size).toBe(3);
     await expect(cards.getByText('Короткое пояснение.')).toBeVisible();
@@ -107,6 +109,101 @@ for (const colorScheme of ['light', 'dark']) {
     expect(url.pathname).toBe('/u/6af97c1c28697b37675d7d79/');
     expect(url.searchParams.get('Source')).toBe(new URL(pageUrl + '#task-first', page.url()).href);
     expect(url.searchParams.has('Fragment')).toBe(false);
+  });
+}
+
+test('новая редакция сбрасывает приёмку только изменённой карточки', async ({ page }) => {
+  let date = '2026-12-19';
+  let note = 'Откройте "Описание" и сверьте результат.';
+  await page.route('**/content/tasks.md', route => route.fulfill({
+    contentType: 'text/markdown; charset=utf-8',
+    body: [
+      `## Первая проверка {id=first status="На проверке" date=${date}}\n\n${note}`,
+      '## Вторая проверка {id=second status="На проверке" date=2026-12-19}\n\nСкопируйте заключение.',
+    ].join('\n\n'),
+  }));
+  await page.goto(pageUrl);
+  const first = page.locator('#task-first');
+  const second = page.locator('#task-second');
+  const firstAccept = first.getByRole('button', { name: 'Замечаний нет' });
+  const secondAccept = second.getByRole('button', { name: 'Замечаний нет' });
+  const feedback = first.getByRole('button', { name: 'Есть замечания' });
+  await firstAccept.click();
+  await secondAccept.click();
+  await page.reload();
+  await expect(first.getByRole('status')).toContainText('Принято');
+  await expect(second.getByRole('status')).toContainText('Принято');
+  await expect(feedback).toBeVisible();
+
+  date = '2026-12-20';
+  await page.reload();
+  await expect(firstAccept).toBeVisible();
+  await expect(secondAccept).toBeHidden();
+  await expect(second.getByRole('status')).toContainText('Принято');
+  await firstAccept.click();
+  await expect(feedback).toBeVisible();
+
+  note = 'Откройте "Заключение" и сверьте результат.';
+  await page.reload();
+  await expect(firstAccept).toBeVisible();
+  await expect(first.getByRole('status', { includeHidden: true })).toBeEmpty();
+  await expect(second.getByRole('status')).toContainText('Принято');
+  await expect(feedback).toBeVisible();
+});
+
+for (const built of [false, true]) {
+  test(`проверка заканчивается ровно через 14 суток (${built ? 'страница Pages' : 'Markdown'})`, async ({ page }) => {
+    let taskMeta = 'status="На проверке" date=2026-12-19 review_started_at=2026-12-19T23:14:20+03:00';
+    const markdown = () => [
+      `## Проверяемая задача {id=timed ${taskMeta}}\n\nПроверьте результат.`,
+      '## Без даты начала {id=undated status="На проверке" date=2026-12-01}',
+      '## Историческая задача {id=legacy status="Готово" date=2026-11-15}',
+    ].join('\n\n');
+    const html = readFileSync('pages/tasks.html', 'utf8');
+    await page.route('**/content/tasks.md', route => route.fulfill({ body: markdown() }));
+    if (built) {
+      await page.route('**/pages/tasks.html', route => route.fulfill({
+        contentType: 'text/html; charset=utf-8',
+        body: html.replace(marker, render(markdown(), Date.parse)),
+      }));
+    }
+
+    await page.clock.setFixedTime(new Date('2027-01-02T20:13:20Z'));
+    await page.goto(pageUrl + '#task-timed');
+    const card = page.locator('#task-timed');
+    const accept = card.getByRole('button', { name: 'Замечаний нет' });
+    const feedback = card.getByRole('button', { name: 'Есть замечания' });
+    await expect(card.locator('strong')).toHaveText('На проверке');
+    await expect(accept).toBeVisible();
+    await expect(feedback).toBeVisible();
+    await accept.click();
+    await expect(feedback).toBeVisible();
+
+    await page.clock.setFixedTime(new Date('2027-01-02T20:14:20Z'));
+    await page.reload();
+    await expect(card.locator('strong')).toHaveText('Внедрено');
+    await expect(card.getByRole('button')).toHaveCount(0);
+    await expect(page.getByRole('article').last()).toHaveAttribute('id', 'task-timed');
+    await expect(card.getByRole('link')).toHaveAttribute('href', '#task-timed');
+    await expect(page).toHaveURL(/#task-timed$/);
+    await expect(card).toBeInViewport();
+    await expect(page.locator('#task-undated strong')).toHaveText('На проверке');
+    await expect(page.locator('#task-legacy strong')).toHaveText('Внедрено');
+
+    // Устаревшее поле у карточки в работе игнорируется.
+    taskMeta = taskMeta.replace('На проверке', 'В работе');
+    await page.reload();
+    await expect(card.locator('strong')).toHaveText('В работе');
+    await expect(card.getByRole('button')).toHaveCount(0);
+
+    taskMeta = 'status="На проверке" date=2026-12-19 review_started_at=2027-01-02T20:14:20Z';
+    await page.reload();
+    await expect(card.locator('strong')).toHaveText('На проверке');
+    await expect(accept).toBeVisible();
+    await expect(feedback).toBeVisible();
+    await page.clock.setFixedTime(new Date('2027-01-16T20:14:20Z'));
+    await page.reload();
+    await expect(card.locator('strong')).toHaveText('Внедрено');
   });
 }
 

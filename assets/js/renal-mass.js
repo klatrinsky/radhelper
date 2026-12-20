@@ -11,7 +11,8 @@
   const labels = {
     benign: "Вероятно доброкачественное образование",
     indeterminate: "Неопределённое образование",
-    suspicious: "Образование с подозрительными характеристиками"
+    suspicious: "Образование с подозрительными характеристиками",
+    conflict: "Требуется сверка"
   };
   const format = new Intl.NumberFormat("ru-RU", { maximumFractionDigits: 3 });
   const result = (kind, reason, plan) => ({ kind, reason, plan });
@@ -102,7 +103,11 @@
       return uncharacterized("Без нативной фазы усиление количественно не оценивается. Постконтрастных признаков для уверенной характеристики недостаточно.");
     }
 
+    const deltas = enhanced.map(([, value]) => difference(value, hu.native));
     if (data.diagnostic && tissue === "cystic" && bosniak) {
+      if (bosniak === "I" && deltas.some(delta => delta >= 20)) {
+        return result("conflict", "Измеримое усиление содержимого расходится с Bosniak I. Сверьте категорию и замеры.", "");
+      }
       const reason = `Кистозное образование, Bosniak ${bosniak} (v2019), по оценке врача.`;
       if ((bosniak === "IV" && node !== "yes") ||
           (bosniak === "I" && !simple) ||
@@ -122,7 +127,6 @@
     if (!data.diagnostic) {
       return classify("Сопоставимость фаз и качество оценки усиления не подтверждены.");
     }
-    const deltas = enhanced.map(([, value]) => difference(value, hu.native));
     if (tissue === "solid" && (data.visual || deltas.some(delta => delta >= 20))) {
       const reason = data.visual
         ? "Солидное образование с отчётливым визуальным усилением."
@@ -198,6 +202,7 @@
             ${input("size3", "Третий размер, мм")}
           </div>
           <h3>Доступные фазы КТ</h3>
+          <p>Для кистозного образования введите плотность содержимого в сопоставимой области на всех фазах. Оценивайте стенку отдельно.</p>
           ${Object.entries(phases).map(([phase, label]) => `<div class="w-pane">
             ${check("use-" + phase, label)}
             <div class="w-pane" data-density="${phase}" hidden>${input(phase, label + ", HU")}</div>
@@ -226,6 +231,7 @@
               unknown: "Не определён"
             })}
             <div data-visual hidden>${check("visual", "Отчётливое визуальное усиление солидной ткани")}</div>
+            <div data-wall-enhancement data-update-target="wall-enhancement" hidden>${check("wall-enhancement", "Тонкая гладкая стенка усиливается")}</div>
             <div data-bosniak hidden>${select("bosniak", "Класс, подтверждённый по памятке Bosniak v2019", {
               I: "I", II: "II", IIF: "IIF", III: "III", IV: "IV"
             })}</div>
@@ -327,6 +333,9 @@
       }
       const diagnostic = paired && small === "no" && checked("diagnostic");
       const tissue = diagnostic ? value("tissue") : "";
+      const assessThinWall = tissue === "cystic" && value("wall") === "thin";
+      get("[data-wall-enhancement]").hidden = !assessThinWall;
+      if (!assessThinWall) field("wall-enhancement").checked = false;
       const context = JSON.stringify([phaseIds, hu, small, diagnostic, tissue, ...["fat", "calc", "structure", "margin",
         "wall", "septa", "node"].map(value)]);
       if (diagnosisContext !== context) {
@@ -371,21 +380,27 @@
       const hasLesion = [...lesion.querySelectorAll("input, select")].some(control =>
         control.type === "checkbox" ? control.checked : control.value.trim() !== "");
       const heading = labels[outcome.kind] || "Недостаточно данных";
+      const conflict = outcome.kind === "conflict";
       verdict.textContent = hasLesion ? heading : "";
-      verdict.toggleAttribute("data-insufficient", hasLesion && !outcome.kind);
+      verdict.toggleAttribute("data-insufficient", hasLesion && (!outcome.kind || conflict));
       const densities = phaseIds.filter(id => Number.isFinite(hu[id])).map(id => `${phases[id]} ${format.format(hu[id])} HU`);
-      const measurements = densities.length && small !== "yes" ? ` Плотность: ${densities.join(", ")}.` : "";
-      const enhancement = diagnostic && deltas.length ? ` Изменение плотности: ${deltas.join(", ")}.` : "";
+      const component = tissue === "cystic" ? " содержимого" : "";
+      const measurements = densities.length && small !== "yes" ? ` Плотность${component}: ${densities.join(", ")}.` : "";
+      const enhancement = diagnostic && deltas.length ? ` Изменение плотности${component}: ${deltas.join(", ")}.` : "";
+      const wallEnhancement = checked("wall-enhancement") ? " Тонкая гладкая стенка усиливается." : "";
       const dynamics = prior ? ` Ранее ${format.format(previous)} мм, интервал ${format.format(years)} г., ` +
         (morphology === "same" ? "без изменения морфологии." : "морфология изменилась.") : "";
-      const lesionText = outcome.kind ? `Образование ${sides[side]}, ${locations[location]}, ${entered.map(n => format.format(n)).join(" x ")} мм. ` +
-        `${heading}. ${outcome.reason}${measurements}${enhancement}${dynamics} ${outcome.plan}` : "";
+      const description = `Образование ${sides[side]}, ${locations[location]}, ${entered.map(n => format.format(n)).join(" x ")} мм.`;
+      const findings = measurements + enhancement + wallEnhancement + dynamics;
+      const lesionText = conflict ? description + findings
+        : outcome.kind ? `${description} ${heading}. ${outcome.reason}${findings} ${outcome.plan}` : "";
       const complete = simpleCysts.valid && (!hasLesion || Boolean(lesionText));
       reportText = complete ? [...simpleCysts.statements, lesionText].filter(Boolean).join("\n") : "";
       report.hidden = !hasLesion && (simpleCysts.statements.length > 0 || !simpleCysts.valid);
-      report.textContent = hasLesion ? lesionText || outcome.reason
+      report.textContent = hasLesion ? (conflict ? `${outcome.reason} ${lesionText}` : lesionText || outcome.reason)
         : "Укажите число простых кист или откройте оценку отдельного образования.";
       copy.disabled = !reportText;
+      copy.textContent = conflict ? "Скопировать описание" : "Скопировать заключение";
     }
 
     el.addEventListener("input", update);

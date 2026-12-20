@@ -68,6 +68,19 @@ test("Bosniak v2019: класс принимается при достаточн
   assert.doesNotMatch(assess(hu, { ...cystic, bosniak: "II", calc: "obscures" }).reason, /Bosniak II/);
 });
 
+test("Bosniak I: сопоставимый прирост плотности содержимого от 20 HU требует сверки", () => {
+  const cystic = { size: 22, diagnostic: true, tissue: "cystic", bosniak: "I" };
+  for (const portal of [32, 50]) {
+    const outcome = assess({ native: 12, arterial: 13, portal }, cystic);
+    assert.equal(outcome.kind, "conflict");
+    assert.match(outcome.reason, /Сверьте категорию и замеры/);
+    assert.equal(outcome.plan, "");
+  }
+  assert.notEqual(assess({ native: 12, portal: 31.999 }, cystic).kind, "conflict");
+  assert.notEqual(assess({ native: 12, portal: 50 }, { ...cystic, diagnostic: false }).kind, "conflict");
+  assert.match(assess({ native: 12, portal: 13 }, cystic).plan, /не требуются/);
+});
+
 test("Измерения принимают русскую десятичную запятую и не округляют пограничный прирост", () => {
   assert.equal(number("−9,5"), -9.5);
   for (const value of ["", "45 HU", "1e2", "1.2222"]) assert.ok(Number.isNaN(number(value)));

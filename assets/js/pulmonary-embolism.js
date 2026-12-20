@@ -24,6 +24,7 @@
     acute: "острой тромбоэмболии",
     chronic: "хронических тромбоэмболических изменений",
     mixed: "острой тромбоэмболии на фоне хронических тромбоэмболических изменений",
+    septic: "септической эмболии",
     uncertain: "тромбоэмболии неопределённой давности",
     other: "иного дефекта наполнения"
   };
@@ -126,12 +127,13 @@
             </select>
           </label>
           <div>
-            <label>Характер тромбоэмболии
+            <label data-update-target="pe-character">Характер тромбоэмболии
               <select class="fld" name="character">
                 <option value="">Не указан</option>
                 <option value="acute">Острая</option>
                 <option value="chronic">Хронические изменения</option>
                 <option value="mixed">Острая на фоне хронических изменений</option>
+                <option value="septic">Септическая эмболия</option>
                 <option value="other">Иной дефект наполнения (уточните характер в описании)</option>
                 <option value="uncertain">Давность неопределённа</option>
               </select>
@@ -186,8 +188,10 @@
       const description = [], conclusion = [];
       let acute = 0, uncertain = 0;
       let exception = false;
+      let septicEmbolism = false;
       for (const vessel of emboli.children) {
         const [location, detail, degree, type] = vessel.querySelectorAll("select, input");
+        if (type.value === "septic") septicEmbolism = true;
         const details = detail.value.trim();
         if (!location.value) {
           if (details || degree.value || type.value) {
@@ -227,7 +231,7 @@
         if (normal.disabled) normal.checked = false;
       }
       description.push(...chestDescription.filter((_, index) => normalFields[index].checked).map(({ text }) => text));
-      if (code) {
+      if (code && !septicEmbolism) {
         const parts = [code];
         if (exception) parts.push("E");
         if (code !== "0" && enlarged) parts.push("RV+");

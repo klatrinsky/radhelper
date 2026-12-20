@@ -3,12 +3,15 @@
   const statuses = new Map([
     ['В работе', 'progress'],
     ['На проверке', 'review'],
-    ['Выполнено', 'done'],
+    ['Внедрено', 'done'],
   ]);
   const previousStatuses = new Map([
     ['Принято', 'На проверке'],
-    ['Готово', 'Выполнено'],
+    ['Готово', 'Внедрено'],
+    ['Выполнено', 'Внедрено'],
   ]);
+  const reviewDuration = 14 * 24 * 60 * 60 * 1000;
+  const reviewTimeFormat = /^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d+)?)?(?:Z|[+-](?:[01]\d|2[0-3]):[0-5]\d)$/;
   const dateFormat = new Intl.DateTimeFormat('ru-RU', {
     day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC'
   });
@@ -24,35 +27,41 @@
     const entries = text.split(/^## /m).slice(1);
     return entries.map(entry => {
       const [heading, ...lines] = entry.trim().split(/\r?\n/);
-      const fields = /^(.+?) \{id=([a-z0-9]+(?:-[a-z0-9]+)*) status="([^"]+)" date=(\d{4}-\d{2}-\d{2})\}$/.exec(heading);
+      const fields = /^(.+?) \{id=([a-z0-9]+(?:-[a-z0-9]+)*) status="([^"]+)" date=(\d{4}-\d{2}-\d{2})(?: review_started_at=([^\s}]+))?\}$/.exec(heading);
       if (!fields) throw new Error('Проверьте заголовок задачи в content/tasks.md: ' + heading);
-      const [, title, id, recordedStatus, date] = fields;
+      const [, title, id, recordedStatus, date, reviewStartedAt = ''] = fields;
       const status = previousStatuses.get(recordedStatus) ?? recordedStatus;
       if (ids.has(id) || !statuses.has(status) || startOf(date) === null) {
         throw new Error('Проверьте идентификатор, статус и дату задачи: ' + heading);
       }
       ids.add(id);
       const note = lines.map(line => line.trim()).filter(Boolean).join(' ');
-      return { title, id, status, date, note };
+      const reviewStart = status === 'На проверке' && reviewTimeFormat.test(reviewStartedAt) &&
+        startOf(reviewStartedAt.slice(0, 10)) !== null ? Date.parse(reviewStartedAt) : NaN;
+      return { title, id, status, date, note, reviewStart };
     });
   }
 
   function render(text, startOf) {
     const tasks = parseTasks(text, startOf).sort((a, b) =>
-      Number(a.status === 'Выполнено') - Number(b.status === 'Выполнено') || b.date.localeCompare(a.date)
+      Number(a.status === 'Внедрено') - Number(b.status === 'Внедрено') || b.date.localeCompare(a.date)
     );
-    const cards = tasks.map(({ title, id, status, date, note }) =>
-      `<article class="project-card" id="task-${id}">
+    const cards = tasks.map(({ title, id, status, date, note, reviewStart }) => {
+      const revision = [date, note];
+      const hasReviewStart = Number.isFinite(reviewStart);
+      if (hasReviewStart) revision.push(reviewStart);
+      const reviewAttribute = hasReviewStart ? ` data-review-start="${reviewStart}"` : '';
+      return `<article class="project-card" id="task-${id}">
         <h2><a href="#task-${id}">${escape(title)}</a></h2>
         <p class="task-meta"><strong class="task-status-${statuses.get(status)}">${status}</strong> · Обновлено <time datetime="${date}">${dateFormat.format(Date.parse(date))}</time></p>
         ${note ? '<p>' + renderNote(note) + '</p>' : ''}
-        ${status === 'На проверке' ? `<div class="task-actions" hidden>
+        ${status === 'На проверке' ? `<div class="task-actions" data-revision="${escape(JSON.stringify(revision))}"${reviewAttribute} hidden>
           <button type="button" class="task-accept">Замечаний нет</button>
           <span class="task-accept-result" role="status"></span>
           <button type="button" class="task-feedback">Есть замечания</button>
         </div>` : ''}
-      </article>`
-    );
+      </article>`;
+    });
     return '<div id="project-tasks" class="task-list">' + (cards.join('\n') || '<p>Пока нет задач.</p>') + '</div>';
   }
 
@@ -63,8 +72,18 @@
 
   const root = document.getElementById('project-tasks');
   function initReviewActions(list) {
+    const now = Date.now();
     list.querySelectorAll('.task-actions').forEach(actions => {
       const card = actions.closest('article');
+      const { reviewStart, revision } = actions.dataset;
+      if (reviewStart && now - Number(reviewStart) >= reviewDuration) {
+        const status = card.querySelector('.task-status-review');
+        status.className = 'task-status-done';
+        status.textContent = 'Внедрено';
+        actions.remove();
+        list.append(card);
+        return;
+      }
       const accept = actions.querySelector('.task-accept');
       const result = actions.querySelector('.task-accept-result');
       const feedback = actions.querySelector('.task-feedback');
@@ -76,14 +95,14 @@
       }
 
       try {
-        if (localStorage.getItem(key) === '1') showAccepted();
+        if (localStorage.getItem(key) === revision) showAccepted();
       } catch {
         // Если хранилище недоступно, форма замечаний всё равно работает.
       }
 
       accept.addEventListener('click', () => {
         try {
-          localStorage.setItem(key, '1');
+          localStorage.setItem(key, revision);
           showAccepted();
           if (!feedback.hidden) feedback.focus();
         } catch {
@@ -109,8 +128,14 @@
     return task;
   }
 
+  function init(list) {
+    initReviewActions(list);
+    highlightTask()?.scrollIntoView();
+    window.addEventListener('hashchange', highlightTask);
+  }
+
   if (root.classList.contains('task-list')) {
-    initReviewActions(root);
+    init(root);
     return;
   }
 
@@ -119,9 +144,7 @@
     return response.text();
   }).then(text => {
     root.outerHTML = render(text, window.RH_PUBLICATION.startOf);
-    initReviewActions(document.getElementById('project-tasks'));
-    highlightTask()?.scrollIntoView();
-    window.addEventListener('hashchange', highlightTask);
+    init(document.getElementById('project-tasks'));
   }).catch(error => {
     const message = document.createElement('p');
     message.textContent = 'Не удалось загрузить список задач.';

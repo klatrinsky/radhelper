@@ -375,3 +375,28 @@ test('PE-RADS учитывает качество, уровень острого
   await impression(page).click();
   await expect.poll(() => clipboard(page)).toMatch(/\nPE-RADS 3\/E\/T\+$/);
 });
+
+test('септическая эмболия копируется без PE-RADS, а хронический дефект сохраняет 0/E', async ({ context, page }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(embolismUrl);
+  const form = page.locator('.pulmonary-embolism');
+  const conclusion = page.getByRole('region', { name: 'Заключение' });
+  const character = form.locator('[name=character]');
+  await form.locator('[name=quality]').selectOption('0');
+  await form.locator('[name=location]').selectOption('в сегментарных артериях справа');
+  await character.selectOption({ label: 'Септическая эмболия' });
+  await expect(conclusion).toContainText('МСКТ признаки септической эмболии в сегментарных артериях справа.');
+  await expect(conclusion).not.toContainText('PE-RADS');
+  for (const button of [report(page), reportAtConclusion(page), impression(page)]) {
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await button.click();
+    await expect.poll(() => clipboard(page)).toContain('септической эмболии');
+    expect(await clipboard(page)).not.toContain('PE-RADS');
+  }
+  await character.selectOption('chronic');
+  await expect(conclusion).toContainText('PE-RADS 0/E');
+  await impression(page).click();
+  await expect.poll(() => clipboard(page)).toMatch(/\nPE-RADS 0\/E$/);
+  expect(await clipboard(page)).not.toContain('септической эмболии');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});

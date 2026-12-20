@@ -79,6 +79,15 @@ test('КТ ОБП рассчитывает СКФ и объём контраст
   await speed.fill('3');
   await expect(result).toContainText('3 мл/с');
   await expect(result).toHaveAttribute('data-status', 'green');
+  await speed.fill('3,5');
+  await expect(result.locator('b')).toHaveText(/ · 3,5 мл\/с$/);
+  await expect(result).toHaveAttribute('data-status', 'yellow');
+  await speed.fill('3,5001');
+  await expect(result.locator('b')).toHaveText(/ · 3,5001 мл\/с$/);
+  await expect(result).toHaveAttribute('data-status', 'red');
+  await speed.fill('3,4999');
+  await expect(result.locator('b')).toHaveText(/ · 3,5 мл\/с$/);
+  await expect(result).toHaveAttribute('data-status', 'yellow');
   await speed.fill('4');
   await expect(result).toContainText('4 мл/с');
   await expect(result).toHaveAttribute('data-status', 'red');

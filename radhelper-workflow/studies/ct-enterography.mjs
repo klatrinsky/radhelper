@@ -4,7 +4,6 @@ import { venousAccess } from "./cta-access.mjs";
 import { doseTable } from "./dose-table.mjs";
 
 const step = (id, title, extra) => ({ id, title, content: id, ...extra });
-const preparationSource = "https://gravitas.acr.org/PPTS/DownloadPreviewDocument?DocId=75&ReleaseId=2#page=3";
 const qualityChecks = [
   ["distension", "Петли тонкой кишки, включая терминальный отдел подвздошной кишки, достаточно расправлены для оценки стенки?",
     "Недостаточное растяжение. Уточните, какие отделы ограниченно оценимы, и сообщите врачу."],
@@ -58,13 +57,6 @@ export default {
   content: {
     preparation: `
       <p id="oral-contrast">Подготовку водой проводит медсестра отделения.</p>
-      <details>
-        <summary>Как подготовить пациента</summary>
-        <p>Ориентир для взрослого — <strong>около 900 мл питьевой воды без добавок</strong>. Пациент пьёт равномерно, порциями. Объём и порции определяет протокол отделения с учётом переносимости и ограничений на питьё. Запишите время первого глотка и фактически выпитый объём.</p>
-        <p>Если используется только вода, ориентир ACR — начать сканирование <strong>примерно через 30 минут от первого глотка</strong>.</p>
-        <p><a href="https://doi.org/10.1016/j.jradnu.2021.08.006" target="_blank" rel="noopener noreferrer">Объём воды · Petrocelli и Dane</a><br>
-        <a href="${preparationSource}" target="_blank" rel="noopener noreferrer">Время до сканирования · рекомендации ACR</a></p>
-      </details>
     `,
     "oral-checklist": `
       <p class="mini-note checklist-instruction" id="oral-checklist-instruction">Отметьте оба пункта, чтобы открыть следующие этапы карты.</p>
