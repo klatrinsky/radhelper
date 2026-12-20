@@ -113,67 +113,20 @@
   const historyView = document.getElementById("newsArchive");
   const { isActive, watch } = window.RH_PUBLICATION;
   function addThumbnails(root) {
-    const zoom = document.getElementById("newsImage");
-    const modal = typeof zoom?.showModal === "function";
-    const full = modal ? zoom.querySelector("img") : null;
-    const theme = window.matchMedia?.("(prefers-color-scheme: dark)");
-    const renderImages = [];
-    let zoomed;
-
     root.querySelectorAll("[data-news-image]").forEach(slot => {
       const { alt, newsImage: src, dark } = slot.dataset;
       const link = document.createElement("a");
       const image = document.createElement("img");
       link.className = "news-thumbnail-link";
-      link.setAttribute("aria-label", "Увеличить изображение. " + alt);
+      link.setAttribute("href", src);
+      if (dark) link.dataset.imageDark = dark;
       image.className = "news-thumbnail";
       image.loading = "lazy";
       image.alt = alt;
       link.append(image);
       slot.replaceWith(link);
-      let darkFailed = false;
-
-      function render() {
-        const override = document.documentElement.dataset.theme;
-        const isDark = override === "dark" || (override !== "light" && theme?.matches);
-        const source = dark && !darkFailed && isDark ? dark : src;
-        if (image.getAttribute("src") !== source) image.src = source;
-        link.href = source;
-        if (full && zoom.open && zoomed === link) full.src = source;
-      }
-
-      image.addEventListener("error", () => {
-        if (dark && image.getAttribute("src") === dark && dark !== src) {
-          darkFailed = true;
-          render();
-        } else {
-          link.remove();
-        }
-      });
-      renderImages.push(render);
-      render();
-      if (!modal) return;
-      link.setAttribute("aria-haspopup", "dialog");
-      link.addEventListener("click", event => {
-        if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        zoomed = link;
-        full.alt = alt;
-        full.src = link.href;
-        zoom.showModal();
-      });
+      window.RH_IMAGE_VIEWER.attach(link, { title: "Скриншот новости", removeOnError: true });
     });
-
-    if (renderImages.length) {
-      const render = () => renderImages.forEach(update => update());
-      theme?.addEventListener("change", render);
-      new MutationObserver(render).observe(document.documentElement, {
-        attributes: true, attributeFilter: ["data-theme"]
-      });
-    }
-    if (!modal || !renderImages.length) return;
-    zoom.querySelector("button").addEventListener("click", () => zoom.close());
-    zoom.addEventListener("click", event => { if (event.target === zoom) zoom.close(); });
   }
 
   if (archive) {

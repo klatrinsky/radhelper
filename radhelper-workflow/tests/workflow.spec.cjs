@@ -72,11 +72,15 @@ for (const [id, title, figureCount] of studies) {
     await page.emulateMedia({ colorScheme: 'dark' });
     await page.goto('./?study=' + id + '#sequence');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
-    await expect(page.locator('.phase > h2')).toHaveText([
-      'До исследования', 'Исследование', 'Последовательность сканирования', 'После исследования'
-    ]);
-    await expect(page.locator('#sequence')).toHaveText('Последовательность сканирования');
-    await expect(page.locator('#prototype-label')).toContainText('Экспериментальная версия');
+    const phases = ['До исследования', 'Исследование', 'После исследования'];
+    if (id !== 'cta-pulmonary') phases.splice(2, 0, 'Последовательность сканирования');
+    await expect(page.locator('.phase > h2')).toHaveText(phases);
+    if (id === 'cta-pulmonary') {
+      await expect(page.locator('#during #sequence > h3')).toHaveText('Последовательность сканирования');
+    } else {
+      await expect(page.locator('#sequence')).toHaveText('Последовательность сканирования');
+    }
+    await expect(page.getByText('Экспериментальная версия. Не для клинического применения')).toHaveCount(0);
     await expect(page.getByRole('navigation', { name: 'Этапы исследования' })
       .getByRole('link', { name: 'Исследование', exact: true })).toHaveAttribute('aria-current', 'location');
     if (id === 'ct-brain') {

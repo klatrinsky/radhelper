@@ -85,10 +85,14 @@ export function setupContrast(section, { contrast: settings, title }) {
   const protocol = contrastCore.protocols[settings.protocol];
   const fieldNote = protocol?.fieldNote;
   const description = "contrast-feedback" + (fieldNote ? " contrast-field-note" : "");
+  const intro = `<p class="mini-note">Калькулятор предназначен для взрослых пациентов (18+)</p>
+      <p class="aside"></p>`;
   section.insertAdjacentHTML("beforeend", `
     <form id="contrast-form" novalidate>
-      <p class="mini-note">Калькулятор предназначен для взрослых пациентов (18+)</p>
-      <p class="aside"></p>
+      ${settings.collapseIntro ? `<details class="contrast-about">
+        <summary>О калькуляторе</summary>
+        ${intro}
+      </details>` : intro}
       <div class="fields${settings.protocol === "pe" ? " pulmonary-contrast-fields" : ""}">
         <div>
           <label for="weight">Масса пациента, кг</label>
@@ -178,7 +182,7 @@ export function setupContrast(section, { contrast: settings, title }) {
       localFlow.setAttribute("aria-invalid", String(invalid));
       flowFeedback.textContent = invalid ? "Введите скорость больше нуля." : "";
     }
-    updateAccess([{ title, flow }]);
+    updateAccess([{ title: settings.accessLabel ?? title, flow }]);
     const { result, error, warnings: items = [], invalidWeight, invalidHeight } = calculation;
     weight.setAttribute("aria-invalid", String(Boolean(invalidWeight)));
     height?.setAttribute("aria-invalid", String(Boolean(invalidHeight)));

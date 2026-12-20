@@ -2,6 +2,7 @@ const { existsSync, mkdirSync, readFileSync, writeFileSync } = require('node:fs'
 const { dirname, join, relative } = require('node:path');
 const { runInNewContext } = require('node:vm');
 const components = require('../../assets/js/components.js');
+const labToolNav = require('../../radhelper-workflow/js/lab-tool-nav.js');
 const footerLinks = require('../../radhelper-workflow/js/footer-links.js');
 const projectTasks = require('../../assets/js/project-tasks.js');
 const { catalog } = require('../../radhelper-workflow/js/catalog.mjs');
@@ -262,9 +263,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
         html = html.replace('href="./?protocol=' + id + '"', 'href="' + path + '"');
       }
     }
-    for (const id of ['contrast-volume', 'egfr', 'dose-dlp']) {
-      html = html.replace('href="./?lab#' + id + '"', 'href="' + pages['guide:' + id].path + '"');
-    }
+    html = withLabToolNav(html, '', page.guide?.id);
     if (lab) {
       html = replace(html, 'class="home-history" href="./?updates"', 'class="home-history" href="./?lab&amp;updates"');
       html = replace(html, 'id="sideLink" href="./lab/"', 'id="sideLink" href="./"');
@@ -349,12 +348,19 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     return decorate(html, id, { base });
   }
 
+  function withLabToolNav(html, prefix, active) {
+    const links = labToolNav.renderLinks(id => prefix +
+      pages[id === 'workflow' ? id : 'guide:' + id].path, active, active !== 'workflow');
+    return replace(html, labToolNav.marker, labToolNav.marker.replace('</nav>', links + '</nav>'))
+      .replace(/<script defer src="[^"]*js\/lab-tool-nav\.js"(?: data-workflow)?><\/script>\n/, '');
+  }
+
   function workflowPage(id, page) {
     const listing = list(catalog.map(record => {
       const entry = pages['card:' + record.id];
       return link(entry.path.slice(cardPrefix.length), record.title);
     })).replace('<ul>', '<ul class="catalog" id="catalog">');
-    const html = replace(workflow, '<ul class="catalog" id="catalog"></ul>', listing);
+    const html = withLabToolNav(replace(workflow, '<ul class="catalog" id="catalog"></ul>', listing), '../', 'workflow');
     if (!page.card) {
       const home = replace(html, '<div id="catalog-page" hidden>', '<div id="catalog-page">');
       return decorate(replace(home, '<h1 id="study-title"></h1>', '<h2 id="study-title"></h2>'), id, { prefix: '../' });
@@ -364,8 +370,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     let tool = replace(html, '<div id="study" hidden>', '<div id="study">');
     tool = replace(tool, '<h1 data-update-item="tool:radhelper-workflow">Технологические карты</h1>',
       '<h2 data-update-item="tool:radhelper-workflow">Технологические карты</h2>');
-    tool = replace(tool, '<h1 id="study-title"></h1>', '<h1 id="study-title">' + escape(page.heading) + '</h1>');
-    tool = replace(tool, '</p>\n      </div>\n      <nav class="navigation"', '</p>' + markup.subtitle + '\n      </div>\n      <nav class="navigation"');
+    tool = replace(tool, '<h1 id="study-title"></h1>', '<h1 id="study-title">' + escape(page.heading) + '</h1>' + markup.subtitle);
     tool = replace(tool, '<ul id="navigation"></ul>', '<ul id="navigation">' + markup.navigation + '</ul>');
     tool = replace(tool, '<div id="steps"></div>', '<div id="steps">' + markup.steps.replace(
       /(<section id="(?:during|after)"[\s\S]*$)/, tail => tail.replaceAll('<img ', '<img loading="lazy" decoding="async" ')

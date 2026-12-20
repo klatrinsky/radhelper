@@ -39,6 +39,12 @@
     const historyIds = new Map(catalog.map(s => [s.id, s.dataset.historyId]));
     const title = section => section.querySelector("summary .t").textContent;
     const canonicalGuides = new Set(["contrast-volume", "patient-positioning"]);
+    const toolNav = document.querySelector(".lab-tool-nav");
+    const markTool = (id = "") => {
+      toolNav.dataset.activeTool = id;
+      toolNav.querySelector("[aria-current]")?.removeAttribute("aria-current");
+      toolNav.querySelector(`[data-lab-tool="${id}"]`)?.setAttribute("aria-current", "page");
+    };
     let returnSection = null;
     frequent.setEntries(catalog.map(s => ({
       id: historyIds.get(s.id), title: title(s), href: site && canonicalGuides.has(s.id)
@@ -48,6 +54,7 @@
       returnSection = null;
       sosSwitch.hidden = true;
       frequent.activate(null);
+      markTool();
     });
 
     const only = (section, countOpening = true) => {
@@ -79,6 +86,7 @@
       }
       window.scrollTo(0, 0);
       if (focusHeading) section.querySelector("summary").focus({ preventScroll: true });
+      markTool(section.id);
       frequent.activate(historyIds.get(section.id) ?? null, countOpening);
     };
     const navigateTo = section => {
@@ -145,9 +153,10 @@
       const b = e.target.closest("button[data-id]");
       if (b) navigateTo(secs.find(s => s.id === b.dataset.id));
     }));
-    document.querySelector(".home-quick .lab-copy").addEventListener("click", event => {
+    toolNav.addEventListener("click", event => {
       const link = event.target.closest("a[href]");
       if (!link || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      if (link.pathname !== location.pathname || link.search !== location.search) return;
       const section = secs.find(s => "#" + s.id === link.hash);
       if (!section) return;
       event.preventDefault();

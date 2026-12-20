@@ -2,6 +2,7 @@ const { test, expect } = require('@playwright/test');
 
 const tools = page => page.getByRole('region', { name: 'Все инструменты', exact: true });
 const quick = page => page.getByRole('navigation', { name: 'Быстрый доступ' });
+const labNav = page => page.getByRole('navigation', { name: 'Инструменты LabHelper' });
 const heading = page => page.locator('.home-headline');
 const archive = page => page.getByRole('link', { name: 'История обновлений', exact: true });
 
@@ -29,7 +30,22 @@ for (const lab of [false, true]) {
     await checkPlaceholder();
     await expect(heading(page)).toBeVisible();
     await expect(tools(page)).toBeVisible();
-    await expect(quick(page).getByRole('link')).toHaveCount(4);
+    if (lab) {
+      await expect(quick(page)).toBeHidden();
+      await expect(page.getByText('Быстрый доступ', { exact: true })).toBeHidden();
+      await expect(labNav(page).getByRole('link')).toHaveText(['Карты КТ', 'Объём контраста', 'Расчёт СКФ', 'Доза КТ']);
+      await expect(labNav(page).locator('[aria-current]')).toHaveCount(0);
+      if (page.viewportSize().width === 320) {
+        const logo = await page.locator('#labHomeLink').boundingBox();
+        const actions = await page.locator('.home-actions').boundingBox();
+        const nav = await labNav(page).boundingBox();
+        expect(actions.x).toBeGreaterThanOrEqual(logo.x + logo.width);
+        expect(nav.y).toBeGreaterThanOrEqual(actions.y + actions.height);
+      }
+    } else {
+      await expect(quick(page).getByRole('link')).toHaveCount(4);
+      await expect(labNav(page)).toBeHidden();
+    }
     await expect(page.locator('#news')).toHaveCount(0);
     const grid = page.locator(lab ? '#labLinks' : '#catalog .home-categories');
     await expect(grid.locator(':scope > details')).toHaveCount(lab ? 3 : 7);
@@ -104,7 +120,7 @@ test('главная ведёт к шаблонам, справочникам, �
 
   await page.goto('/?lab');
   for (const [label, id] of [['Объём контраста', 'contrast-volume'], ['Расчёт СКФ', 'egfr'], ['Доза КТ', 'dose-dlp']]) {
-    await quick(page).getByRole('link', { name: label }).click();
+    await labNav(page).getByRole('link', { name: label }).click();
     await expect(page).toHaveURL('/?lab#' + id);
     await expect(page.locator('#' + id + ' .widget')).toBeVisible();
     await page.locator('#labHomeLink').click();
@@ -122,8 +138,46 @@ test('главная ведёт к шаблонам, справочникам, �
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('КТ головного мозга без контрастирования');
   await page.getByRole('link', { name: 'LabHelper — на главную' }).click();
   await expect(page).toHaveURL('/?lab');
-  await quick(page).getByRole('link', { name: 'Карты КТ', exact: true }).click();
+  await labNav(page).getByRole('link', { name: 'Карты КТ', exact: true }).click();
   await expect(page).toHaveURL('/radhelper-workflow/');
   await page.getByRole('link', { name: 'LabHelper — на главную' }).click();
   await expect(tools(page)).toBeVisible();
+});
+
+test('общая навигация LabHelper открывает калькуляторы напрямую с калькулятора, памятки и карты', async ({ page }) => {
+  const links = labNav(page).getByRole('link');
+  const current = labNav(page).locator('[aria-current="page"]');
+  async function checkLayout() {
+    const logo = await page.getByRole('link', { name: 'LabHelper — на главную' }).boundingBox();
+    const nav = await labNav(page).boundingBox();
+    if (page.viewportSize().width === 320) expect(nav.y).toBeGreaterThanOrEqual(logo.y + logo.height);
+    else expect(nav.x).toBeGreaterThanOrEqual(logo.x + logo.width);
+    for (const link of await links.all()) await expect(link).toBeInViewport({ ratio: 1 });
+  }
+  await page.goto('/?lab#egfr');
+  await expect(page.locator('#egfr .widget')).toBeVisible();
+  await expect(current).toHaveText('Расчёт СКФ');
+  await checkLayout();
+  await labNav(page).getByRole('link', { name: 'Доза КТ' }).click();
+  await expect(page).toHaveURL('/?lab#dose-dlp');
+  await expect(page.locator('#dose-dlp .widget')).toBeVisible();
+  await expect(current).toHaveText('Доза КТ');
+  await labNav(page).getByRole('link', { name: 'Расчёт СКФ' }).click();
+  await expect(page).toHaveURL('/?lab#egfr');
+  await expect(page.locator('#egfr .widget')).toBeVisible();
+  await expect(current).toHaveText('Расчёт СКФ');
+
+  await page.goto('/?lab#patient-positioning');
+  await expect(page.locator('#patient-positioning .body')).toBeVisible();
+  await expect(links).toHaveCount(4);
+  await expect(current).toHaveCount(0);
+
+  await page.goto('/radhelper-workflow/?study=ct-brain');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('КТ головного мозга без контрастирования');
+  await expect(current).toHaveText('Карты КТ');
+  await checkLayout();
+  await labNav(page).getByRole('link', { name: 'Объём контраста' }).click();
+  await expect(page).toHaveURL('/?lab#contrast-volume');
+  await expect(page.locator('#contrast-volume .widget')).toBeVisible();
+  await expect(current).toHaveText('Объём контраста');
 });

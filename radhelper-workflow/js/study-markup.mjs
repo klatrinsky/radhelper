@@ -28,10 +28,13 @@ export function studyMarkup(study, anchorPath) {
     `<li><a href="${escape(anchorPath)}#${id}">${escape(phaseTitles[id])}</a></li>`).join("");
   const steps = phases.map(({ id, steps }) => {
     const deck = `<div class="phase-deck">${steps.map(step => stepMarkup(step, study.content)).join("")}</div>`;
-    const phase = section(id, "phase", "h2", phaseTitles[id], deck);
-    if (id !== "during" || !study.sequence) return phase;
-    const classes = study.sequence.html ? "phase" : "phase sequence-placeholder";
-    return phase + section("sequence", classes, "h2", "Последовательность сканирования", study.sequence.html || "");
+    if (id !== "during" || !study.sequence) return section(id, "phase", "h2", phaseTitles[id], deck);
+    if (study.sequence.html) {
+      const sequence = section("sequence", "scan-sequence", "h3", "Последовательность сканирования", study.sequence.html);
+      return section(id, "phase", "h2", phaseTitles[id], deck + sequence);
+    }
+    return section(id, "phase", "h2", phaseTitles[id], deck) +
+      section("sequence", "phase sequence-placeholder", "h2", "Последовательность сканирования", "");
   }).join("");
   const references = (study.references || []).map(([title, description, url]) => url
     ? `<li><a href="${escape(url)}" target="_blank" rel="noopener noreferrer">${escape(title)}</a></li>`

@@ -106,3 +106,33 @@ test('КТ-энтерография открывает следующие эта
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
   expect(errors).toEqual([]);
 });
+
+test('КТ-энтерография сворачивает пояснения к калькулятору и обозначает ориентир для проверки доступа', async ({ page, hasTouch }) => {
+  await page.goto('./?study=ct-enterography#contrast');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('КТ-энтерография');
+  for (const check of await page.locator('#oral-checklist input').all()) await check.check();
+  const calculatorInfo = page.locator('#contrast-form .contrast-about');
+  const calculatorSummary = calculatorInfo.getByText('О калькуляторе', { exact: true });
+  const adultNote = calculatorInfo.getByText('Калькулятор предназначен для взрослых пациентов (18+)');
+  const methodNote = calculatorInfo.getByText(/Расчёт объёма по существующей ветке/);
+  await expect(calculatorSummary).toBeVisible();
+  await expect(adultNote).toBeHidden();
+  await expect(methodNote).toBeHidden();
+  if (hasTouch) await calculatorSummary.tap();
+  else await calculatorSummary.press('Enter');
+  await expect(adultNote).toBeVisible();
+  await expect(methodNote).toBeVisible();
+  await calculatorSummary.click();
+  await expect(adultNote).toBeHidden();
+
+  const volume = page.locator('#contrast-volume');
+  await page.getByLabel('Масса пациента, кг').fill('70');
+  await page.getByLabel('Концентрация, мг йода/мл').selectOption('350');
+  await expect(volume).toHaveText('98 мл');
+
+  const access = page.locator('#access');
+  await expect(access.locator('.venous-result')).toContainText('Ориентир проверки доступа · 3 мл/с');
+  await expect(access.locator('.venous-note')).toHaveCount(0);
+  await expect(access.getByRole('link', { name: 'памятку SOS' })).toHaveAttribute('href', '../?lab#sos-extravasation');
+  await expect(page.locator('#position .position-callouts')).toHaveCount(0);
+});

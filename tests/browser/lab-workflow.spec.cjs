@@ -4,9 +4,12 @@ test('LabHelper открывает памятку о трудностях укл
   const guide = page.locator('#patient-positioning');
   const card = guide.locator('.study-hints');
   const summary = card.getByText('Пациент не может поднять руки над головой', { exact: true });
-  const figure = card.locator('summary + figure');
-  const note = card.locator('figure + p');
+  const figure = card.locator('p + figure');
+  const note = card.locator('summary + p');
+  const alt = 'Укладка для КТ при невозможности поднять руки над головой. Вид сбоку и сравнение положения рук на аксиальной схеме';
+  const image = figure.getByRole('img', { name: alt, exact: true });
 
+  await page.emulateMedia({ colorScheme: 'light' });
   await page.goto('/?lab');
   const group = page.locator('#labLinks details').filter({
     has: page.getByText('Памятки и контроль качества', { exact: true }),
@@ -25,12 +28,39 @@ test('LabHelper открывает памятку о трудностях укл
   await expect(note).toBeVisible();
   const bounds = await figure.boundingBox();
   expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
-  await summary.click();
-  await expect(card).toHaveJSProperty('open', false);
+  await expect(image).toHaveAttribute('src', /ct-positioning-two-views\.svg$/);
+  await page.getByRole('button', { name: 'Включить тёмную тему' }).click();
+  await expect(card).toHaveJSProperty('open', true);
+  await expect(image).toHaveAttribute('src', /ct-positioning-two-views-dark\.svg$/);
 
-  await page.goto('/?lab#patient-positioning');
+  await page.reload();
   await expect(summary).toBeVisible();
   await expect(card).toHaveJSProperty('open', false);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark');
+  await summary.click();
+  await expect(image).toHaveAttribute('src', /ct-positioning-two-views-dark\.svg$/);
+  await expect.poll(() => image.evaluate(img => img.naturalWidth)).toBe(820);
+
+  const zoom = figure.getByRole('link', { name: 'Увеличить изображение. ' + alt });
+  if (hasTouch) await zoom.tap();
+  else await zoom.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Схема укладки' });
+  const enlarged = dialog.getByRole('img', { name: alt, exact: true });
+  await expect(enlarged).toBeVisible();
+  await expect(enlarged).toHaveAttribute('src', /ct-positioning-two-views-dark\.svg$/);
+  if (hasTouch) {
+    const viewport = dialog.locator('.image-viewport');
+    expect(await viewport.evaluate(element => element.scrollWidth)).toBeGreaterThan(bounds.width);
+    expect(await viewport.evaluate(element => {
+      element.scrollLeft = element.scrollWidth;
+      return element.scrollLeft;
+    })).toBeGreaterThan(0);
+  }
+  await dialog.getByRole('button', { name: 'Закрыть' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(zoom).toBeFocused();
+  await page.getByRole('button', { name: 'Включить светлую тему' }).click();
+  await expect(image).toHaveAttribute('src', /ct-positioning-two-views\.svg$/);
 });
 
 test('клавиатура переключает режимы контраста и ведёт в выбранную панель', async ({ page }) => {
@@ -237,7 +267,7 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(entry).toBeHidden();
     await page.goto('/?lab#egfr');
     await expect(page.locator('#egfr')).toBeVisible();
-    await expect(entry).toBeHidden();
+    await expect(entry).toBeVisible();
     await page.goto('/?lab');
     await expect(entry).toBeVisible();
     await toc.getByText('Калькуляторы', { exact: true }).click();
@@ -257,14 +287,14 @@ for (const colorScheme of ['light', 'dark']) {
     await expect(page.locator('html')).toHaveCSS('color-scheme', colorScheme);
     await expect(page.getByRole('combobox', { name: 'Тема', exact: true })).toHaveCount(0);
     await expect(page.getByRole('group', { name: 'Анатомические области' })).toBeVisible();
-    await expect(page.locator('#catalog-page .prototype-label')).toContainText('Не для клинического применения');
+    await expect(page.getByText('Экспериментальная версия. Не для клинического применения')).toHaveCount(0);
     await follow(back);
     await expect(page).toHaveURL('/?lab');
     await expect(entry).toBeVisible();
 
     await page.goto('/radhelper-workflow/?protocol=ct-brain');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('КТ головного мозга без контрастирования');
-    await expect(page.locator('#prototype-label')).toContainText('Не для клинического применения');
+    await expect(page.getByText('Экспериментальная версия. Не для клинического применения')).toHaveCount(0);
     await expect(back).toBeVisible();
     await expect(page.getByRole('link', { name: 'К каталогу исследований' })).toBeVisible();
     await follow(back);

@@ -52,6 +52,8 @@ export default {
     validWeight: contrastCore.validWeight,
     maxVolume: contrastCore.maxVolume,
     flow: contrastCore.targetFlows.routine,
+    accessLabel: "Ориентир проверки доступа",
+    collapseIntro: true,
     intro: "Расчёт объёма по существующей ветке «Не ангиография» LabHelper. Препарат и параметры введения сверяют с его инструкцией и локальным протоколом."
   },
   content: {
@@ -78,18 +80,17 @@ export default {
       </div>
     `,
     contrast: `
-      <p>До введения уточните реакции на йодсодержащий контраст и проверьте функцию почек по правилам отделения. При прошлой реакции или остром повреждении почек согласуйте введение с врачом.</p>
-      <p>Для оценки усиления стенки тонкой кишки используют внутривенный йодсодержащий препарат. Ориентир для скорости введения — 3–4 мл/с при подходящем венозном доступе. Скорость, промывку и допустимое давление уточняют перед вводом.</p>
+      <p>Ориентир для скорости введения — 3–4 мл/с при подходящем венозном доступе.</p>
+      <p class="mini-note"><a href="https://www.acr.org/Clinical-Resources/Clinical-Tools-and-Reference/Contrast-Manual" target="_blank" rel="noopener noreferrer">Проверка безопасности перед введением контраста (ACR)</a></p>
     `,
-    access: venousAccess() + `
-      <p class="mini-note">Виджет оценивает доступ для штатного ориентира «Не ангиография» 3 мл/с. Для другой скорости проверьте выбранный доступ по параметрам фактического введения.</p>
+    access: venousAccess({ compact: true }) + `
+      <p class="mini-note">Сверьте доступ для фактической скорости. При подозрении на экстравазацию остановите введение и откройте <a href="../?lab#sos-extravasation">памятку SOS</a>.</p>
     `,
     position: positionFigure({
       image: "./illustrations/cta-pulmonary/position.webp",
       width: 1200, height: 600,
       alt: "Пациент лежит на спине на столе томографа, руки вытянуты за голову.",
-      caption: "На спине, руки над головой при возможности.",
-      callout: "Отцентрируйте пациента и отработайте короткую задержку дыхания перед серией."
+      caption: "На спине, руки над головой при возможности."
     }),
     scan: scanCoverage({
       image: "./illustrations/aorta/scan.webp",

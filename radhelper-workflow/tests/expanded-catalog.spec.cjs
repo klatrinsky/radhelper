@@ -29,7 +29,7 @@ for (const { id, figureCount, dose, volume } of studies) {
 
     await page.goto('./?study=' + id + '#sequence');
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(title);
-    await expect(page.locator('#prototype-label')).toContainText('Экспериментальная версия');
+    await expect(page.getByText('Экспериментальная версия. Не для клинического применения')).toHaveCount(0);
     await expect(page.locator('#sequence')).toHaveText('Последовательность сканирования');
     const buttons = page.getByRole('button', { name: /^Увеличить/ });
     await expect(buttons).toHaveCount(figureCount);

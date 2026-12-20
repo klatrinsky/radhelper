@@ -1,5 +1,6 @@
 import { $ } from "./dom.mjs";
 import { studyMarkup } from "./study-markup.mjs";
+import { setupScanSequence } from "./scan-sequence.mjs";
 import { widgets } from "./widgets/index.mjs";
 
 import { StudyConfigurationError, validateStudy } from "./validate-study.mjs";
@@ -60,7 +61,7 @@ export function renderStudy(study, studyId) {
 
   if (!$("steps").firstElementChild) {
     const markup = studyMarkup(study, "");
-    $("prototype-label").insertAdjacentHTML("afterend", markup.subtitle);
+    heading.insertAdjacentHTML("afterend", markup.subtitle);
     $("navigation").innerHTML = markup.navigation;
     $("steps").innerHTML = markup.steps;
     $("study").insertAdjacentHTML("beforeend", markup.sources);
@@ -76,6 +77,7 @@ export function renderStudy(study, studyId) {
     }
   }
   setupContrastMode();
+  setupScanSequence($("steps"));
 
   const ids = new Set();
   for (const element of document.querySelectorAll("[id]")) {

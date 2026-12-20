@@ -12,7 +12,7 @@ export function positionFigure({ image, alt, caption, callout, width, height }) 
       <img src="${image}"${size} alt="${alt}">
     </div>
     <figcaption class="diagram-caption">${caption}</figcaption>
-    <ul class="position-callouts"><li>${callout}</li></ul>
+    ${callout ? `<ul class="position-callouts"><li>${callout}</li></ul>` : ""}
   </figure>`;
 }
 

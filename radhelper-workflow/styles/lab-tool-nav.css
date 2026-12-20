@@ -1,0 +1,49 @@
+:is(.home-quick, .lab-tool-nav) a {
+  display: inline-flex; align-items: center; min-height: 32px; padding: 3px 11px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--card); color: var(--accent); font-size: 14px; font-weight: 580; text-decoration: none;
+}
+.home-quick a:hover { background: var(--head); text-decoration: underline; }
+
+.home-nav .lab-tool-nav { margin-inline-end: auto; }
+body:not(.lab) .home-nav .lab-tool-nav,
+.lab-tool-nav:empty { display: none; }
+.lab-tool-nav { display: flex; flex-wrap: wrap; gap: 6px; }
+.lab-tool-nav a {
+  justify-content: center; text-align: center; white-space: nowrap;
+  border-color: transparent; border-radius: 999px;
+  background: color-mix(in srgb, var(--accent) 12%, var(--card));
+}
+.lab-tool-nav a:hover {
+  background: color-mix(in srgb, var(--accent) 20%, var(--card));
+}
+.lab-tool-nav a[aria-current] {
+  background: var(--accent); color: var(--card);
+}
+.lab-tool-nav a[aria-current]:hover { text-decoration: underline; }
+.lab-tool-nav a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+body.lab:not(.home, .home-searching) .home-nav-inner {
+  display: flex; align-items: center; gap: 12px; width: 100%;
+}
+.top > .wrap:has(> .brand + .lab-tool-nav) { gap: 16px; }
+@media (max-width: 900px) {
+  body.lab header.top .home-nav-inner,
+  .top > .wrap:has(> .brand + .lab-tool-nav) {
+    flex-wrap: wrap; column-gap: 8px; row-gap: 6px;
+  }
+  body.lab:is(.home, .home-searching) .home-nav-inner {
+    display: grid; grid-template-columns: max-content minmax(0, 1fr); padding-top: 6px;
+  }
+  body.lab .home-actions { justify-self: end; }
+  .lab-tool-nav { order: 1; width: 100%; grid-column: 1 / -1; }
+  html:has(body.lab:not(.home, .home-searching)) { scroll-padding-top: 112px; }
+  body:is(.home, .home-searching) .home-nav .lab-tool-nav,
+  .top > .wrap > .brand + .lab-tool-nav { margin-bottom: 10px; }
+  body.lab .home-nav-inner > #sosFab { margin-inline-start: auto; }
+}
+@media (max-width: 555px) {
+  :is(.home-quick, .lab-tool-nav) a { font-size: 13px; padding-inline: 8px; }
+  .lab-tool-nav { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lab-tool-nav a { white-space: normal; }
+  html:has(body.lab:not(.home, .home-searching)) { scroll-padding-top: 144px; }
+}

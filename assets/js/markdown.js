@@ -78,11 +78,15 @@
       const ol = t.match(/^\d+[.)] (.*)$/);
       if (ol) { flushP(); if (ltag !== "ol") flushL(); ltag = "ol"; list.push(ol[1]); continue; }
       // картинка: ![подпись](assets/img/файл.svg) — отдельной строкой
-      const im = t.match(/^!\[([^\]]*)\]\(((?:assets\/img\/|img\/|https:\/\/)[^)\s]+)\)$/);
+      const im = t.match(/^!\[([^\]]*)\]\(((?:assets\/img\/|img\/|https:\/\/)[^)\s]+)\)(?: \{dark=(assets\/img\/[^}\s]+)\})?$/);
       if (im) {
         flush();
         const src = im[2].replace(/^img\//, "assets/img/");
-        html += '<img class="pic" data-hint-src="' + esc(src) + '" alt="' + esc(im[1]) + '" loading="lazy">';
+        const path = esc(src).replace(/"/g, "&quot;");
+        const image = '<img class="pic" data-hint-src="' + path +
+          '" alt="' + esc(im[1]).replace(/"/g, "&quot;") + '" loading="lazy">';
+        html += im[3] ? '<figure class="guide-illustration"><a href="' + path +
+          '" data-image-dark="' + esc(im[3]).replace(/"/g, "&quot;") + '">' + image + '</a></figure>' : image;
         continue;
       }
       const placeholder = /^!\[([^\]]+)\]\(\)$/.exec(t);
@@ -105,8 +109,13 @@
   function loadHintImages(root) {
     root.querySelectorAll("img[data-hint-src]").forEach(image => {
       if (image.closest("details:not([open]), [hidden]")) return;
-      image.src = image.dataset.hintSrc;
+      if (!image.closest("a[data-image-dark]")) image.src = image.dataset.hintSrc;
       delete image.dataset.hintSrc;
+    });
+    root.querySelectorAll(".guide-illustration a[data-image-dark]").forEach(link => {
+      if (!link.closest("details:not([open]), [hidden]")) {
+        window.RH_IMAGE_VIEWER.attach(link, { title: "Схема укладки", pan: true });
+      }
     });
   }
 

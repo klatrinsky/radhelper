@@ -8,7 +8,7 @@
   const labels = new Map([["new", "Новое"], ["updated", "Обновлено"]]);
   const badgeDays = 7;
   const marker = "[data-update-item], [data-update-target], [data-update-note]";
-  const roots = document.querySelectorAll("#catalog, #study, #list, #labLinks, #sosLinks, [data-update-item]");
+  const roots = document.querySelectorAll("#catalog, #study, #list, #labLinks, #sosLinks, .lab-tool-nav, [data-update-item]");
   if (!roots.length) return;
   const badges = new WeakMap();
   const highlights = new WeakMap();

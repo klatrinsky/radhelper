@@ -17,6 +17,8 @@
 <link rel="stylesheet" href="radhelper-workflow/styles/calculator-fields.css">
 <link rel="stylesheet" href="assets/css/main.css">
 <link rel="stylesheet" href="assets/css/home.css">
+<link rel="stylesheet" href="radhelper-workflow/styles/lab-tool-nav.css">
+<script defer src="radhelper-workflow/js/lab-tool-nav.js"></script>
 <link rel="stylesheet" href="radhelper-workflow/styles/share.css">
 <link rel="stylesheet" href="assets/css/updates.css">
 <link rel="stylesheet" href="assets/css/willis.css">
@@ -40,6 +42,8 @@
       <div class="home-wrap home-nav-inner">
         <a class="rh-logo rh-nav-logo" id="homeBtn" href="./#radhelper" aria-label="На главную RadHelper"><img src="assets/img/brand-slice.png" alt=""><b class="rh-wordmark">Rad<em>Helper</em></b></a>
         <a class="rh-logo rh-nav-logo" id="labHomeLink" href="./?lab" aria-label="LabHelper — на главную"><img src="radhelper-workflow/illustrations/brand-cat.png" alt=""><b class="rh-wordmark">Lab<em>Helper</em></b></a>
+        <button type="button" class="sos-fab" id="sosFab" aria-label="SOS — экстренные ситуации" title="Анафилаксия, экстравазация" hidden>SOS</button>
+        <nav class="lab-tool-nav" aria-label="Инструменты LabHelper"></nav>
         <div class="home-actions">
           <a class="side-link" id="sideLink" href="./?lab"><span class="rad-copy">Для лаборанта</span><span class="lab-copy">Для рентгенолога</span> <span aria-hidden="true">→</span></a>
           <button type="button" id="homeTheme" hidden aria-label="Включить тёмную тему">☾</button>
@@ -53,23 +57,16 @@
         <input id="q" type="search" placeholder="КТ, рентген" autocomplete="off" enterkeyhint="search" aria-label="Поиск">
         <button type="submit" class="home-submit">Найти</button>
       </form>
-      <div class="home-quick">
+      <div class="home-quick rad-copy">
         <span>Быстрый доступ</span>
-        <nav class="rad-copy" aria-label="Быстрый доступ">
+        <nav aria-label="Быстрый доступ">
           <a href="./?protocol=ct-chest">КТ ОГК</a>
           <a href="./?protocol=ct-brain-stroke">КТ при ОНМК</a>
           <a href="./?protocol=cta-pulmonary-pe">КТ при ТЭЛА</a>
           <a href="./?protocol=xr-chest">Рентгенография ОГК</a>
         </nav>
-        <nav class="lab-copy" aria-label="Быстрый доступ">
-          <a class="lab-workflow-entry" href="./radhelper-workflow/" data-update-item="tool:radhelper-workflow">Карты КТ</a>
-          <a href="./?lab#contrast-volume">Объём контраста</a>
-          <a href="./?lab#egfr">Расчёт СКФ</a>
-          <a href="./?lab#dose-dlp">Доза КТ</a>
-        </nav>
       </div>
     </div>
-    <button type="button" class="sos-fab" id="sosFab" aria-label="SOS — экстренные ситуации" title="Анафилаксия, экстравазация" hidden>SOS</button>
   </div>
 </header>
 
@@ -129,7 +126,7 @@
 <dialog class="news-image" id="newsImage" aria-labelledby="newsImageTitle">
   <div class="news-image-heading"><b id="newsImageTitle">Скриншот новости</b>
     <button type="button" aria-label="Закрыть" autofocus>✕</button></div>
-  <img alt="">
+  <div class="image-viewport"><img alt=""></div>
 </dialog>
 <script src="radhelper-workflow/js/share.js"></script>
 <script src="assets/js/app.js"></script>
@@ -164,6 +161,7 @@
 <script src="assets/js/calculators.js"></script>
 <script src="assets/js/pulmonary-embolism.js"></script>
 <script src="assets/js/bowel-obstruction.js"></script>
+<script src="assets/js/image-viewer.js"></script>
 <script src="assets/js/markdown.js"></script>
 <script src="assets/js/template-guides.js"></script>
 <script src="assets/js/loader.js"></script>

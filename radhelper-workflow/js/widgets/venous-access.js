@@ -18,7 +18,7 @@
     ];
   }
 
-  function methodology({ standardFlowRange, accessThresholds, excludedGauges, formatMeasure }) {
+  function methodology({ standardFlowRange, accessThresholds, excludedGauges, formatMeasure }, compact) {
     const flows = standardFlowRange.map(formatMeasure).join("–");
     const thresholds = Object.entries(accessThresholds).flatMap(([gauge, locations]) =>
       Object.entries(locations).map(([site, [green, yellow]]) => {
@@ -26,7 +26,7 @@
         return `<li>${gauge}, ${sites[site].toLowerCase()} — зелёный до ${formatMeasure(green)} мл/с${agreement}, красный свыше ${formatMeasure(yellow)} мл/с.</li>`;
       })).join("");
     return `
-      <p class="venous-note">${note}</p>
+      ${compact ? "" : `<p class="venous-note">${note}</p>`}
       <details>
         <summary>Методика и источники</summary>
         <p>Штатный диапазон ${flows} мл/с для РКП и физраствора и матрица совместимости — консервативная авторская адаптация для взрослой гериатрической практики. Схема и матрица не прошли самостоятельную клиническую валидацию. Другие скорости в клинической практике могут применяться по решению врача.</p>
@@ -78,7 +78,7 @@
         <div class="venous-results"></div>
         <p class="venous-hand" hidden>Кисть / запястье — повышенный риск экстравазации. Согласуйте доступ с врачом до введения.</p>
       </div>
-      ${methodology(core)}`;
+      ${methodology(core, container.hasAttribute("data-compact"))}`;
 
     const location = container.querySelector(".venous-location");
     const siteField = location.querySelector("select");

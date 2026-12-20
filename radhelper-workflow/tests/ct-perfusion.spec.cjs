@@ -16,7 +16,7 @@ test('поиск, прямые ссылки, связанные карты и к
   await search.fill('онмк');
   await page.getByRole('link', { name: heading, exact: true }).click();
   await expect(page).toHaveURL(baseURL + '?study=ct-perfusion');
-  await expect(page.locator('#prototype-label')).toContainText('Экспериментальная версия');
+  await expect(page.getByText('Экспериментальная версия. Не для клинического применения')).toHaveCount(0);
 
   const indications = page.locator('#indications');
   await indications.getByRole('link', { name: 'нативную КТ головного мозга' }).click();

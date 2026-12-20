@@ -1,6 +1,18 @@
 import { chestDose, maxDLP } from "./dose-parameters.mjs";
 import { positionFigure, trackingFigures, scanCoverage, preparationActions } from "../js/content.mjs";
+import { scanSequence } from "../js/scan-sequence.mjs";
 import { venousAccess } from "./cta-access.mjs";
+
+const topogramTip = "На топограмме проверьте полный охват лёгких.";
+const breathingTip = "Заранее отрепетировать дыхательную команду по протоколу отделения. Избегать резкого глубокого вдоха и натуживания. Если задержать дыхание трудно, согласовать щадящую команду.";
+const roiTip = "ROI — в просвете лёгочного ствола, вдали от стенки; избегать попадания в аорту, верхнюю полую вену или дефект наполнения.";
+const thresholdTip = "Порог, задержку и альтернативный способ синхронизации определяет местный протокол.";
+const trackingTip = "Если болюс не отслеживается штатно, сообщить врачу.";
+const roiFigure = {
+  image: "./illustrations/cta-pulmonary/tracking-axial.svg",
+  alt: "Аксиальная схема. ROI в просвете лёгочного ствола. Аорта и верхняя полая вена отмечены крестиками.",
+  caption: "ROI в просвете лёгочного ствола."
+};
 
 const pulmonary = {
   title: "КТ-ангиография лёгочных артерий при подозрении на ТЭЛА",
@@ -93,14 +105,14 @@ pulmonary.phases = [
         id: "scan", title: "Границы и фаза", content: "scan_content",
         tips: [
           "Возможны оба направления сканирования. При выраженной одышке врач может предпочесть проход от оснований к верхушкам.",
-          "Заранее отрепетировать дыхательную команду по протоколу отделения. Избегать резкого глубокого вдоха и натуживания. Если задержать дыхание трудно, согласовать щадящую команду."
+          breathingTip
         ]
       },
       {
         id: "tracking", title: "Bolus Tracking", content: "tracking_figure",
         tips: [
-          "ROI — в просвете лёгочного ствола, вдали от стенки; избегать попадания в аорту, верхнюю полую вену или дефект наполнения.",
-          "Порог, задержку и альтернативный способ синхронизации определяет местный протокол. Если болюс не отслеживается штатно, сообщить врачу."
+          roiTip,
+          thresholdTip + " " + trackingTip
         ]
       }
     ]
@@ -121,7 +133,17 @@ pulmonary.phases = [
 ];
 
 pulmonary.layout = "pulmonary";
-pulmonary.sequence = true;
+pulmonary.sequence = {
+  html: scanSequence([
+    { id: "topogram", title: "Топограмма", tip: `<p>${topogramTip}</p>` },
+    { id: "native", title: "Нативная серия грудной клетки",
+      tip: "<p>Если нативная серия предусмотрена локальным протоколом, согласуйте охват с врачом.</p>" },
+    { id: "roi", title: "Контрольный срез и ROI",
+      tip: `<p>${roiTip}</p><p>${thresholdTip}</p>${trackingFigures([roiFigure])}` },
+    { id: "tracking", title: "Болюс-трекинг", tip: `<p>${thresholdTip} ${trackingTip}</p>` },
+    { id: "arterial", title: "Артериальная фаза", trigger: "Срабатывание триггера", tip: `<p>${breathingTip}</p>` }
+  ])
+};
 pulmonary.scanMarkers = { top: .415, bottom: .813, left: .09, right: .9, arrowAtTop: true };
 
 pulmonary.review = { title: "Что согласовать с врачом", html: `
@@ -147,11 +169,7 @@ pulmonary.content = {
       alt: "Топограмма с линией на уровне лёгочного ствола",
       caption: "Срез на уровне лёгочного ствола"
     },
-    {
-      image: "./illustrations/cta-pulmonary/tracking-axial.svg",
-      alt: "Аксиальная схема. ROI в просвете лёгочного ствола. Аорта и верхняя полая вена отмечены крестиками.",
-      caption: "ROI в просвете лёгочного ствола."
-    }
+    roiFigure
   ]),
   scan_content: scanCoverage({
     ...pulmonary.scan,
@@ -160,7 +178,7 @@ pulmonary.content = {
     fallback: "Выше верхушек и ниже задних рёберно-диафрагмальных синусов.",
     startLabel: "Верхняя граница", endLabel: "Нижняя граница",
     modes: ["Фаза лёгочных артерий. Направление по протоколу.", "Дыхательная команда · без резкого глубокого вдоха."],
-    note: "На топограмме проверьте полный охват лёгких."
+    note: topogramTip
   }),
   preparation_content: preparationActions([["Спросить", "Реакции на контраст, болезни почек, метформин, беременность. Уточнить, переносит ли пациент укладку и задержку дыхания."]]) +
     `<p class="inline-warning">Предыдущая реакция на контраст, ОПП или нестабильное состояние → сообщить врачу.</p>`,
