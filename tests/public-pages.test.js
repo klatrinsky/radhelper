@@ -59,8 +59,18 @@ test('Pages публикует весь открытый каталог и со�
     const positionPage = new JSDOM(read(positionPath + 'index.html'));
     const situation = positionPage.window.document.querySelector('#patient-positioning .study-hints');
     assert.equal(situation.open, false);
-    assert.equal(situation.querySelector('summary + figure + p').textContent,
+    assert.equal(situation.querySelector('summary + p').textContent,
       'Положение рук и текст к схеме согласуем для конкретного исследования.');
+    const illustration = situation.querySelector('summary + p + figure.guide-illustration > a');
+    const schemePath = 'assets/img/patient-positioning/ct-positioning-two-views';
+    assert.equal(illustration.getAttribute('href'), schemePath + '.svg');
+    assert.equal(illustration.getAttribute('data-image-dark'), schemePath + '-dark.svg');
+    const scheme = illustration.querySelector('img');
+    assert.equal(scheme.getAttribute('src'), schemePath + '.svg');
+    assert.equal(scheme.alt, 'Укладка для КТ при невозможности поднять руки над головой. Вид сбоку и сравнение положения рук на аксиальной схеме');
+    for (const asset of [schemePath + '.svg', schemePath + '-dark.svg']) {
+      assert.ok(worker.includes(JSON.stringify(asset)), asset);
+    }
     positionPage.window.close();
 
     const metadata = { title: new Set(), description: new Set(), heading: new Set() };

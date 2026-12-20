@@ -3,13 +3,13 @@
   const viewport = dialog.querySelector(".image-viewport");
   const full = viewport.querySelector("img");
   const heading = document.getElementById("newsImageTitle");
-  const theme = window.matchMedia("(prefers-color-scheme: dark)");
+  const theme = window.matchMedia?.("(prefers-color-scheme: dark)");
   const attached = new Map();
   let active;
 
   function refresh() {
     const override = document.documentElement.dataset.theme;
-    const dark = override === "dark" || (!override && theme.matches);
+    const dark = override === "dark" || (!override && theme?.matches);
     for (const [link, item] of attached) {
       if (!link.isConnected) {
         attached.delete(link);
@@ -59,7 +59,7 @@
   dialog.querySelector("button").addEventListener("click", () => dialog.close());
   dialog.addEventListener("click", event => { if (event.target === dialog) dialog.close(); });
   dialog.addEventListener("close", () => { active = null; });
-  theme.addEventListener("change", refresh);
+  theme?.addEventListener?.("change", refresh);
   new MutationObserver(refresh).observe(document.documentElement, {
     attributes: true, attributeFilter: ["data-theme"]
   });
