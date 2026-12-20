@@ -116,6 +116,11 @@ test('Tab, Enter, пробел и Escape управляют схемой и сс
   await expect(page.getByRole('link', { name: 'Перейти к содержанию' })).toBeFocused();
   await page.keyboard.press('Tab');
   await expect(page.getByRole('link', { name: 'LabHelper — на главную' })).toBeFocused();
+  const toolNav = page.getByRole('navigation', { name: 'Инструменты LabHelper' });
+  for (const name of ['Карты КТ', 'Объём контраста', 'Расчёт СКФ', 'Доза КТ']) {
+    await page.keyboard.press('Tab');
+    await expect(toolNav.getByRole('link', { name, exact: true })).toBeFocused();
+  }
   await page.keyboard.press('Tab');
   await expect(head).toBeFocused();
   await expect(head.locator('.anatomy-label')).toHaveCSS('stroke-dasharray', '4px, 2px');
