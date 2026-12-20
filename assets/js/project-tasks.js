@@ -15,8 +15,8 @@
   const escape = text => text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
   function renderNote(note) {
-    return escape(note).replace(/\[([^\[\]]+)\]\(\.\.\/\?protocol=([a-z0-9-]+)\)/g,
-      '<a href="../?protocol=$2">$1</a>');
+    return escape(note).replace(/\[([^\[\]]+)\]\(\.\.\/\?(protocol=[a-z0-9-]+|lab#[a-z0-9-]+)\)/g,
+      '<a href="../?$2">$1</a>');
   }
 
   function parseTasks(text, startOf) {
