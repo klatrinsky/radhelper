@@ -49,6 +49,20 @@ test('Pages публикует весь открытый каталог и со�
     xml.window.close();
 
     const worker = read('sw.js');
+    const positionPath = 'lab/tools/patient-positioning/';
+    const labPage = new JSDOM(read('lab/index.html'));
+    const positionLink = labPage.window.document.querySelector(`#labLinks a[href="${positionPath}"]`);
+    assert.equal(positionLink.textContent, 'Трудности укладки');
+    assert.equal(positionLink.closest('details').querySelector('summary').textContent, 'Памятки и контроль качества');
+    labPage.window.close();
+
+    const positionPage = new JSDOM(read(positionPath + 'index.html'));
+    const situation = positionPage.window.document.querySelector('#patient-positioning .study-hints');
+    assert.equal(situation.open, false);
+    assert.equal(situation.querySelector('summary + figure + p').textContent,
+      'Положение рук и текст к схеме согласуем для конкретного исследования.');
+    positionPage.window.close();
+
     const metadata = { title: new Set(), description: new Set(), heading: new Set() };
     const shareImages = new Set();
     const catalogLinks = new Map();

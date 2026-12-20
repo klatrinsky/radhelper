@@ -38,9 +38,10 @@
     const returnLink = sosSwitch.querySelector(".sos-return");
     const historyIds = new Map(catalog.map(s => [s.id, s.dataset.historyId]));
     const title = section => section.querySelector("summary .t").textContent;
+    const canonicalGuides = new Set(["contrast-volume", "patient-positioning"]);
     let returnSection = null;
     frequent.setEntries(catalog.map(s => ({
-      id: historyIds.get(s.id), title: title(s), href: site && s.id === "contrast-volume"
+      id: historyIds.get(s.id), title: title(s), href: site && canonicalGuides.has(s.id)
         ? site.url("guide:" + s.id).href : location.pathname + location.search + "#" + s.id
     })));
     q.addEventListener("input", () => {
@@ -89,7 +90,7 @@
     const nav = document.getElementById("labLinks");
     const sosNav = document.getElementById("sosLinks");
     const guideControl = section => {
-      const canonical = site && section.id === "contrast-volume";
+      const canonical = site && canonicalGuides.has(section.id);
       const control = document.createElement(canonical ? "a" : "button");
       if (canonical) control.href = site.url("guide:" + section.id);
       else {

@@ -285,6 +285,12 @@
   :is(.study-hints, .catalog) > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
   :is(.study-hints, .catalog)[open] > summary::after { transform: translateY(2px) rotate(225deg); }
   .study-hints[open] > .hints { margin-top: 8px; }
+  .study-hints > summary::after { flex-shrink: 0; }
+  .figure-placeholder {
+    display: grid; place-items: center; width: 100%; max-width: 520px; aspect-ratio: 16 / 9; min-height: 120px;
+    margin: 8px 0; padding: 12px; border: 1px dashed var(--line);
+    background: var(--head); color: var(--muted); text-align: center; font-size: .9rem;
+  }
   .measure-help-toggle {
     margin-inline-start: 6px; padding: 4px 9px; min-height: 28px;
     border: 1px solid var(--line); border-radius: 7px; background: var(--card);

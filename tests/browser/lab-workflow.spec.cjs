@@ -1,5 +1,38 @@
 const { expect, test } = require('@playwright/test');
 
+test('LabHelper открывает памятку о трудностях укладки из своей группы и по прямой ссылке', async ({ page, hasTouch }) => {
+  const guide = page.locator('#patient-positioning');
+  const card = guide.locator('.study-hints');
+  const summary = card.getByText('Пациент не может поднять руки над головой', { exact: true });
+  const figure = card.locator('summary + figure');
+  const note = card.locator('figure + p');
+
+  await page.goto('/?lab');
+  const group = page.locator('#labLinks details').filter({
+    has: page.getByText('Памятки и контроль качества', { exact: true }),
+  });
+  await group.locator('summary').click();
+  await group.getByRole('button', { name: 'Трудности укладки', exact: true }).click();
+  await expect(page).toHaveURL('/?lab#patient-positioning');
+  await expect(summary).toBeVisible();
+  await expect(card).toHaveJSProperty('open', false);
+  await expect(figure).toBeHidden();
+  await expect(note).toBeHidden();
+
+  if (hasTouch) await summary.tap();
+  else await summary.press('Enter');
+  await expect(figure).toBeVisible();
+  await expect(note).toBeVisible();
+  const bounds = await figure.boundingBox();
+  expect(bounds.x + bounds.width).toBeLessThanOrEqual(page.viewportSize().width);
+  await summary.click();
+  await expect(card).toHaveJSProperty('open', false);
+
+  await page.goto('/?lab#patient-positioning');
+  await expect(summary).toBeVisible();
+  await expect(card).toHaveJSProperty('open', false);
+});
+
 test('клавиатура переключает режимы контраста и ведёт в выбранную панель', async ({ page }) => {
   await page.goto('/?lab#contrast-volume');
   const calculator = page.locator('#contrast-volume');

@@ -16,6 +16,7 @@
     const lines = text.replace(/\r/g, "").split("\n");
     const out = { title: "", sub: "", html: "", who: "врач", words: "", sos: false, btn: true, classification: false };
     let html = "", para = [], list = [], ltag = "ul";
+    let inDetails = false;
     const flushP = () => { if (para.length) { html += "<p>" + inline(para.join(" ")) + "</p>"; para = []; } };
     const flushL = () => { if (list.length) { html += "<" + ltag + ">" + list.map(x => "<li>" + inline(x) + "</li>").join("") + "</" + ltag + ">"; list = []; } };
     const flush = () => { flushP(); flushL(); };
@@ -46,6 +47,19 @@
       if (/^Виджет:/i.test(t)) { flush(); html += '<div class="widget" data-widget="' + esc(t.replace(/^Виджет:\s*/i, "").trim()) + '"></div>'; continue; }
       if (/^##+ /.test(t)) { flush(); html += "<h3>" + inline(t.replace(/^##+ /, "")) + "</h3>"; continue; }
       if (/^> ?/.test(t) && !out.sub && !html) { flush(); out.sub = t.replace(/^> ?/, ""); continue; }
+      const details = /^::: details (.+)$/.exec(t);
+      if (details && !inDetails) {
+        flush();
+        html += '<details class="study-hints"><summary>' + inline(details[1]) + '</summary>';
+        inDetails = true;
+        continue;
+      }
+      if (t === ":::" && inDetails) {
+        flush();
+        html += "</details>";
+        inDetails = false;
+        continue;
+      }
       if (t.startsWith("|")) {
         flush();
         const rows = [];
@@ -71,11 +85,18 @@
         html += '<img class="pic" data-hint-src="' + esc(src) + '" alt="' + esc(im[1]) + '" loading="lazy">';
         continue;
       }
+      const placeholder = /^!\[([^\]]+)\]\(\)$/.exec(t);
+      if (placeholder) {
+        flush();
+        html += '<figure class="figure-placeholder"><figcaption>' + inline(placeholder[1]) + '</figcaption></figure>';
+        continue;
+      }
       if (/^`[^`]+`$/.test(t)) { flush(); html += '<code class="formula">' + esc(t.slice(1, -1)) + "</code>"; continue; }
       if (/^(Источник|Radiopaedia):/.test(t)) { flush(); html += '<p class="src">' + inline(t) + "</p>"; continue; }
       flushL(); para.push(t);
     }
     flush();
+    if (inDetails) html += "</details>";
     // две и больше картинок подряд — в ряд (на узком экране тоже)
     out.html = html.replace(/(?:<img class="pic"[^>]*>){2,}/g, m => '<div class="pics">' + m + "</div>");
     return out;

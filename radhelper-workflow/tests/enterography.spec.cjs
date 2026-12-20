@@ -1,6 +1,6 @@
 const { expect, test } = require('@playwright/test');
 
-test('КТ-энтерография открывает следующие этапы после сверки подготовки', async ({ page }) => {
+test('КТ-энтерография открывает следующие этапы после сверки подготовки', async ({ page, hasTouch }) => {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
 
@@ -13,8 +13,23 @@ test('КТ-энтерография открывает следующие эта
   await expect(page).toHaveURL(/#after$/);
   await expect(page.locator('#indications')).toHaveCount(0);
   await expect(page.locator('#oral-contrast')).toContainText('медсестра отделения');
-  await expect(page.locator('#preparation details')).toHaveCount(0);
-  await expect(page.locator('#preparation')).not.toContainText('900 мл');
+  const instructions = page.locator('#preparation details');
+  const summary = instructions.getByText('Как подготовить пациента', { exact: true });
+  const water = instructions.getByText(/1000–1350 мл \(до 1,5 л\)/);
+  await expect(summary).toBeVisible();
+  await expect(instructions).toHaveJSProperty('open', false);
+  await expect(water).toBeHidden();
+
+  if (hasTouch) await summary.tap();
+  else await summary.press('Enter');
+  await expect(water).toBeVisible();
+  await expect(instructions.getByText(/начинать через 30 минут от начала приёма воды/)).toBeVisible();
+  await expect(instructions.getByText(/последние 150–200 мл/)).toBeVisible();
+  await expect(instructions.getByRole('link')).toHaveCount(2);
+  expect(await instructions.evaluate(element => element.getBoundingClientRect().right))
+    .toBeLessThanOrEqual(page.viewportSize().width);
+  await summary.click();
+  await expect(instructions).toHaveJSProperty('open', false);
   const preparation = page.getByRole('group', { name: 'Сверка подготовки' });
   const checks = preparation.getByRole('checkbox');
   await expect(checks).toHaveCount(2);

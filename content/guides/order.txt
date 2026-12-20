@@ -28,4 +28,5 @@ egfr.md
 dose-dlp.md
 roi.md
 quality.md
+patient-positioning.md
 retrieve.md

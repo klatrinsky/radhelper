@@ -1,4 +1,8 @@
 {
+  "guide:patient-positioning": {
+    "type": "new",
+    "date": "2026-12-20"
+  },
   "guide:renal-mass": {
     "type": "updated",
     "date": "2026-12-20",
