@@ -1,5 +1,7 @@
 (function () {
-  const root = new URL("../../", document.currentScript.src);
+  const scriptUrl = document.currentScript?.src;
+  if (!scriptUrl) return;
+  const root = new URL("../../", scriptUrl);
   if (location.pathname !== root.pathname && location.pathname !== root.pathname + "index.html") return;
   const state = document.documentElement.dataset;
   if (/(^|[?&])lab(=|&|$)/i.test(location.search.slice(1))) {

@@ -226,3 +226,22 @@ test('выбор доступен без локального хранилища
   await page.goto('/');
   await expect(page.locator('.workspace-picker')).toBeVisible();
 });
+
+test('широкие шрифты помещаются в шапке на экране 320 px', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 700 });
+  for (const [url, logo] of [['/?rad', '#homeBtn'], ['/?lab', '#labHomeLink']]) {
+    await page.goto(url);
+    await page.addStyleTag({
+      content: '.home-nav .rh-wordmark, .workspace-choice-link, .workspace-switch strong { letter-spacing: 2px; }',
+    });
+    const theme = page.locator('#homeTheme');
+    await expect(theme).toBeVisible();
+    const [brand, actions] = await Promise.all([
+      page.locator(logo).boundingBox(),
+      page.locator('.home-actions').boundingBox(),
+    ]);
+    expect(actions.x).toBeGreaterThanOrEqual(brand.x + brand.width);
+    expect(actions.x + actions.width).toBeLessThanOrEqual(320);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(320);
+  }
+});
