@@ -263,7 +263,7 @@ for (const colorScheme of ['light', 'dark']) {
     const toc = page.locator('#labLinks');
 
     await page.emulateMedia({ colorScheme });
-    await page.goto('/');
+    await page.goto('/#radhelper');
     await expect(entry).toBeHidden();
     await page.goto('/?lab#egfr');
     await expect(page.locator('#egfr')).toBeVisible();

@@ -2,7 +2,7 @@
   display: inline-flex; align-items: center; min-height: 32px; padding: 3px 11px; border: 1px solid var(--line);
   border-radius: 6px; background: var(--card); color: var(--accent); font-size: 14px; font-weight: 580; text-decoration: none;
 }
-.home-quick a:hover { background: var(--head); text-decoration: underline; }
+.home-quick a:hover { background: var(--head); }
 
 .home-nav .lab-tool-nav { margin-inline-end: auto; }
 body:not(.lab) .home-nav .lab-tool-nav,

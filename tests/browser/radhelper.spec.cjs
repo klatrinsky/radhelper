@@ -15,7 +15,7 @@ test('страницы загружаются и работают без зап�
     return route.abort();
   });
 
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await expect(page.locator('#catalog')).toBeVisible();
   await page.goto('/lab/');
   await expect(page).toHaveURL('/?lab');
@@ -59,11 +59,11 @@ test('Логотип LabHelper ведёт на главную из памято�
   const labLogo = page.getByRole('link', { name: 'LabHelper — на главную' });
   const radLogo = page.getByRole('link', { name: 'На главную RadHelper' });
 
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await expect(radLogo).toBeVisible();
   await expect(radLogo.locator('img')).toHaveAttribute('src', 'assets/img/brand-slice.png');
   await expect(labLogo).toBeHidden();
-  await page.getByRole('link', { name: 'Для лаборанта' }).click();
+  await page.locator('#labWorkspace').click();
   await expect(labLogo).toBeVisible();
   await expect(radLogo).toBeHidden();
   await expect(labLogo.locator('img')).toHaveAttribute('src', 'radhelper-workflow/illustrations/brand-cat.png');
@@ -202,7 +202,7 @@ test('подвал центрирует ссылки и иконки в разд
 });
 
 test('страница «О проекте» открывается из обеих главных, вопросы раскрываются с клавиатуры', async ({ page }) => {
-  for (const route of ['/', '/lab/']) {
+  for (const route of ['/#radhelper', '/lab/']) {
     await page.goto(route);
     const navigation = page.getByRole('contentinfo').getByRole('navigation', { name: 'Информация о проекте' });
     await expect(navigation.getByRole('link', { name: 'Условия использования', exact: true })).toBeVisible();
@@ -237,7 +237,7 @@ test('страница «О проекте» открывается из обе�
 
 test('общие иконки подвала видны на главных, в архивах и отдельных инструментах', async ({ page }) => {
   const routes = [
-    '/', '/lab/', '/?updates', '/?lab&updates',
+    '/#radhelper', '/lab/', '/?updates', '/?lab&updates',
     '/pages/fractures.html', '/pages/hand-oa.html', '/pages/disc-location.html',
     '/pages/leg-arteries.html', '/pages/lung-segments.html', '/pages/terms.html', '/pages/about.html',
     '/radhelper-workflow/', '/radhelper-workflow/?study=ct-brain',
@@ -306,7 +306,7 @@ test('ссылки из выпуска врача открывают нужны�
 
 test('каталог закрывает соседние группы, а поиск переносит каталог в шаблон', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'dark' });
-  await page.goto('/');
+  await page.goto('/#radhelper');
   const catalog = page.locator('#catalog');
   await expect(catalog).toBeVisible();
   await expect(catalog).toHaveJSProperty('open', true);
@@ -393,7 +393,7 @@ test('каталог закрывает соседние группы, а пои
 });
 
 test('каталог ведёт к справочным разделам и обоим типам конструкторов', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#radhelper');
   const catalog = page.locator('#catalog');
   const constructors = catalog.locator('.search-group').filter({
     has: page.getByText('Интерактивные конструкторы', { exact: true })
@@ -420,7 +420,7 @@ test('каталог ведёт к справочным разделам и об
   await expect(page).toHaveURL(/\?protocol=liver-mass$/);
   await expect(page.locator('#study .finding')).toBeVisible();
 
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await constructors.getByText('Интерактивные конструкторы', { exact: true }).click();
   await constructors.getByText('Описание переломов', { exact: true }).click();
   await constructors.getByRole('link', { name: 'Конструктор переломов', exact: true }).click();
@@ -455,7 +455,7 @@ test('отдельные страницы открываются напряму�
 });
 
 const radLogoPages = [
-  '/', brainProtocol, '/?updates',
+  '/#radhelper', brainProtocol, '/?updates',
   ...['about', 'disc-location', 'fractures', 'hand-oa', 'klkt-teeth', 'leg-arteries', 'lung-segments', 'tasks', 'terms']
     .map(slug => '/pages/' + slug + '.html'),
 ];
@@ -526,7 +526,7 @@ for (const colorScheme of ['light', 'dark']) {
     await page.emulateMedia({ colorScheme: colorScheme === 'light' ? 'dark' : 'light' });
     await page.addInitScript(theme => localStorage.setItem('rh-theme', theme), colorScheme);
     for (const [path, header, link] of [
-      ['fractures', '.topbar', 'footer a[href="../"]'],
+      ['fractures', '.topbar', 'footer a[href="../#radhelper"]'],
       ['terms', 'header', '#license-text a[href="https://radhelper.ru/"]'],
     ]) {
       await page.goto('/pages/' + path + '.html');
@@ -541,7 +541,7 @@ for (const colorScheme of ['light', 'dark']) {
 }
 
 test('поиск открывает подходящий шаблон', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#radhelper');
   const search = page.getByRole('searchbox', { name: 'Поиск' });
   await search.fill('денситометрия');
 
@@ -551,7 +551,7 @@ test('поиск открывает подходящий шаблон', async ({
 });
 
 test('поиск по находкам и справочникам сохраняет исходное написание результатов', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#radhelper');
   const search = page.getByRole('searchbox');
   for (const query of ['узел в лёгком', 'УЗЕЛ В ЛЕГКОМ']) {
     await search.fill(query);

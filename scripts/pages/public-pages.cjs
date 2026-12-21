@@ -248,7 +248,12 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     const state = lab ? (selected ? 'lab' : 'home lab') : (page.item ? 'protocol-view' : selected ? '' : 'home');
     let html = replace(radSource, '<body>', '<body class="' + state + '">')
       .replaceAll('href="./?lab"', 'href="./lab/"')
+      .replace('<h1 id="workspaceTitle">Выберите рабочее пространство</h1>', '<h2 id="workspaceTitle">Выберите рабочее пространство</h2>')
       .replace('<h1>История обновлений</h1>', '<h2 class="news-archive-title">История обновлений</h2>');
+    if (id !== 'rad') {
+      html = html.replace('<script src="assets/js/workspace-entry.js"></script>\n', '')
+        .replace(/<main class="home-wrap workspace-picker"[\s\S]*?<\/main>\n\n/, '');
+    }
     if (selected) {
       html = html.replace(/<h1 class="home-headline">(.*?)<\/h1>/, '<h2 class="home-headline">$1</h2>');
     } else {
@@ -266,7 +271,6 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     html = withLabToolNav(html, '', page.guide?.id);
     if (lab) {
       html = replace(html, 'class="home-history" href="./?updates"', 'class="home-history" href="./?lab&amp;updates"');
-      html = replace(html, 'id="sideLink" href="./lab/"', 'id="sideLink" href="./"');
       html = replace(html, 'placeholder="КТ, рентген"', 'placeholder="Контраст, СКФ"');
       html = replace(html, 'Справочный материал для врачей и ординаторов, не клиническая рекомендация.',
         'Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.');
@@ -316,7 +320,7 @@ ${hints ? '<div class="study-hints">' + hints + '</div>' : ''}</section>`;
     const optional = new Set([...components.optional, 'js/findings.js', 'js/widgets.js', 'js/renal-mass.js']);
     const ordered = [];
     html = html.replace(/<script src="([^"]+)"><\/script>\n/g, (tag, src) => {
-      if (src === 'radhelper-workflow/js/theme.js') return tag;
+      if (src === 'radhelper-workflow/js/theme.js' || src === 'assets/js/workspace-entry.js') return tag;
       const file = src.replace(/^assets\//, '');
       if (optional.has(file) || venousAccessScripts.includes(src) || (selected && file === 'js/news.js')) return '';
       ordered.push(src);

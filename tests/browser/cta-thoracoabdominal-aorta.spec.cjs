@@ -147,7 +147,7 @@ test('обновлённый шаблон виден в каталоге, пои
   await release.locator('a[href="./' + url.slice(1) + '"]').first().click();
   await expect(page).toHaveURL(url);
   await expect(page.locator('#study h2 .update-badge')).toHaveText('Обновлено');
-  await page.goto('/');
+  await page.goto('/#radhelper');
 
   const catalog = page.locator('#catalog');
   await catalog.getByText('КТ и ангиография', { exact: true }).click();

@@ -277,7 +277,7 @@ test('вариант ТЭЛА группируется с нормой и пер
   await expect(normalLungs).toBeEnabled();
   await expect(normalPleura).not.toBeChecked();
 
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await page.getByRole('searchbox').fill('ТЭЛА');
   await expect(page.getByRole('tab', { name: 'ТЭЛА', selected: true })).toBeVisible();
 });

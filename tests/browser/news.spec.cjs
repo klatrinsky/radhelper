@@ -15,7 +15,7 @@ function mockNews(page, lab, body) {
 
 for (const lab of [false, true]) {
   const name = lab ? 'LabHelper' : 'RadHelper';
-  const home = lab ? '/?lab' : '/';
+  const home = lab ? '/?lab' : '/#radhelper';
   const history = lab ? '/?lab&updates' : '/?updates';
   const full = 'Полный текст выпуска. Подробности значимых изменений.';
 

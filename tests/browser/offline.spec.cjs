@@ -115,7 +115,7 @@ async function copyConclusion(page) {
 test('главная скачивает полную сборку Pages для работы без сети', async ({ context, page, pagesSite: site }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   site.hold = 'updates.json';
-  await page.goto(site.url);
+  await page.goto(site.url + '?rad');
   await expect.poll(() => Boolean(site.heldResponse)).toBe(true);
   await expect(page.getByRole('searchbox')).toBeEditable();
   await expect(page.locator('#catalog')).toBeVisible();
@@ -134,11 +134,14 @@ test('главная скачивает полную сборку Pages для �
   expect((await session.send('Page.getInstallabilityErrors')).installabilityErrors).toEqual([]);
   await session.detach();
 
+  await page.evaluate(() => localStorage.removeItem('rh-workspace'));
   await page.close();
   site.offline = true;
   await context.setOffline(true);
   const offline = await context.newPage();
   const launch = await offline.goto(site.url);
+  await expect(offline.locator('.workspace-picker')).toBeVisible();
+  await offline.locator('.workspace-card').first().click();
   expect(launch.fromServiceWorker()).toBe(true);
   await expect(status(offline)).toBeVisible();
 
@@ -149,8 +152,11 @@ test('главная скачивает полную сборку Pages для �
     .toContain('Площадь поперечного сечения дурального мешка 74 кв.мм.');
 
   await offline.goto(site.url);
-  await offline.locator('#sideLink').click();
+  await offline.locator('#labWorkspace').click();
   await expect(offline).toHaveURL(site.url + 'lab/');
+  await offline.goto(site.url);
+  await expect(offline).toHaveURL(site.url + 'lab/');
+  await expect(offline.locator('#labWorkspace')).toHaveAttribute('aria-current', 'page');
   await offline.locator('#labLinks').getByText('Калькуляторы', { exact: true }).click();
   await offline.locator('#labLinks').getByRole('button', { name: 'Расчёт дозы', exact: true }).click();
   const calculator = offline.locator('#dose-dlp');
@@ -201,7 +207,7 @@ test('прерванная, неполная или смешанная верс�
 }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.clock.install();
-  await page.goto(site.url);
+  await page.goto(site.url + '?rad');
   await expect(status(page)).toBeVisible({ timeout: 15_000 });
   const area = await fillProtocol(page, site);
   const originalController = await page.evaluateHandle(() => navigator.serviceWorker.controller);
@@ -229,7 +235,7 @@ test('прерванная, неполная или смешанная верс�
   await copyConclusion(page);
 
   const offline = await context.newPage();
-  const oldLaunch = await offline.goto(site.url);
+  const oldLaunch = await offline.goto(site.url + '?rad');
   expect(oldLaunch.fromServiceWorker()).toBe(true);
   await expect(status(offline)).toBeVisible();
   await expect(offline.locator('meta[name="test-release"]')).toHaveCount(0);
@@ -271,7 +277,7 @@ test('прерванная, неполная или смешанная верс�
   site.offline = true;
   await context.setOffline(true);
   const updated = await context.newPage();
-  expect((await updated.goto(site.url)).fromServiceWorker()).toBe(true);
+  expect((await updated.goto(site.url + '?rad')).fromServiceWorker()).toBe(true);
   await expect(updated.locator('meta[name="test-release"]')).toHaveAttribute('content', 'B');
   await expect(status(updated)).toBeVisible();
   expect(await fromCache(updated)).toContain('Test release B');
@@ -443,7 +449,7 @@ test('собранная страница загружает только дан
     expect(requests.some(path => path.endsWith('/sos-anaphylaxis.md'))).toBe(false);
 
     requests.length = 0;
-    await reader.goto(site.url);
+    await reader.goto(site.url + '?rad');
     await expect(reader.getByRole('link', { name: 'История обновлений' })).toBeVisible();
     expect(requests.some(path => path.endsWith('/news.md') || path.endsWith('/search-index.json'))).toBe(false);
     await reader.getByRole('searchbox').fill('кишечная непроходимость');

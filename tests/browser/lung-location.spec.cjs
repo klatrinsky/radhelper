@@ -337,7 +337,7 @@ test('формулировка начинается с локализации, �
 
 test('после очистки поиска сохраняются текст и находка каждой вкладки до явного сброса', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-  await page.goto('/');
+  await page.goto('/#radhelper');
   const search = page.getByRole('searchbox', { name: 'Поиск' });
   const study = page.locator('#study');
   const normal = study.getByRole('tab', { name: 'Норма', exact: true });

@@ -11,18 +11,23 @@
   window.RH_LAB = entry === "lab" || site?.page(entry)?.audience === "лаборант" ||
     /(^|[?&])lab(=|&|$)/i.test(location.search.slice(1));
   const hasProtocol = !window.RH_LAB && (Boolean(fixedProtocol) || params.has("protocol"));
+  const chooseWorkspace = document.documentElement.dataset.workspaceEntry === "choose";
+  document.body.classList.toggle("workspace-choice", chooseWorkspace);
   document.body.classList.toggle("lab", window.RH_LAB);
   document.body.classList.toggle("protocol-view", hasProtocol);
   document.body.classList.toggle("home", !hasProtocol && !selectedGuide &&
     (!location.hash || (!window.RH_LAB && location.hash === "#radhelper")));
 
   function configureEntry() {
+    document.getElementById(window.RH_LAB ? "labWorkspace" : "radWorkspace").setAttribute("aria-current", "page");
+    if (!chooseWorkspace && document.body.classList.contains("home") && !params.has("updates")) {
+      try { localStorage.setItem("rh-workspace", window.RH_LAB ? "lab" : "rad"); } catch {}
+    }
     const q = document.getElementById("q");
     q.placeholder = window.RH_LAB ? "Контраст, СКФ" : "КТ, рентген";
     if (window.RH_LAB) {
       if (entry !== "lab" && !selectedGuide) document.title = "Помощник лаборанта";
       document.querySelector("footer p").textContent = "Справочный материал для рентгенолаборантов, не клиническая рекомендация. Решения о введении контраста принимает врач.";
-      document.getElementById("sideLink").href = "./";
       document.querySelector(".home-history").href = "./?lab&updates";
     }
   }
@@ -234,7 +239,7 @@
     function home(hash = "") {
       if (selectedGuide || (fixedProtocol && document.body.classList.contains("protocol-view"))) {
         const url = site.url(window.RH_LAB ? "lab" : "rad");
-        url.hash = hash;
+        url.hash = window.RH_LAB ? hash : hash || "#radhelper";
         location.assign(url);
         return;
       }

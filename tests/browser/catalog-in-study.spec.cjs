@@ -61,7 +61,7 @@ test('Каталог шаблона открывает калькулятор и
   await expect(page).toHaveURL('/?protocol=ct-sinus');
   await expect(page.locator('#study')).toHaveAttribute('data-src', 'content/templates/ct-sinus.md');
 
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await search.fill('денситометрия');
   await expect(page.locator('#study')).toHaveAttribute('data-src', 'content/templates/dxa.md');
   await openCalculator();

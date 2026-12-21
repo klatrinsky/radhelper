@@ -23,7 +23,7 @@ test('плашки в каталоге, одиночном и групповом
     entries['protocol:ct-kidneys-short'] = { type: 'updated', date: '2026-12-07' };
     await route.fulfill({ json: entries });
   });
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await openCatalog(page, 'Рентгенография');
   await catalog(page).getByText('Верхние конечности', { exact: true }).click();
   const shoulder = under(page, '#catalog a', 'protocol:xr-shoulder');
@@ -270,7 +270,7 @@ for (const failure of ['404', 'сетевая ошибка', 'некоррект
 }
 
 test('архив сохраняет новость об экспорте схемы артерий', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await expect(page.locator('#news')).toHaveCount(0);
   await page.getByRole('link', { name: 'История обновлений' }).click();
   const archive = page.locator('#newsArchive');

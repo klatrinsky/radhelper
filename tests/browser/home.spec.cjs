@@ -8,7 +8,7 @@ const archive = page => page.getByRole('link', { name: 'История обно�
 
 for (const lab of [false, true]) {
   const name = lab ? 'LabHelper' : 'RadHelper';
-  const home = lab ? '/?lab' : '/';
+  const home = lab ? '/?lab' : '/?rad';
   test(`${name}: адаптивная главная, поиск и сохранение темы`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await page.goto(home);
@@ -88,10 +88,10 @@ for (const lab of [false, true]) {
     await page.reload();
     await expect(page.getByRole('button', { name: 'Включить светлую тему' })).toBeVisible();
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 20, 23)');
-    await page.locator('#sideLink').click();
-    await expect(page).toHaveURL(lab ? '/' : '/?lab');
+    await page.locator(lab ? '#radWorkspace' : '#labWorkspace').click();
+    await expect(page).toHaveURL(lab ? '/?rad' : '/?lab');
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(18, 20, 23)');
-    await page.locator('#sideLink').click();
+    await page.locator(lab ? '#labWorkspace' : '#radWorkspace').click();
     await page.getByRole('button', { name: 'Включить светлую тему' }).click();
     await page.reload();
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(247, 247, 245)');
@@ -102,7 +102,7 @@ for (const lab of [false, true]) {
 }
 
 test('главная ведёт к шаблонам, справочникам, инструментам, SOS и Workflow', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#radhelper');
   for (const [label, id] of [
     ['КТ ОГК', 'ct-chest'], ['КТ при ОНМК', 'ct-brain-stroke'],
     ['КТ при ТЭЛА', 'cta-pulmonary-pe'], ['Рентгенография ОГК', 'xr-chest']
@@ -180,4 +180,49 @@ test('общая навигация LabHelper открывает калькул�
   await expect(page).toHaveURL('/?lab#contrast-volume');
   await expect(page.locator('#contrast-volume .widget')).toBeVisible();
   await expect(current).toHaveText('Объём контраста');
+});
+
+test('выбор пространства, повторный вход и прямые ссылки', async ({ page }) => {
+  const picker = page.locator('.workspace-picker');
+  await page.goto('/');
+  await expect(picker).toBeVisible();
+  await expect(page.getByRole('searchbox')).toBeHidden();
+  await picker.getByRole('link', { name: /RadHelper/ }).click();
+  await expect(page.locator('#radWorkspace')).toHaveAttribute('aria-current', 'page');
+  await page.goto('/');
+  await expect(page.locator('#radWorkspace')).toBeVisible();
+  await page.locator('#labWorkspace').click();
+  await expect(page.locator('#labWorkspace')).toHaveAttribute('aria-current', 'page');
+  await page.goBack();
+  await expect(page.locator('#radWorkspace')).toBeVisible();
+  await page.goForward();
+  await expect(page.locator('#labWorkspace')).toBeVisible();
+
+  await page.goto('/?protocol=ct-chest');
+  await expect(page.locator('#study')).toHaveAttribute('data-src', 'content/templates/ct-chest.md');
+  await expect(picker).toBeHidden();
+  await page.goto('/');
+  await expect(page.locator('#labWorkspace')).toHaveAttribute('aria-current', 'page');
+  await page.getByRole('link', { name: 'Выбор раздела' }).click();
+  await expect(picker).toBeVisible();
+  await page.evaluate(() => localStorage.clear());
+  await page.goto('/');
+  await expect(picker).toBeVisible();
+  await page.goto('/lab/');
+  await expect(page.locator('#labWorkspace')).toHaveAttribute('aria-current', 'page');
+});
+
+test('выбор доступен без локального хранилища', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(window, 'localStorage', {
+      get() { throw new DOMException('Storage unavailable', 'SecurityError'); },
+    });
+  });
+  await page.goto('/');
+  await page.locator('.workspace-card').first().click();
+  await expect(page.getByRole('searchbox')).toBeEditable();
+  await page.locator('#labWorkspace').click();
+  await expect(page.getByRole('searchbox')).toHaveAttribute('placeholder', 'Контраст, СКФ');
+  await page.goto('/');
+  await expect(page.locator('.workspace-picker')).toBeVisible();
 });

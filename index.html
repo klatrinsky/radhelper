@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<script src="assets/js/workspace-entry.js"></script>
 <script src="radhelper-workflow/js/theme.js"></script>
 <link rel="stylesheet" href="assets/css/base.css">
 <link rel="stylesheet" href="assets/css/brand.css">
@@ -45,11 +46,15 @@
         <button type="button" class="sos-fab" id="sosFab" aria-label="SOS — экстренные ситуации" title="Анафилаксия, экстравазация" hidden>SOS</button>
         <nav class="lab-tool-nav" aria-label="Инструменты LabHelper"></nav>
         <div class="home-actions">
-          <a class="side-link" id="sideLink" href="./?lab"><span class="rad-copy">Для лаборанта</span><span class="lab-copy">Для рентгенолога</span> <span aria-hidden="true">→</span></a>
+          <a class="workspace-choice-link" href="./?choose">Выбор раздела</a>
           <button type="button" id="homeTheme" hidden aria-label="Включить тёмную тему">☾</button>
         </div>
       </div>
     </div>
+    <nav class="home-wrap workspace-switch" aria-label="Рабочие пространства">
+      <a href="./?rad" id="radWorkspace"><strong>Рентгенологу</strong><span>RadHelper</span></a>
+      <a href="./?lab" id="labWorkspace"><strong>Рентгенолаборанту</strong><span>LabHelper</span></a>
+    </nav>
     <div class="home-wrap home-hero">
       <h1 class="home-headline"><span class="rad-copy">Что описываем?</span><span class="lab-copy">Что нужно для исследования?</span></h1>
       <p class="home-subtitle"><span class="rad-copy">Шаблоны описаний и заключений, классификации и калькуляторы.</span><span class="lab-copy">Технологические карты КТ, расчёты и памятки для рентгенолаборантов.</span></p>
@@ -99,6 +104,24 @@
   <section class="study" id="study" hidden></section>
   <div id="list"><p class="empty">Загрузка…</p></div>
   <p class="empty" id="none" role="status" hidden>Ничего не найдено.</p>
+</main>
+
+<main class="home-wrap workspace-picker" aria-labelledby="workspaceTitle">
+  <h1 id="workspaceTitle">Выберите рабочее пространство</h1>
+  <div class="workspace-cards">
+    <a class="workspace-card" href="./?rad">
+      <span class="rh-logo"><img src="assets/img/brand-slice.png" alt=""><b class="rh-wordmark">Rad<em>Helper</em></b></span>
+      <strong>Рентгенологу</strong>
+      <span class="workspace-description">Протоколы, заключения, классификации.</span>
+      <span class="workspace-arrow" aria-hidden="true">→</span>
+    </a>
+    <a class="workspace-card" href="./?lab">
+      <span class="rh-logo"><img src="radhelper-workflow/illustrations/brand-cat.png" alt=""><b class="rh-wordmark">Lab<em>Helper</em></b></span>
+      <strong>Рентгенолаборанту</strong>
+      <span class="workspace-description">Технологические карты, калькуляторы, памятки.</span>
+      <span class="workspace-arrow" aria-hidden="true">→</span>
+    </a>
+  </div>
 </main>
 
 <main class="news news-archive" id="newsArchive" hidden>
@@ -174,7 +197,7 @@
 <script src="assets/js/news.js"></script>
 <script src="assets/js/home.js"></script>
 <script>
-  if (document.getElementById("newsArchive").hidden) {
+  if (!document.body.classList.contains("workspace-choice") && document.getElementById("newsArchive").hidden) {
     window.RH_APP.start();
     window.RH_APP.bindHome();
   }

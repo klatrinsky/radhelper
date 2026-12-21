@@ -14,7 +14,7 @@ const readIds = (page, key) => page.evaluate(key => JSON.parse(localStorage.getI
   .map(([id]) => id), key);
 
 test('RadHelper учитывает смену шаблона и прямые ссылки, пропускает повторы, сброс и перезагрузку', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await expect(catalog(page)).toBeVisible();
   await expect(section(page)).toBeHidden();
   const search = page.getByRole('searchbox');
@@ -98,7 +98,7 @@ test('LabHelper учитывает оглавление и прямую ссыл
   await clear.click();
   await expect(section(page)).toBeHidden();
   expect(await readIds(page, labKey)).toEqual([]);
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await expect(section(page).getByRole('link')).toHaveText([radTitle]);
 });
 
@@ -114,7 +114,7 @@ test('Список обновляет название и ссылку посл�
     body: readTemplate(oldId + '.md').replace('Исследование: КТ головного мозга',
       'Исследование: ' + newTitle + '\nИдентификатор: ' + oldId)
   }));
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await page.evaluate(key => localStorage.setItem(key, JSON.stringify(
     ['deleted-protocol', 'ct-brain-short'].flatMap(id => Array.from({ length: 3 }, () => [id, Date.now()]))
   )), radKey);
@@ -132,7 +132,7 @@ test('История истекает на открытой главной че�
   const start = new Date('2026-12-04T12:00:00+03:00');
   await page.clock.install({ time: new Date(start.getTime() - 60000) });
   await page.clock.pauseAt(start);
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await page.evaluate(({ key, day }) => localStorage.setItem(key, JSON.stringify([
     ['ct-brain-short', Date.now() - 30 * day + 1000],
     ['ct-brain-short', Date.now() - day],
@@ -175,7 +175,7 @@ for (const colorScheme of ['light', 'dark']) {
       }
     }, { radKey, labKey });
     for (const lab of [false, true]) {
-      await page.goto(lab ? '/?lab' : '/');
+      await page.goto(lab ? '/?lab' : '/#radhelper');
       const frequent = section(page);
       const links = frequent.getByRole('link');
       await expect(links).toHaveCount(2);

@@ -26,7 +26,7 @@ const comparable = text => text.replace(/^(Зуб\s+Описание|Заклю�
 
 test('КЛКТ находится по четырём запросам и открывается по прямому адресу', async ({ page }) => {
   for (const word of ['КЛКТ', 'зубы', 'челюсть', 'одонтограмма']) {
-    await page.goto('/');
+    await page.goto('/#radhelper');
     await page.getByRole('searchbox').fill(word);
     const open = page.getByRole('link', { name: 'Открыть конструктор КЛКТ →', exact: true });
     await expect(open).toBeVisible();
@@ -43,7 +43,7 @@ test('КЛКТ сохраняет область, находки и текст �
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   const offline = process.env.RADHELPER_KLKT_OFFLINE === '1';
   if (offline) {
-    await page.goto('/');
+    await page.goto('/#radhelper');
     await expect(page.getByText('Доступно офлайн', { exact: true })).toBeVisible({ timeout: 90_000 });
     await context.setOffline(true);
   }

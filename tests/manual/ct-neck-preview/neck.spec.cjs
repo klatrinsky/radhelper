@@ -153,7 +153,7 @@ test('воспалительные изменения добавляются ш�
 });
 
 test('публичный шаблон находится из каталога и открывается из поиска', async ({ page }) => {
-  await page.goto('/');
+  await page.goto('/#radhelper');
   const catalog = page.getByRole('region', { name: 'Все инструменты', exact: true });
   const ctName = catalog.getByText('КТ и ангиография', { exact: true });
   const ct = catalog.locator('.search-group').filter({ has: page.getByText('КТ и ангиография', { exact: true }) });
@@ -162,7 +162,7 @@ test('публичный шаблон находится из каталога �
   await ct.getByRole('link', { name: 'КТ мягких тканей шеи', exact: true }).click();
   await expect(page).toHaveURL(process.env.RADHELPER_NECK_PAGES ? /\/protocols\/ct-neck\/$/ : /[?&]protocol=ct-neck$/);
   await expect(group(page, 'режим шеи')).toBeVisible();
-  await page.goto('/');
+  await page.goto('/#radhelper');
   const search = page.getByRole('searchbox');
   await search.fill('мягкие ткани шеи');
   const heading = page.getByRole('heading', { name: 'КТ мягких тканей шеи', exact: true });

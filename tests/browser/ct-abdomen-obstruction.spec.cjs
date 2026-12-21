@@ -264,7 +264,7 @@ test('прямая ссылка, оценка усиления по методи
   await expect(source).toBeHidden();
   await expect(page).toHaveURL(obstructionUrl);
 
-  await page.goto('/');
+  await page.goto('/#radhelper');
   await page.getByRole('searchbox').fill(tabName);
   await expect(page.getByRole('tab', { name: tabName, selected: true })).toBeVisible();
 });

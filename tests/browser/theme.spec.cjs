@@ -8,7 +8,7 @@ for (const systemTheme of ['light', 'dark']) {
 
   test(`тема ${theme} сохраняется при системной теме ${systemTheme}`, async ({ page }) => {
     await page.emulateMedia({ colorScheme: systemTheme });
-    await page.goto(systemTheme === 'light' ? '/' : '/?lab');
+    await page.goto(systemTheme === 'light' ? '/#radhelper' : '/?lab');
     await page.getByRole('button', { name: toggleLabel, exact: true }).click();
     await expect(page.getByRole('button', { name: savedLabel, exact: true })).toBeVisible();
     await page.goto('/?lab');

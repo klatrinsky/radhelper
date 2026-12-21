@@ -8,7 +8,7 @@ const taskTitle = 'Внедрение PE-RADS';
 const taskUrl = pageUrl + '#task-pe-rads';
 
 test('к задачам можно перейти из подвала обеих главных и из блока партнёров', async ({ page }) => {
-  for (const route of ['/', '/lab/']) {
+  for (const route of ['/#radhelper', '/lab/']) {
     await page.goto(route);
     const footer = page.getByRole('contentinfo');
     const history = footer.getByRole('link', { name: 'История обновлений' });
