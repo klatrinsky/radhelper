@@ -1,6 +1,19 @@
 const { test, expect } = require('@playwright/test');
+const updates = require('../../updates.json');
 
 const date = new Date('2026-12-02T12:00:00Z');
+const legsInEarlyDecember = {
+  type: 'updated',
+  date: '2026-12-03',
+  note: 'На схеме и в протоколе можно отдельно оценить чревный ствол, брыжеечные и обе почечные артерии.',
+  elements: {
+    'toggle:ТПС П': '2026-12-01',
+    'toggle:ТПС Л': '2026-12-01',
+    'toggle:Почечная П': '2026-12-03',
+    'artery-diagram': '2026-11-26',
+    'artery-export': '2026-12-01',
+  },
+};
 const under = (page, selector, id) => page.locator(`${selector}[data-update-item~="${id}"]`);
 const badge = locator => locator.locator('.update-badge');
 const catalog = page => page.locator('#catalog');
@@ -21,6 +34,7 @@ test('плашки в каталоге, одиночном и групповом
     const entries = await upstream.json();
     entries['guide:knee-jsw'] = { type: 'new', date: '2026-12-01' };
     entries['protocol:ct-kidneys-short'] = { type: 'updated', date: '2026-12-07' };
+    entries['protocol:cta-legs'] = legsInEarlyDecember;
     await route.fulfill({ json: entries });
   });
   await page.goto('/#radhelper');
@@ -82,6 +96,7 @@ test('плашки в каталоге, одиночном и групповом
 test('выделение ленивого элемента в обеих темах и снятие по таймеру при открытом шаблоне', async ({ page }) => {
   await page.emulateMedia({ colorScheme: 'light' });
   await page.clock.install({ time: new Date('2026-12-07T20:55:00Z') });
+  await page.route('**/updates.json', route => route.fulfill({ json: { 'protocol:cta-legs': legsInEarlyDecember } }));
   await page.goto('/?protocol=cta-legs');
   const heading = study(page).locator('h2[data-update-item]');
   await expect(badge(heading)).toHaveText('Обновлено');
@@ -189,19 +204,24 @@ test('LabHelper: плашки инструмента действуют семь
 });
 
 test('опубликованные метки используют даты изменений, а не даты оформления', async ({ page }) => {
-  await page.clock.setFixedTime(new Date('2026-11-26T12:00:00Z'));
+  const cta = updates['protocol:cta-legs'];
+  const schemePublished = new Date(`${cta.elements['artery-diagram']}T00:00:00+03:00`);
+  const templatePublished = new Date(`${cta.date}T00:00:00+03:00`);
+  const templateExpired = new Date(templatePublished.getTime() + 7 * 24 * 60 * 60 * 1000);
+  await page.clock.setFixedTime(schemePublished);
   await page.goto('/?protocol=cta-legs');
   const scheme = study(page).locator('[data-update-target="artery-diagram"]');
   await expect(badge(scheme)).toHaveText('Новое');
   await expect(badge(study(page).locator('h2[data-update-item]'))).toHaveCount(0);
-  await page.clock.setFixedTime(new Date('2026-12-07T12:00:00Z'));
+  await page.clock.setFixedTime(templatePublished);
   await page.reload();
   await expect(badge(study(page).locator('h2[data-update-item]'))).toHaveText('Обновлено');
   await expect(badge(scheme)).toHaveCount(0);
-  await page.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));
+  await page.clock.setFixedTime(templateExpired);
   await page.reload();
   await expect(badge(study(page).locator('h2[data-update-item]'))).toHaveCount(0);
   await expect(badge(scheme)).toHaveCount(0);
+  await page.clock.setFixedTime(new Date('2026-12-11T12:00:00Z'));
   await page.goto('/?lab');
   await expect(badge(under(page, '#labLinks button', 'guide:dose-dlp'))).toHaveCount(0);
   await expect(badge(under(page, '.lab-workflow-entry', 'tool:radhelper-workflow'))).toHaveCount(0);

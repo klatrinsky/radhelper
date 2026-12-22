@@ -31,8 +31,8 @@ test('окклюзия ПБА сохраняет выбранные трети �
   await page.goto(detailed);
   const d = diagram(page);
   const study = page.locator('#study');
-  const right = study.locator('[data-update-target="toggle:уровень ПБА П"]');
-  const otherSide = study.locator('[data-update-target="toggle:уровень ПБА Л"]');
+  const right = study.locator('[data-update-target="multiselect:уровень ПБА П"]');
+  const otherSide = study.locator('[data-update-target="multiselect:уровень ПБА Л"]');
   const upper = 'в верхней трети';
   const middle = 'в средней трети';
   const lower = 'в нижней трети (гунтеров канал)';

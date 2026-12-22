@@ -576,7 +576,7 @@
     function multiPick(opts, group, name, target, out) {
       const wrap = document.createElement("span");
       wrap.className = "tg ms"; wrap.tabIndex = 0; wrap.setAttribute("role", "button");
-      if (name && !conclusionSection) wrap.dataset.updateTarget = "toggle:" + name;
+      if (name && !conclusionSection) wrap.dataset.updateTarget = "multiselect:" + name;
       wrap.title = "Нажмите, чтобы выбрать";
       const val = document.createElement("span");
       const box = document.createElement("span");
