@@ -110,7 +110,7 @@ RH_WIDGETS.egfr = function (el, { markupOnly = false } = {}) {
     out.classList.add(egfr >= 60 ? "q-good" : egfr >= 30 ? "q-ok" : "q-bad");
     // Отображаемая десятая доля не должна переходить через пороги 30, 45 и 60.
     number.textContent = format.format(Math.floor(egfr * 10) / 10);
-    hint.textContent = "мл/мин/1,73 м²";
+    hint.textContent = "мл/мин/1,73 кв.м";
     notice.hidden = egfr >= 45;
   }
 
@@ -212,7 +212,7 @@ RH_WIDGETS["contrast-volume"] = function (el, { markupOnly = false } = {}) {
   function angioDetails(protocol, { result, notices, warnings, explanation }) {
     const { formatMeasure } = core;
     const { displayedBmi, baseVolume, baseFlow, iodine, idr, contrastTime } = result;
-    const bmi = displayedBmi === null ? "" : '<div class="w-hint">ИМТ ' + fmt(displayedBmi) + " кг/м²</div>";
+    const bmi = displayedBmi === null ? "" : '<div class="w-hint">ИМТ ' + fmt(displayedBmi) + " кг/кв.м</div>";
     const links = protocol.sources.map(([label, url]) => '<li><a href="' + url + '">' + label + "</a></li>").join("");
     return bmi + notices.map(note => '<div class="w-hint">' + note + "</div>").join("") +
       warnings.map(note => '<div class="w-warn">' + note + "</div>").join("") +

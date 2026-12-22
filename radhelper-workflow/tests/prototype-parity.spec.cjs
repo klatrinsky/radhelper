@@ -53,7 +53,8 @@ async function checkCta(pages, isLegs) {
     await fillBoth(pages, '[data-age]', age);
     await fillBoth(pages, '[data-sex]', sex, 'selectOption');
     await fillBoth(pages, '[data-creatinine]', creatinine);
-    await assertText(pages, '#egfr-widget .w-out');
+    const [ported, original] = await Promise.all(pages.map(page => text(page, '#egfr-widget .w-out')));
+    expect(ported).toBe(original.replaceAll('м²', 'кв.м'));
   }
 
   for (const hu of ['199', '200', '209', '210', '249', '250', '1001', 'ошибка']) {
@@ -150,7 +151,7 @@ for (const [id, file] of prototypes) {
       }));
     const [portedText, originalText] = await Promise.all(pages.map(phaseText));
     expect(portedText.map(normalize)).toEqual(originalText.map(text =>
-      normalize(normalize(text).replace(removedWorkflowText, ''))));
+      normalize(normalize(text).replace(removedWorkflowText, '').replaceAll('м²', 'кв.м'))));
     for (const section of ['#sources', '#protocol-review']) {
       const snapshot = p => p.locator(section).evaluateAll(items => items.map(item => ({
         paragraphs: [...item.querySelectorAll('summary, li')].map(node => node.textContent.replace(/\s+/g, ' ').trim()),

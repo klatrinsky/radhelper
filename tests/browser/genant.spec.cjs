@@ -26,7 +26,7 @@ for (const [protocol, level] of [
 
     await expect(study).toHaveAttribute('data-src', 'content/templates/' + protocol + '.md');
     await expect(height).toBeHidden();
-    await study.getByRole('button', { name: /^Высота тел позвонков сохранена,/ }).click();
+    await study.locator('[data-update-target="toggle:перелом"]').click();
     await expect(height).toHaveValue('');
     await reference.fill('20');
     await height.fill('16,2');

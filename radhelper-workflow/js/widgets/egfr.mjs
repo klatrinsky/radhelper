@@ -68,7 +68,7 @@ export function setupEgfr(section, { notifyAt, goodAbove, mediumAt, includeNotif
     const good = value > goodAbove || (includeGoodAt && value === goodAbove);
     out.classList.add(good ? "q-good" : value >= mediumAt ? "q-ok" : "q-bad");
     number.textContent = format.format(value);
-    hint.textContent = "мл/мин/1,73 м²";
+    hint.textContent = "мл/мин/1,73 кв.м";
     const shouldNotifyDoctor = value >= 0 && (value < notifyAt || (includeNotifyAt && value === notifyAt));
     notice.hidden = !shouldNotifyDoctor;
   }

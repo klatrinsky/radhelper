@@ -19,7 +19,7 @@ test('три режима КТА показывают программу инж�
   await expect(weight).toHaveAccessibleDescription(/необязательны/);
   await weight.fill('97,2');
   await height.fill('180');
-  await expect(more.getByText('ИМТ 30,0 кг/м²')).toBeVisible();
+  await expect(more.getByText('ИМТ 30,0 кг/кв.м')).toBeVisible();
   await expect(more.getByText(/^При ожирении/)).toBeVisible();
   await expect(result).toHaveText('1 флакон 50 мл');
   await expect(duration).toBeHidden();

@@ -209,7 +209,7 @@ export function setupContrast(section, { contrast: settings, title }) {
     if (!details) return;
 
     bmi.hidden = result?.displayedBmi == null;
-    bmi.textContent = bmi.hidden ? "" : "ИМТ " + contrastCore.formatOne(result.displayedBmi) + " кг/м²";
+    bmi.textContent = bmi.hidden ? "" : "ИМТ " + contrastCore.formatOne(result.displayedBmi) + " кг/кв.м";
     notice.textContent = calculation.notices?.join(" ") || "";
     notice.hidden = !notice.textContent;
     details.hidden = !result;

@@ -51,7 +51,7 @@
     if (mode === "occlusion") {
       if (kind === "calf") return { location: { field: name + " от", origins: calfOrigins } };
       const fields = { length: text(name + " мм") };
-      if (kind === "superficial") fields.location = choice("уровень " + name, [...thirds, "all"]);
+      if (kind === "superficial") fields.location = { multi: "уровень " + name, options: [...thirds, "all"] };
       return fields;
     }
     if (mode === "aneurysm") {
@@ -98,7 +98,10 @@
       if (mode === "limited-trunk") return { assessment: "limited", mode, lesions: [] };
       const lesion = { type: mode === "multiple-stenosis" ? "stenosis" : mode };
       for (const [key, binding] of Object.entries(bindings(name, kind, mode))) {
-        if (binding.group) {
+        if (binding.multi) {
+          const { sel } = form.multiGroup(binding.multi);
+          lesion.location = binding.options.filter((_, index) => sel.has(index));
+        } else if (binding.group) {
           const value = binding.options[form.group(binding.group).i];
           lesion[key] = key === "location" ? [value] : value;
         } else {
@@ -131,7 +134,8 @@
       const row = rows.get(id);
       for (const mode of options(id)) {
         for (const binding of Object.values(bindings(row.name, row.kind, mode))) {
-          if (binding.group) form.setGroup(binding.group, 0, false);
+          if (binding.multi) form.multiGroup(binding.multi).resetOptions();
+          else if (binding.group) form.setGroup(binding.group, 0, false);
           else form.setField(binding.field, binding.origins ? calfOrigins[0] : "");
         }
       }
@@ -155,7 +159,10 @@
         const binding = bindings(row.name, row.kind, get(id)?.mode)[key];
         if (!binding) return;
         const selected = key === "location" ? value[0] : value;
-        if (binding.group) {
+        if (binding.multi) {
+          const indices = value.map(location => binding.options.indexOf(location)).filter(index => index >= 0);
+          form.multiGroup(binding.multi).setOptions(indices);
+        } else if (binding.group) {
           const index = binding.options.indexOf(selected);
           if (index >= 0) form.setGroup(binding.group, index);
         } else if (binding.origins) {
@@ -167,8 +174,13 @@
         if (!row) return {};
         const mode = get(id)?.mode;
         const fields = bindings(row.name, row.kind, mode);
-        return { fields: Object.keys(fields), location: fields.location?.options || (fields.location?.origins && thirds),
-          optionalLocation: !!fields.location?.origins,
+        const location = fields.location;
+        return { fields: Object.keys(fields), location: location?.options || (location?.origins && thirds),
+          optionalLocation: !!location?.origins,
+          toggleLocation: location?.multi ? value => {
+            form.multiGroup(location.multi).toggleOption(location.options.indexOf(value));
+            return get(id).lesions[0].location;
+          } : undefined,
           locationLabels: row.kind === "superficial" && mode === "occlusion" ? { lower: "Нижняя треть (гунтеров канал)" } : {} };
       },
       reset,

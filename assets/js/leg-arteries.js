@@ -215,7 +215,7 @@
       const choices = document.createElement("div");
       choices.className = "location-choices";
       group.append(choices);
-      const selected = new Set(location);
+      let selected = new Set(location);
       const buttons = new Map();
       function updatePressed() {
         for (const [value, button] of buttons) {
@@ -231,11 +231,14 @@
         button.type = "button";
         button.textContent = label;
         button.addEventListener("click", () => {
-          if (!value) selected.clear();
-          else if (editor) { selected.clear(); selected.add(value); }
-          else if (selected.has(value)) selected.delete(value);
-          else selected.add(value);
-          state.setDetail(editing, "location", [...selected]);
+          if (editor?.toggleLocation) selected = new Set(editor.toggleLocation(value));
+          else {
+            if (!value) selected.clear();
+            else if (editor) { selected.clear(); selected.add(value); }
+            else if (selected.has(value)) selected.delete(value);
+            else selected.add(value);
+            state.setDetail(editing, "location", [...selected]);
+          }
           if (editor?.optionalLocation) fields.querySelector(".artery-editor-note")?.remove();
           updatePressed();
           renderReport();

@@ -402,12 +402,33 @@
         (!requiredText && opts.length >= 5 && opts.every(o => /^\+?[^\[\]{}()]{1,8}$/.test(o)));
       const def = pick ? opts.map((o, k) => o.startsWith("+") ? k : -1).filter(k => k >= 0) : [];
       if (pick) opts = opts.map(o => o.replace(/^\+\s*/, ""));
+      const exclusive = multi ? opts.findIndex(o => o.startsWith("!")) : -1;
+      if (exclusive >= 0) opts[exclusive] = opts[exclusive].slice(1).trim();
       // связаны переключатели с одним именем или с одинаковыми вариантами
       const key = (multi ? "*" : name ? "#" : "") + (name ? lower(name) : opts.join("|"));
       const fresh = !toggles[key];
       const group = toggles[key] = toggles[key] || { i: 0, insts: [], sel: new Set() };
-      if (fresh && def.length) { group.i = def[0]; def.forEach(k => group.sel.add(k)); }
-      if (multi) return multiPick(opts, group, target, out);
+      const defaults = def.includes(exclusive) ? [exclusive] : def;
+      if (fresh && defaults.length) { group.i = defaults[0]; defaults.forEach(k => group.sel.add(k)); }
+      if (multi) {
+        if (fresh) {
+          group.toggleOption = index => {
+            if (group.sel.has(index)) group.sel.delete(index);
+            else {
+              if (index === exclusive) group.sel.clear();
+              else group.sel.delete(exclusive);
+              group.sel.add(index);
+            }
+            group.show();
+          };
+          group.setOptions = indices => {
+            group.sel = new Set(indices.includes(exclusive) ? [exclusive] : indices);
+            group.show();
+          };
+          group.resetOptions = () => group.setOptions(defaults);
+        }
+        return multiPick(opts, group, name, target, out);
+      }
       if (pick) return dropdown(opts, group, key, target, out);
 
       const wrap = document.createElement("span");
@@ -552,9 +573,10 @@
     }
 
     // выбор нескольких: {*имя: +L1|L2|L3} — тап раскрывает варианты, каждый включается и выключается; в текст — через запятую
-    function multiPick(opts, group, target, out) {
+    function multiPick(opts, group, name, target, out) {
       const wrap = document.createElement("span");
       wrap.className = "tg ms"; wrap.tabIndex = 0; wrap.setAttribute("role", "button");
+      if (name && !conclusionSection) wrap.dataset.updateTarget = "toggle:" + name;
       wrap.title = "Нажмите, чтобы выбрать";
       const val = document.createElement("span");
       const box = document.createElement("span");
@@ -564,8 +586,7 @@
         b.type = "button"; b.className = "ms-chip"; b.textContent = o;
         b.addEventListener("click", e => {
           e.stopPropagation();
-          group.sel.has(k) ? group.sel.delete(k) : group.sel.add(k);
-          group.show();
+          group.toggleOption(k);
         });
         box.append(b);
         return b;
@@ -987,6 +1008,7 @@
           const inputs = name => linked[lower(name)] || named[name];
           const state = window.bindLegArteriesTemplate({
             group,
+            multiGroup: name => toggles["*" + lower(name)],
             setGroup(name, i, edited = true) {
               const control = group(name);
               control.i = i;

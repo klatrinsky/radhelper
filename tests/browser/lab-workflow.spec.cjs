@@ -222,7 +222,7 @@ for (const colorScheme of ['light', 'dark']) {
       await sex.selectOption(data[1]);
       await creatinine.fill(data[2]);
       await expect(calculator.locator('.w-num')).toHaveText('86,1');
-      await expect(calculator.locator('.w-hint')).toHaveText('мл/мин/1,73 м²');
+      await expect(calculator.locator('.w-hint')).toHaveText('мл/мин/1,73 кв.м');
 
       await age.focus();
       const fields = [];

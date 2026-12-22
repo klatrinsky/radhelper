@@ -105,7 +105,7 @@ export default {
 
 | Ключ | Объект и обязательные параметры |
 | --- | --- |
-| `egfr` | `egfr` с `notifyAt`, `mediumAt`, `goodAbove` в мл/мин/1,73 м². Интерфейс создаётся виджетом. |
+| `egfr` | `egfr` с `notifyAt`, `mediumAt`, `goodAbove` в мл/мин/1,73 кв.м. Интерфейс создаётся виджетом. |
 | `contrast-cta` | `contrast` с `intro` и ключом общего протокола `protocol` (`pe`, `aorta-full` или `legs`). |
 | `contrast-local` | `contrast` с `intro`, `concentrations`, `validWeight`, `maxVolume`. Для расчёта объёма контраста при КТ шеи задаются `coefficients` по концентрациям. Артериальная ветка принимает `interpolationWeight`, `baseVolume`, `referenceConcentration`, `minConcentration`, `flow`, `saline`. |
 | `contrast-fixed-volume` | `contrast` с фиксированными `volume` и `saline` в мл, `flowRange` в мл/с. Таблица рассчитывает время обеих фаз и передаёт выбранную скорость виджету венозного доступа. |

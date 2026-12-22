@@ -24,8 +24,7 @@ for (const [variant, id] of [
     for (const fractures of [false, true]) {
       if (fractures) {
         for (const [region, index] of [['ГОП', 1], ['ПОП', 4]]) {
-          await study.getByRole('button', { name: /^Высота тел позвонков сохранена/ })
-            .and(study.locator(`[data-update-target="toggle:перелом ${region}"]`)).click();
+          await study.locator(`[data-update-target="toggle:перелом ${region}"]`).click();
           await study.locator(`input[data-name="h ${index}"]`).fill('14');
           await study.locator(`input[data-name="H ${index}"]`).fill('20');
         }

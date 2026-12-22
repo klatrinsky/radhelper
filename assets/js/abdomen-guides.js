@@ -24,7 +24,7 @@
     },
     spleen: {
       title: "Размеры селезёнки",
-      html: '<p>Измерьте максимальную краниокаудальную длину на корональной МПР, поперечную ширину и переднезаднюю толщину на аксиальных срезах. Введите размеры в сантиметрах. Их произведение — селезёночный индекс. Значение более 440 см³ — ориентир для оценки спленомегалии.</p>',
+      html: '<p>Измерьте максимальную краниокаудальную длину на корональной МПР, поперечную ширину и переднезаднюю толщину на аксиальных срезах. Введите размеры в сантиметрах. Их произведение — селезёночный индекс. Значение более 440 куб.см — ориентир для оценки спленомегалии.</p>',
       url: 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4371192/', label: 'Обзор визуализации селезёнки'
     },
     kidneys: {
@@ -53,9 +53,14 @@
     const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT);
     while (walker.nextNode()) {
       const node = walker.currentNode;
-      if (node.parentElement.closest('.tg, .fld, .calc, .measure-help')) continue;
+      const parent = node.parentElement;
+      if (parent.closest('.tg, .fld, .measure-help')) continue;
       const pos = node.textContent.indexOf(needle);
       if (pos < 0) continue;
+      if (parent.classList.contains('calc')) {
+        parent.after(button);
+        return true;
+      }
       const after = node.splitText(pos + needle.length);
       after.parentNode.insertBefore(button, after);
       return true;
@@ -148,13 +153,13 @@
         const digitsText = String(digits).padStart(places + 1, '0');
         const fraction = places ? digitsText.slice(-places).replace(/0+$/, '') : '';
         const integer = digitsText.slice(0, digitsText.length - places);
-        indexText = 'Селезёночный индекс ' + integer + (fraction ? ',' + fraction : '') + ' см³.';
+        indexText = 'Селезёночный индекс ' + integer + (fraction ? ',' + fraction : '') + ' куб.см.';
       }
       index.textContent = indexText ? ' ' + indexText : '';
       const measured = complete
         ? config.prefix + values.map(value => value.text).join(' x ') + ' см.'
         : values.flatMap((value, i) => value ? [config.dimensions[i] + ' ' + value.text + ' см.'] : []).join(' ');
-      description = [confirmed ? config.enlarged : '', measured || normal, indexText].filter(Boolean).join(' ');
+      description = [confirmed ? config.enlarged : '', measured || normal].filter(Boolean).join(' ');
       onChange();
     }
     fields.forEach(field => field.addEventListener('input', update));

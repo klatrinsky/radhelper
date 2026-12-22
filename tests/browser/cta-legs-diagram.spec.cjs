@@ -26,6 +26,102 @@ function diagram(page) {
   };
 }
 
+test('окклюзия ПБА сохраняет выбранные трети и отдельный выбор всего сосуда', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.goto(detailed);
+  const d = diagram(page);
+  const study = page.locator('#study');
+  const right = study.locator('[data-update-target="toggle:уровень ПБА П"]');
+  const otherSide = study.locator('[data-update-target="toggle:уровень ПБА Л"]');
+  const upper = 'в верхней трети';
+  const middle = 'в средней трети';
+  const lower = 'в нижней трети (гунтеров канал)';
+
+  async function copy(section) {
+    await page.evaluate(() => navigator.clipboard.writeText(''));
+    await study.getByRole('button', { name: `Скопировать ${section}`, exact: true }).click();
+    const clipboard = () => page.evaluate(() => navigator.clipboard.readText());
+    await expect.poll(clipboard).not.toBe('');
+    return clipboard();
+  }
+
+  async function verify(rightSite, leftSite) {
+    const rightText = `${rightSite} протяжённостью 54 мм, коллатерали из ГБА выражены`;
+    await expect(right.locator('span').first()).toHaveText(rightSite);
+    const summary = study.getByRole('region', { name: 'Заключение' });
+    await expect(summary).toContainText(`Окклюзия ПБА справа ${rightSite}`, { useInnerText: true });
+    await expect(summary.getByRole('textbox', { name: 'ПБА П мм', exact: true })).toHaveValue('54');
+    const protocol = await copy('протокол');
+    const conclusion = await copy('заключение');
+    expect(protocol).toContain(`ПБА — окклюзия ${rightText};`);
+    expect(conclusion).toContain(`Окклюзия ПБА справа ${rightText}.`);
+    if (leftSite) {
+      const leftText = `${leftSite} протяжённостью 28 мм, коллатерали не выражены`;
+      await expect(otherSide.locator('span').first()).toHaveText(leftSite);
+      await expect(summary).toContainText(`Окклюзия ПБА слева ${leftSite}`, { useInnerText: true });
+      await expect(summary.getByRole('textbox', { name: 'ПБА Л мм', exact: true })).toHaveValue('28');
+      expect(protocol).toContain(`ПБА — окклюзия ${leftText};`);
+      expect(conclusion).toContain(`Окклюзия ПБА слева ${leftText}.`);
+    } else {
+      expect(conclusion).not.toContain('Окклюзия ПБА слева');
+    }
+  }
+
+  await d.toggle.click();
+  await d.select('right-superficial-femoral', 'occlusion');
+  await d.editor.getByLabel('Протяжённость, мм').fill('54');
+  await expect(d.editor.getByRole('button', { name: 'Верхняя треть' })).toHaveAttribute('aria-pressed', 'true');
+  await d.close();
+  await verify(upper);
+
+  await d.select('right-superficial-femoral');
+  const middleOnDiagram = d.editor.getByRole('button', { name: 'Средняя треть' });
+  await middleOnDiagram.focus();
+  await expect(middleOnDiagram).toBeFocused();
+  await page.keyboard.press('Space');
+  await expect(middleOnDiagram).toHaveAttribute('aria-pressed', 'true');
+  await d.close();
+  await verify(`${upper}, ${middle}`);
+
+  await right.press('Enter');
+  await right.getByRole('button', { name: upper, exact: true }).click();
+  await right.getByRole('button', { name: middle, exact: true }).click();
+  await right.getByRole('button', { name: lower, exact: true }).click();
+  await right.getByRole('button', { name: upper, exact: true }).click();
+  await expect(right.getByRole('button', { name: middle, exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await right.getByRole('button', { name: 'готово' }).click();
+  await verify(`${upper}, ${lower}`);
+
+  await d.select('left-superficial-femoral', 'occlusion');
+  await d.editor.getByLabel('Протяжённость, мм').fill('28');
+  await d.editor.getByRole('button', { name: 'Средняя треть' }).click();
+  await d.editor.getByRole('button', { name: 'Нижняя треть (гунтеров канал)' }).click();
+  await d.editor.getByRole('button', { name: 'Верхняя треть' }).click();
+  await d.close();
+  await study.locator('[data-update-target="toggle:коллатерали ПБА Л"]').click();
+  await verify(`${upper}, ${lower}`, `${middle}, ${lower}`);
+
+  await d.select('right-superficial-femoral');
+  await expect(d.editor.getByRole('button', { name: 'Верхняя треть' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(middleOnDiagram).toHaveAttribute('aria-pressed', 'false');
+  await expect(d.editor.getByRole('button', { name: 'Нижняя треть (гунтеров канал)' })).toHaveAttribute('aria-pressed', 'true');
+  const whole = d.editor.getByRole('button', { name: 'На всём протяжении' });
+  await whole.click();
+  await expect(whole).toHaveAttribute('aria-pressed', 'true');
+  await expect(d.editor.getByRole('button', { name: /треть/, pressed: true })).toHaveCount(0);
+  await d.close();
+  await verify('на всём протяжении', `${middle}, ${lower}`);
+
+  await right.press('Enter');
+  await right.getByRole('button', { name: lower, exact: true }).click();
+  await expect(right.getByRole('button', { name: 'на всём протяжении', exact: true })).toHaveAttribute('aria-pressed', 'false');
+  await right.getByRole('button', { name: middle, exact: true }).click();
+  await right.getByRole('button', { name: upper, exact: true }).click();
+  await right.getByRole('button', { name: 'готово' }).click();
+  await verify(`${upper}, ${middle}, ${lower}`, `${middle}, ${lower}`);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(page.viewportSize().width);
+});
+
 test('подробная КТА синхронизирует схему и поля и копирует каждый результат один раз', async ({ page, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   await page.goto(detailed);

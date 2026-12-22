@@ -103,7 +103,7 @@ def check(page, url):
     assert "96%" not in conclusion and "T-критерия" not in conclusion
     print("PASS switch T to Z")
 
-    form.locator(".tg").filter(has_text="BMD, г/см²").filter(has_text="Z-критерий").last.click()
+    form.locator(".tg").filter(has_text="BMD, г/кв.см").filter(has_text="Z-критерий").last.click()
     field("BMD позв").fill("0,919")
     field("BMD было позв").fill("0,900")
     _, conclusion = copied_sections()

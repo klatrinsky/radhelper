@@ -35,6 +35,7 @@ test('контрольная DXA выводит динамику только д
   expect(await copyConclusion()).toContain('Изменение T% в поясничном отделе позвоночника +10 п. п.');
 
   await previous.getByRole('button', { name: /T-критерий/ }).click();
+  await expect(field('BMD позв')).toHaveAttribute('placeholder', 'г/кв.см');
   await field('BMD позв').fill('0,92');
   await field('BMD было позв').fill('0,80');
   expect(await copyConclusion()).toContain(bmdChange);
@@ -50,11 +51,15 @@ test('контрольная DXA выводит динамику только д
   await expect(field('BMD было позв')).toHaveValue('0,80');
   await expect(date).toHaveValue('13.03.2025');
 
-  await previous.getByRole('button', { name: /BMD, г\/см²/ }).click();
+  await previous.getByRole('button', { name: /BMD, г\/кв\.см/ }).click();
   await expect(field('было позв')).toHaveValue('80');
   expect(await copyConclusion()).not.toMatch(/Изменение|\+10 п\. п\./);
+  await study.getByRole('button', { name: '+ состав тела', exact: true }).click();
+  await field('RSMI').fill('6,4');
+  await expect(study.locator('[data-update-target="toggle:состав тела"]')).toContainText('кг/кв.м.', { useInnerText: true });
   const protocol = await copy(study.locator('.copy'));
   expect(protocol).toContain('Ткр = -1 (90%)');
+  expect(protocol).toContain('Состав тела (Total Body): RSMI 6,4 кг/кв.м.');
   expect(protocol).not.toMatch(/13\.03\.2025|Аппарат \/ кросс-калибровка|0,92|0,80/);
 
   await previous.getByRole('button', { name: /T-критерий/ }).click();

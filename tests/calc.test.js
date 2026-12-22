@@ -250,6 +250,38 @@ test("Genant: группировка применяется только к тр
   }
 });
 
+test("Дополнительный перелом убирает норму только в соответствующем отделе", () => {
+  for (const [file, slots, remaining] of [
+    ["ct-cap", [2, 3], 0], ["ct-chest", [2, 3], 0],
+    ["ct-spine-lumbar", [2, 3], 0], ["ct-spine-thoracic", [2, 3], 0],
+    ["xr-spine-lumbar", [2, 3], 0], ["xr-spine-thoracic", [2, 3], 0],
+    ["xr-spine-thoracolumbar", [2, 3, 5, 6], 1],
+  ]) {
+    const { el, tpl, type, cycle } = template(file + ".md");
+    try {
+      const protocol = () => tpl.text("protocol");
+      const conclusion = () => tpl.text("conclusion");
+      const normal = /Высота тел позвонков сохранена|Компрессионных деформаций тел позвонков нет/g;
+      const normalConclusion = /признаков компрессионных[^.]+переломов тел[^.]+не выявлено\./gi;
+      const initialProtocol = protocol();
+      const initialConclusion = conclusion();
+      assert.equal((initialProtocol.match(normal) || []).length, remaining + 1, file);
+      for (const slot of slots) {
+        cycle("h " + slot);
+        type("H " + slot, "30");
+        type("h " + slot, "20");
+        assert.match(protocol(), /Снижение высоты тела/, file);
+        assert.match(conclusion(), /компрессионный перелом/i, file);
+        assert.equal((protocol().match(normal) || []).length, remaining, file);
+        assert.equal((conclusion().match(normalConclusion) || []).length, remaining, file);
+        cycle("h " + slot);
+        assert.equal(protocol(), initialProtocol, file);
+        assert.equal(conclusion(), initialConclusion, file);
+      }
+    } finally { el.remove(); }
+  }
+});
+
 test("Плоскостопие для ВВК: включённые границы и дробные углы", () => {
   const longitudinal = C["ПЛОСКОСТОПИЕ ПРОДОЛЬНОЕ справа"];
   const transverse = C["ПЛОСКОСТОПИЕ ПОПЕРЕЧНОЕ слева"];
@@ -665,7 +697,8 @@ test("КТ брюшной полости: жировую инволюцию мо
     assert.match(description(), /Окружающая клетчатка сохранна\.\nСелезёнка обычных размеров\./, file);
     pathology.click();
     pathology.click();
-    assert.match(description(), /Окружающая клетчатка сохранна\. В железе и окружающей клетчатке отмечаются изменения \(описание\)\./, file);
+    assert.match(description(), /Главный панкреатический проток обычного калибра\. В железе и окружающей клетчатке отмечаются изменения \(описание\)\./, file);
+    assert.doesNotMatch(description().split('\n').find(line => line.startsWith('Поджелудочная железа')), /Окружающая клетчатка сохранна/);
     involution.click();
     assert.match(description(), /Жировая инволюция в рамках возрастных изменений\./, file);
   }
@@ -845,7 +878,7 @@ test("Сборная КТ: общая норма исчезает при нах�
   const normal = /КТ-признаков объёмных образований, лимфаденопатии и вторичных изменений/;
   for (const [option, finding] of [
     ["Внутригрудные, надключичные и подмышечные", /Внутригрудная лимфаденопатия/],
-    ["очаговых образований нет.", /Образование .* печени/],
+    ["Очаговых образований нет.", /Образование .* печени/],
     ["Дефектов контрастирования лёгочных артерий", /тромбоэмболии/],
   ]) {
     const { el, tpl } = template("ct-cap.md");
@@ -888,6 +921,67 @@ test("КТ брюшной полости: свободные жидкость и
   }
 });
 
+test("Находка замещает норму по своему признаку и сохраняет независимую оценку", () => {
+  const abdomen = [
+    ["патология желчного пузыря", 2, "Стенка тонкая, содержимое однородное.", "конкременты", "Стенка тонкая."],
+    ["патология желчного пузыря", 3, "Стенка тонкая, содержимое однородное.", "Стенка утолщена", "Содержимое однородное."],
+    ["патология холедоха", 2, "и внепечёночные желчные протоки обычного калибра.", "Холедох расширен", "Внутрипечёночные желчные протоки обычного калибра."],
+    ["патология почек", 4, "Чашечно-лоханочные системы обычного калибра.", "расширен", "Почки обычного положения и формы."],
+    ["патология кишечника", 2, "Петли кишечника в зоне сканирования обычного калибра.", "расширены", "Стенки без грубых изменений"],
+    ["патология кишечника", 3, "Стенки без грубых изменений", "утолщение стенки", "Петли кишечника в зоне сканирования обычного калибра."],
+    ["дивертикулы", 3, "Стенки без грубых изменений", "дивертикул", "Петли кишечника в зоне сканирования обычного калибра."],
+    ["аневризма", 2, "Брюшная аорта обычного калибра.", "Аневризматическое расширение", "Стенки аорты без выраженных обызвествлений."],
+    ["лимфоузлы живота", 2, "Лимфатические узлы патологически не увеличены.", "Увеличены лимфатические узлы", "Брюшная аорта обычного калибра."],
+  ];
+  const cases = [
+    ["ct-abdomen", abdomen], ["ct-abdomen-contrast", abdomen],
+    ["ct-cap", [["печень", 2, "Печень контрастируется однородно.", "Гиподенсное образование", "Воротная вена проходима."]]],
+    ["ct-voiding-urethrography", [["ТУР", 2, "Простатический отдел уретры не расширен", "Воронкообразное расширение простатического отдела", "бульбозный и висячий отделы обычного калибра"]]],
+    ["mmg", [["фиброаденома", 2, "Объёмных образований не выявлено.", "обызвествлённая фиброаденома", "Подозрительных кальцинатов и асимметрий не выявлено."]]],
+    ["xr-ankle", [["вилка", 2, "Суставные поверхности конгруэнтны.", "подвывих таранной кости", "Костно-деструктивных изменений не выявлено."]]],
+    ["xr-shoulder-oa", [["деформация суставных поверхностей", 2, "Контуры суставных поверхностей ровные, чёткие.", "Деформация головки плечевой кости", "Суставная щель плечевого сустава не сужена."]]],
+  ];
+  for (const [file, scenarios] of cases) {
+    for (const [name, variant, normal, finding, independent] of scenarios) {
+      const { el, tpl } = template(file + ".md");
+      const toggle = el.querySelector(`[data-update-target="toggle:${name}"]`);
+      const protocol = () => tpl.text("protocol");
+      const initial = protocol();
+      const scenario = file + ": " + name + ", вариант " + variant;
+      try {
+        assert.ok(initial.includes(normal), scenario);
+        for (let step = 1; step < variant; step++) toggle.click();
+        const selected = protocol();
+        assert.ok(!selected.includes(normal), scenario);
+        assert.ok(selected.toLowerCase().includes(finding.toLowerCase()), scenario);
+        assert.ok(selected.includes(independent), scenario);
+        if (name === "дивертикулы") assert.doesNotMatch(tpl.text("conclusion"), /без признаков острой патологии|острой патологии.+не выявлено/, scenario);
+      } finally { el.remove(); }
+    }
+  }
+});
+
+test("Рентгенография: находки стопы и мочеточника замещают общую норму в заключении", () => {
+  for (const [file, name, normal, finding, independent] of [
+    ["xr-feet", "остеопения", /патологических изменений/, /признаки остеопении/, /Суставные щели прослеживаются/],
+    ["xr-urography", "мочеточник", /нарушения уродинамики не выявлено/, /Уретерогидронефроз/, /Выделительная функция почек своевременная/],
+  ]) {
+    const { el, tpl } = template(file + ".md");
+    try {
+      const conclusion = () => tpl.text("conclusion");
+      const initial = conclusion();
+      assert.match(initial, normal, file);
+      const toggle = el.querySelector(`[data-update-target="toggle:${name}"]`);
+      toggle.click();
+      assert.doesNotMatch(conclusion(), normal, file);
+      assert.match(conclusion(), finding, file);
+      assert.match(tpl.text(), independent, file);
+      toggle.click();
+      assert.equal(conclusion(), initial, file);
+    } finally { el.remove(); }
+  }
+});
+
 test("КТ поясничного отдела: выбор оценки стеноза не зависит от находки в диске", () => {
   const { el, tpl } = template("ct-spine-lumbar.md");
   const level = "L4–L5";
@@ -923,16 +1017,13 @@ test("КТ поясничного отдела: выбор оценки стен
 });
 
 test("Шаблоны позвоночника описывают компрессионный перелом без блока оценки давности", () => {
-  for (const [file, prefix] of [
-    ["ct-spine-lumbar.md", "Высота тел позвонков сохранена"],
-    ["ct-spine-thoracic.md", "Высота тел позвонков сохранена"],
-    ["xr-spine-lumbar.md", "Высота тел позвонков сохранена"],
-    ["xr-spine-thoracic.md", "Высота тел позвонков сохранена"],
-    ["xr-spine-thoracolumbar.md", "Высота тел позвонков сохранена"],
+  for (const file of [
+    "ct-spine-lumbar.md", "ct-spine-thoracic.md", "xr-spine-lumbar.md",
+    "xr-spine-thoracic.md", "xr-spine-thoracolumbar.md",
   ]) {
-    const { el, tpl, type } = template(file);
+    const { el, tpl, type, cycle } = template(file);
     assert.doesNotMatch(el.textContent, /давност|свежий перелом|консолидированный перелом/i, file);
-    templateToggle(el, prefix).click();
+    cycle("h 1");
     type("h 1", "15");
     type("H 1", "25");
     assert.match(tpl.text("protocol"), /компрессионный перелом/i, file);

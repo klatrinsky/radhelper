@@ -36,13 +36,13 @@ for (const variant of variants) {
     await length.fill('12.5');
     await width.fill('8,8');
     await depth.fill('4');
-    await expect(sheet.getByText('Селезёночный индекс 440 см³.')).toBeVisible();
+    await expect(sheet.getByText('Селезёночный индекс 440 куб.см.')).toBeVisible();
     await expect(addLiver).toBeHidden();
     await expect(addSpleen).toBeHidden();
 
     await liver.fill('16.001');
     await depth.fill('4,00001');
-    await expect(sheet.getByText('Селезёночный индекс 440,0011 см³.')).toBeVisible();
+    await expect(sheet.getByText('Селезёночный индекс 440,0011 куб.см.')).toBeVisible();
     await expect(conclusion).not.toContainText(/Гепатомегалия|Спленомегалия/);
     await addLiver.click();
     await addSpleen.click();
@@ -53,6 +53,7 @@ for (const variant of variants) {
 
     await copyConclusion.click();
     await expect.poll(clipboard).toContain('Гепатомегалия. Спленомегалия.');
+    expect(await clipboard()).not.toContain('Селезёночный индекс');
     await depth.fill('4');
     await expect(conclusion).not.toContainText('Спленомегалия.');
     await depth.fill('4,00001');
@@ -62,8 +63,10 @@ for (const variant of variants) {
     await copyProtocol.click();
     if (await copyProtocol.textContent() === 'Всё равно скопировать') await copyProtocol.click();
     await expect.poll(clipboard).toContain('Печень увеличена. Краниокаудальный размер печени 16,001 см.');
-    expect(await clipboard()).toContain('Селезёнка увеличена. Размеры селезёнки 12,5 x 8,8 x 4,00001 см.');
-    expect(await clipboard()).not.toContain('Добавить спленомегалию');
+    const protocol = await clipboard();
+    expect(protocol).toContain('Селезёнка увеличена. Размеры селезёнки 12,5 x 8,8 x 4,00001 см.');
+    expect(protocol).not.toMatch(/Селезёночный индекс|Добавить спленомегалию/);
+    await expect(sheet.getByText('Селезёночный индекс 440,0011 куб.см.')).toBeVisible();
 
     const manual = page.getByRole('textbox', { name: 'Дополнительные находки' });
     await manual.fill('Спленомегалия. Ручная запись.');

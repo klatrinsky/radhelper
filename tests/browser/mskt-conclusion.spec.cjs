@@ -21,9 +21,9 @@ test('МСКТ: норма, находки, ограничение и ручно
     'Оценка сегментарных и субсегментарных ветвей ограничена дыхательными артефактами.');
 
   await page.goto('/?protocol=ct-voiding-urethrography');
-  const normal = page.getByRole('button', { name: 'Сужений уретры не выявлено.' });
-  await normal.click();
-  await page.locator('[data-update-target="toggle:стриктура"]').press('Enter');
+  const stricture = page.locator('[data-update-target="toggle:стриктура"]');
+  await stricture.click();
+  await stricture.press('Enter');
   await check('МСКТ признаки множественных стриктур уретры.');
   await page.getByRole('button', { name: '+ дивертикул уретры', exact: true }).first().click();
   await check('МСКТ признаки множественных стриктур уретры.', 'Дивертикул уретры.');

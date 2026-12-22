@@ -206,7 +206,7 @@ test('КТА лёгочных артерий объявляет изменивш
   await expect(weight).toBeFocused();
   await height.fill('180');
   await expect(height).toBeFocused();
-  await expect(form.locator('#contrast-bmi')).toContainText('24,7');
+  await expect(form.locator('#contrast-bmi')).toHaveText('ИМТ 24,7 кг/кв.м');
   expect(await status.evaluate((element, text) => element.firstChild === text, resultText)).toBe(true);
   await resultText.dispose();
 
